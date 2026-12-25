@@ -55,14 +55,25 @@ test ! -e .state
 if command -v docker; then exit 1; fi
 # La salida del instalador contiene el enlace privado. Nunca se envía al registro.
 umask 077
-printf 's\ny\ns\n' | ./install.sh >startup.log 2>&1 &
+mkfifo answers
+exec 3<>answers
+./install.sh < answers >startup.log 2>&1 &
 launcher=$!
+printf 's\ny\n' >&3
 for _ in {1..120}; do
-    if grep -q '^Acceso privado' startup.log; then break; fi
+    if grep -q 'grupo docker mediante sudo' startup.log; then
+        printf 's\n' >&3
+        break
+    fi
+    if ! kill -0 "$launcher" 2>/dev/null || grep -q 'Acceso privado' startup.log; then break; fi
+    sleep 2
+done
+for _ in {1..120}; do
+    if grep -q 'Acceso privado' startup.log; then break; fi
     if ! kill -0 "$launcher" 2>/dev/null; then break; fi
     sleep 3
 done
-if ! grep -q '^Acceso privado' startup.log; then
+if ! grep -q 'Acceso privado' startup.log; then
     grep -vE 'Acceso privado|http://127.0.0.1' startup.log | tail -25
     exit 1
 fi

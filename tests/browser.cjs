@@ -1,5 +1,5 @@
 const {chromium} = require("playwright-core");
-const {spawn} = require("node:child_process");
+const {execFileSync, spawn} = require("node:child_process");
 const {once} = require("node:events");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
@@ -93,6 +93,30 @@ const assert = require("node:assert/strict");
     await status("Operativo");
     await page.setViewportSize({width:375,height:812});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    headers.Authorization="Bearer "+await page.evaluate(() => sessionStorage.token);
+    const state = await (await post("state",headers)).json();
+    assert.equal(state.role,"admin");
+    assert(!("resources" in state));
+    const ids = JSON.parse(fs.readFileSync(dir+"/state.json")).resources;
+    const docker = (...args) => execFileSync("docker",args,{encoding:"utf8",timeout:20000}).trim();
+    const image = docker("container","inspect","--format","{{.Image}}",ids.container);
+    const peer = docker("run","--rm","-d","--network",ids.network,"--user","101:101",
+      "--read-only","--cap-drop=ALL","--security-opt=no-new-privileges:true",
+      "--memory=16m","--pids-limit=8","--entrypoint","sleep",image,"120");
+    try {
+      const blocked = await post("remove",headers);
+      assert.equal(blocked.status(),409);
+      assert.equal((await blocked.json()).error,"ownership");
+      await status("Identidad sin verificar");
+      await fits();
+      assert(await page.locator("#open").isHidden());
+      assert(await page.locator('button[data-action="remove"]').isHidden());
+      assert(await page.locator('.switch [data-action="auto"]').isDisabled());
+      await capture("identidad");
+    } finally {
+      docker("container","rm","-f",peer);
+    }
+    await status("Operativo");
     await click("fault");
     await status("Detenido");
     await click("auto");

@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 50 pruebas superadas, incluida una con Compose real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 62 pruebas superadas, incluidas tres con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -36,6 +36,10 @@ Esta prueba reproduce la pérdida del proceso desde el punto de vista del estado
 \textbf{Recuperación de la cuenta de administración.} Para comprobar RF08 se ejecutó el instalador en una pseudoterminal con un directorio temporal, dos cuentas de prueba y un permiso de arranque consumido. Durante las dos lecturas de la contraseña se comprobó que la terminal tenía el eco desactivado. Tras cargar las cuentas en una instancia nueva, funcionó la contraseña nueva y se rechazaron la anterior y la sesión previa. Se comparó el registro del lector y se verificó que el archivo de estado del proyecto mantenía su contenido byte a byte.
 
 También se comprobó el rechazo de la operación con el bloqueo ocupado, sin terminal interactiva y con datos de cuenta inválidos. En una prueba con un fallo de escritura simulado se conservó el verificador anterior. Estos ensayos cubren el comportamiento del programa en una cuenta de Linux de confianza. Queda fuera de su alcance la recuperación tras una intrusión en el anfitrión.
+
+\textbf{Intervención ante una red compartida.} Para evaluar RF10 se instaló Nginx con un permiso de recuperación y se conectó un segundo contenedor de prueba a la misma red. Se rechazaron la parada, la retirada del proyecto y la renovación del permiso. Una consulta directa a Docker confirmó que ambos contenedores seguían en ejecución. Tras retirar el segundo contenedor, el monitor volvió a verificar el sitio y mantuvo la observación sin reactivar el permiso.
+
+En Chromium se comprobó que la solicitud de retirada recibía una respuesta HTTP 409 y que el panel ocultaba el enlace al sitio y la acción de retirada. Un ensayo independiente reprodujo la plantilla anterior sin la etiqueta nueva. Se verificó que, tras confirmar la vinculación local, el sitio podía arrancarse manualmente en modo de observación. Estas pruebas cubren una conexión ajena visible en el inventario y una migración controlada. La intervención concurrente de otro administrador del motor queda fuera del ensayo.
 
 \section{Instalación en una máquina virtual limpia}
 

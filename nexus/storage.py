@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
-from .domain import State, Status
+from .domain import Resources, State, Status
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -73,6 +73,18 @@ class JsonStore:
             if type(data[field]) is not bool:
                 raise ValueError(f"Política inválida en {field}")
         data["status"] = Status(data["status"])
+        resources = data.get("resources")
+        if resources is not None:
+            if (
+                not data["installed"]
+                or not isinstance(resources, dict)
+                or set(resources) != {"container", "network", "instance"}
+            ):
+                raise ValueError("Registro de recursos inválido")
+            data["resources"] = Resources(**resources)
+        elif data["installed"]:
+            # Una instalación anterior no autoriza a adoptar recursos por su nombre.
+            data.update(auto=False, port=None, status=Status.UNVERIFIED)
         data["events"] = tuple((float(t), str(msg)) for t, msg in data["events"])
         return State(**data)
 

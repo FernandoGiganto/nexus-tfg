@@ -16,12 +16,14 @@ flowchart TD
     gateway --> application
     gateway --> ollama
     ollama --> application
+    compose --> docker_resources
+    docker_resources --> application
     compose --> application
     application --> domain
     storage --> domain
 ```
 
-- **domain** define los estados, las órdenes públicas y la condición de arranque. Solo una combinación de las 56 posibles autoriza la recuperación automática.
+- **domain** define los estados, las órdenes públicas y la condición de arranque. Solo una combinación de las 64 posibles autoriza la recuperación automática.
 - **application** coordina las operaciones y define los contratos Runtime y Store. El monitor interno y las órdenes del ejecutor comparten el bloqueo de escritura. Las lecturas obtienen la última instantánea inmutable publicada.
 - **compose** traduce operaciones concretas a Compose y comprueba el marcador HTTP. **storage** conserva el formato JSON inicial y valida los permisos al cargar. **ollama** recibe una instantánea y devuelve texto.
 - **api** valida el origen y sirve el panel. **gateway** valida la sesión y traduce las solicitudes. **__main__** crea los adaptadores, adquiere el bloqueo del directorio y controla la vida del monitor.
@@ -32,7 +34,7 @@ El monitor registra el intento antes del arranque. Si falla la escritura, se can
 
 La sustitución del archivo JSON es atómica en el mismo sistema de archivos. No existe una transacción conjunta con Docker. Una interrupción durante la instalación o retirada puede requerir reconciliar el estado. El historial conserva cien eventos y no sustituye al registro externo del futuro experimento.
 
-Antes de dar capacidad de actuación a los agentes se deberá contrastar la identidad del proyecto con los recursos reales del motor.
+La decisión 007 describe la comprobación de identidad previa a cada intervención.
 
 ## Alternativas y evolución
 
@@ -93,3 +95,15 @@ El primer arranque se mantiene en primer plano para entregar el enlace de regist
 La activación valida la cuenta, el estado, el puerto y las rutas. Solo se trasladan a la unidad el directorio, el UID, la ruta de estado, el puerto, el modelo opcional y el socket local fijo. Se prepara un archivo de root y se publica mediante enlace exclusivo para evitar sustituir una unidad existente. Si falla el arranque se intenta deshabilitar y retirar la unidad recién creada. Antes de retirarla se comprueban su propietario, su identificador y la ruta del repositorio.
 
 El proceso gestionado requiere los archivos del alta previa y comparte el bloqueo del modo manual. Solo notifica disponibilidad a systemd tras recibir la señal del frontal aislado. Las sesiones siguen en memoria y la autorización del monitor se recupera del disco. La política de reinicio de systemd afecta al panel. La decisión de recuperar Nginx permanece en el dominio. Una parada solicitada por el operador permite restablecer las credenciales sin relanzar el monitor.
+
+# Decisión 007 · Identidad del despliegue y operaciones por identificador
+
+**Estado** — Implementada para el proyecto Nginx de un contenedor y una red privada.
+
+El nombre del proyecto permite encontrar candidatos, pero se puede reutilizar. Antes del alta se comprueba que el espacio de nombres esté libre. Compose crea los recursos sin arrancar el contenedor, con una etiqueta aleatoria de instalación compartida entre este y la red. El ejecutor contrasta ambos identificadores completos y los guarda en el estado antes de solicitar el primer arranque. Un error de escritura interrumpe el alta. Pueden quedar recursos detenidos que requieren revisión manual.
+
+El dominio conserva los identificadores como un valor inmutable. El ejecutor los pasa a las operaciones del adaptador. La pasarela los excluye del estado público y el modelo recibe únicamente las observaciones resumidas. El adaptador consulta el inventario de Docker, los vínculos de red y los parámetros de la plantilla antes de actuar. El arranque, la parada y la retirada utilizan identificadores completos. La retirada vuelve a verificar la red una vez eliminado el contenedor. Esta estrategia añade llamadas al motor y evita que una operación colectiva sobre el proyecto afecte a un recurso recién añadido.
+
+La falta de correspondencia cancela el permiso automático y oculta el puerto. El monitor continúa observando y un administrador puede conceder otro permiso tras resolver la incidencia. Para estados anteriores sin identificadores, la vinculación por terminal exige reconocer la plantilla, confirmar el identificador y repetir la inspección. No se asigna retroactivamente la etiqueta de instalación a un contenedor antiguo.
+
+El catálogo futuro requerirá definir para cada plantilla los miembros y las conexiones permitidas. La regla de una única aplicación por red se limita a este sitio de prueba.

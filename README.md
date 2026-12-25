@@ -30,6 +30,12 @@ ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 
 El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
 
+## Identidad de los recursos Docker
+
+NEXUS guarda los identificadores del contenedor y de su red al desplegar el sitio. Si se sustituyen los recursos o aparece otro contenedor conectado a la red, NEXUS bloquea las intervenciones y pasa a observación. Consulta el [procedimiento de revisión y vinculación](docs/manual/README.md#identidad-sin-verificar).
+
+Si ya tenías el Nginx de la versión 0.4 sin identificadores guardados, detén el panel y ejecuta `./install.sh --link-project` en la terminal con el mismo `NEXUS_STATE`. Revisa los identificadores antes de confirmar. Las instalaciones nuevas se registran automáticamente.
+
 ## Arranque persistente opcional
 
 En Ubuntu con systemd, completa el alta del administrador y detén la instancia manual con Ctrl+C. Ejecuta `./install.sh --enable-service` desde el mismo repositorio y confirma la instalación. Si personalizaste `NEXUS_STATE`, `NEXUS_PORT` o `NEXUS_MODEL`, vuelve a indicarlos al activar el servicio. Consulta el estado con `systemctl status nexus-tfg.service`.
@@ -60,11 +66,11 @@ python3 -m unittest discover -s tests -v
 NEXUS_LIVE=1 python3 -m unittest discover -s tests -v
 ```
 
-La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de un proyecto temporal con Docker. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y un proyecto Compose propio.
+La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y un proyecto Compose propio.
 
 ## Próximos hitos
 
-1. Verificar la propiedad de los recursos Docker antes de actuar y definir políticas por aplicación.
+1. Separar el estado y las políticas de cada aplicación antes de ampliar el catálogo.
 2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
 3. Incorporar tres perfiles de agente y reversión verificada para Nginx.
 4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.

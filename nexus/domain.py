@@ -1,5 +1,6 @@
 """Reglas de recuperación independientes del motor de contenedores."""
 
+import re
 from dataclasses import dataclass
 from enum import Enum
 
@@ -12,6 +13,7 @@ class Status(str, Enum):
     MISSING = "Ausente"
     FAILED = "Fallo HTTP"
     OFFLINE = "Sin conexión"
+    UNVERIFIED = "Identidad sin verificar"
 
 
 class Action(str, Enum):
@@ -31,6 +33,22 @@ class Observation:
 
 
 @dataclass(frozen=True)
+class Resources:
+    container: str
+    network: str
+    instance: str | None
+
+    def __post_init__(self) -> None:
+        for value in (self.container, self.network):
+            if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value):
+                raise ValueError("Identificador de recurso inválido")
+        if self.instance is not None and (
+            not isinstance(self.instance, str) or not re.fullmatch(r"[a-f0-9]{32}", self.instance)
+        ):
+            raise ValueError("Identificador de instalación inválido")
+
+
+@dataclass(frozen=True)
 class State:
     project: str
     installed: bool = False
@@ -39,6 +57,7 @@ class State:
     status: Status = Status.NEW
     port: int | None = None
     events: tuple[tuple[float, str], ...] = ()
+    resources: Resources | None = None
 
     def permits_recovery(self) -> bool:
         return self.installed and self.auto and not self.attempted and self.status is Status.STOPPED

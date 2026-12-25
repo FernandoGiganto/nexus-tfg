@@ -5,11 +5,13 @@ import signal
 import socket
 import sys
 import threading
+from dataclasses import replace
 
 from .access import Access
 from .accounts import Accounts
 from .application import Lab, Unavailable
 from .compose import Compose
+from .domain import Status
 from .gateway import Gateway
 from .panel_process import serve_panel
 from .storage import JsonStore, locked_directory, state_directory
@@ -43,6 +45,9 @@ def main(*, service: bool = False) -> None:
             raise SystemExit("Falta el administrador. Realiza el alta en la terminal.")
         store = JsonStore(directory)
         state = store.load(create=not service)
+        if state.resources is not None:
+            # Un puerto guardado puede pertenecer a otro proceso tras un reinicio.
+            state = replace(state, status=Status.VERIFYING, port=None)
         lab = Lab(store, Compose(state.project), state)
         port = int(os.environ.get("NEXUS_PORT", 8787))
         stop = threading.Event()

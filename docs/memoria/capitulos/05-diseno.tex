@@ -14,7 +14,7 @@ La primera versión empleaba un proceso único. La segunda introdujo una separac
 
 Una observación contiene el estado funcional y, cuando existe, el puerto local. La autorización se representa mediante dos valores separados. El primero indica si se habilitó el modo automático y el segundo si ya se consumió su intento. Así se distingue una aplicación que nunca tuvo permiso de otra que ya agotó el concedido.
 
-El dominio autoriza la recuperación cuando la aplicación está instalada, se eligió el modo automático, queda un intento disponible y el contenedor está detenido. Para los siete estados y las tres variables booleanas existen 56 combinaciones. La prueba del dominio comprueba que únicamente una satisface la regla. Algunas combinaciones son inalcanzables durante el uso normal, pero su comprobación protege frente a decisiones permisivas con estados inconsistentes.
+El dominio autoriza la recuperación cuando la aplicación está instalada, se eligió el modo automático, queda un intento disponible y el contenedor está detenido. Para los ocho estados y las tres variables booleanas existen 64 combinaciones. La prueba del dominio comprueba que únicamente una satisface la regla. Algunas combinaciones son inalcanzables durante el uso normal, pero su comprobación protege frente a decisiones permisivas con estados inconsistentes.
 
 \input{figuras/secuencia}
 
@@ -78,6 +78,14 @@ Una unidad de usuario permitiría gestionar el proceso sin una unidad de sistema
 El alta inicial se realiza en una terminal. El servicio exige encontrar el administrador y el proyecto existentes y adquiere el mismo bloqueo que el inicio manual. Cuando el frontal confirma que ha abierto el puerto y comprobado su aislamiento, el ejecutor envía la señal de disponibilidad a systemd. En este punto se puede acceder al panel. La disponibilidad de Nginx se determina mediante una comprobación independiente.
 
 La distinción entre ambos procesos afecta al resultado de un reinicio. Si el monitor encuentra Nginx detenido y el permiso sigue disponible, puede consumirlo y verificar el sitio. Si el permiso ya se utilizó, el monitor debe registrar la parada y esperar al administrador. La política de reinicio de la unidad solo actúa sobre el proceso de gestión.
+
+\textbf{Identidad de los recursos gestionados.} Dos instalaciones sucesivas pueden utilizar el mismo nombre de proyecto. Si durante una parada del monitor se retira un contenedor y se crea otro con el mismo nombre, el permiso previo podría aplicarse a un recurso diferente. Por ello, el requisito RF10 distingue la localización de los recursos por nombre de la comprobación de su identidad.
+
+Durante el alta se comprueba que el proyecto esté libre y se genera una etiqueta aleatoria para esa instalación. Compose crea la red y el contenedor. Antes de encender el sitio, el ejecutor contrasta las etiquetas y la configuración con la plantilla de Nginx y guarda los identificadores completos de Docker. Si falla la escritura, el primer arranque queda bloqueado y puede ser necesario revisar los recursos creados.
+
+Una operación colectiva de retirada simplificaría la limpieza, aunque su alcance dependería de los miembros del proyecto en el momento de ejecutarla. La alternativa implementada verifica los miembros y dirige las órdenes a los identificadores registrados. Una conexión ajena a la red del sitio suspende las intervenciones automáticas. Tras retirar el contenedor se comprueba de nuevo que la red corresponda al proyecto y esté vacía antes de eliminarla.
+
+El procedimiento requiere más consultas al motor y conserva un intervalo entre la comprobación y la ejecución. Se asume que el administrador controla el acceso al motor local. En una aplicación con base de datos habría que describir qué conexiones entre componentes son legítimas. La regla de un único contenedor conectado a la red corresponde al sitio estático del laboratorio.
 
 \section{Informe técnico del código fuente}
 

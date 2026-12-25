@@ -136,6 +136,7 @@ el("deploy").onclick = async () => {
 };
 function render(d) {
   displayIdentity(d);
+  const blocked = d.status === "Identidad sin verificar";
   if (!d.installed && el("setup").hidden) {
     document.querySelector('input[value="observe"]').checked = true;
     el("choose").hidden = false;
@@ -153,7 +154,9 @@ function render(d) {
   el("connection").textContent = "● Panel conectado";
   el("status").textContent = d.status;
   el("status").className = d.status === "Operativo" ? "ok" : "";
-  el("info").textContent = d.installed
+  el("info").textContent = blocked
+    ? d.project + " · Comprueba el contenedor y la red desde el servidor."
+    : d.installed
     ? d.project + " · " + (d.port ? "127.0.0.1:" + d.port : "Sin puerto activo")
     : "nginx:1.27-alpine · Sitio aislado en un puerto local libre. Sin volúmenes externos.";
   el("open").hidden = !d.port;
@@ -162,14 +165,15 @@ function render(d) {
     const a = b.dataset.action;
     if (b.closest(".switch")) {
       b.setAttribute("aria-pressed", String((a === "auto") === d.auto));
-      b.disabled = !d.installed || b.getAttribute("aria-pressed") === "true";
+      b.disabled = blocked || !d.installed || b.getAttribute("aria-pressed") === "true";
     } else {
       b.disabled = false;
-      b.hidden = !({fault: d.status === "Operativo",
+      b.hidden = blocked || !({fault: d.status === "Operativo",
         start: d.status === "Detenido", remove: d.installed, auto: d.attempted})[a];
     }
   }
-  el("policy").textContent = !d.installed ? "Instala el servicio para configurar la recuperación."
+  el("policy").textContent = blocked ? "Intervención bloqueada. Para una instalación anterior, consulta la vinculación en el manual."
+    : !d.installed ? "Instala el servicio para configurar la recuperación."
     : !d.auto ? "Se registran los cambios sin intervenir."
     : d.attempted ? "Intento consumido. Revisa el historial antes de rearmar."
     : "Si el contenedor se detiene, se iniciará una vez y se comprobará el contenido HTTP.";
@@ -200,6 +204,9 @@ async function request(action = "state") {
     if (!response.ok) {
       if (response.status === 401) {
         signIn();
+      }
+      if (response.status === 409 && (await response.json()).error === "ownership") {
+        throw new Error("No se pudo verificar la identidad del proyecto. Revisa los recursos en Docker.");
       }
       throw new Error(response.status === 401 ? "Sesión caducada. Vuelve a entrar."
         : response.status === 409 ? "El estado cambió. Revisa el servicio."

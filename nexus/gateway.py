@@ -6,7 +6,7 @@ from typing import IO
 
 from .access import Access, Throttled
 from .accounts import Role
-from .application import Conflict, Lab, Unavailable
+from .application import Conflict, Lab, OwnershipError, Unavailable
 from .domain import Action
 from .ollama import diagnose
 
@@ -106,6 +106,7 @@ class Gateway:
                     return 404, {}
                 self.lab.run(command)
             data = asdict(self.lab.state)
+            data.pop("resources")
             data.update(
                 model=self.model if role is Role.ADMIN else None, name=name, role=role.value
             )
@@ -114,6 +115,8 @@ class Gateway:
                     n for n, a in self.access.accounts.users.items() if a.role is Role.VIEWER
                 ]
             return 200, data
+        except OwnershipError:
+            return 409, {"error": "ownership"}
         except Conflict:
             return 409, {}
         except (Unavailable, OSError):

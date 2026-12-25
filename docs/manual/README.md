@@ -91,6 +91,28 @@ Con **Observar** activo, pulsa **Simular caída** y confirma. El estado cambiar�
 
 Otra caída requiere **Rearmar regla** o un arranque manual. Cerrar la pestaña no detiene la vigilancia. Selecciona **Observar** para desactivar futuras intervenciones. Para terminar el ensayo, pulsa **Retirar** y detén NEXUS con Ctrl+C o con `sudo systemctl stop nexus-tfg.service`. Si quieres conservar Nginx, omite la retirada y conserva el directorio de estado.
 
+### Identidad sin verificar
+
+El monitor desactiva la recuperación automática si detecta recursos que no coinciden con la instalación. Comprueba en el servidor el identificador de proyecto que muestra el panel, los identificadores completos de Docker y qué contenedores están conectados a la red. Puedes consultar los recursos sin modificarlos con estas órdenes. Sustituye el valor de ejemplo por el proyecto que ves en el panel.
+
+```sh
+proyecto=nexus-123456abcdef
+docker container ls -a --no-trunc --filter "label=com.docker.compose.project=$proyecto"
+docker network ls --no-trunc --filter "label=com.docker.compose.project=$proyecto"
+docker network inspect --format '{{json .Containers}}' "${proyecto}_default"
+```
+
+Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en el servidor. Si detectas un recurso ajeno, averigua su procedencia antes de intervenir. Evita borrar o desconectar recursos por su nombre. Cuando desaparezca el conflicto, espera una nueva comprobación del monitor, verifica el sitio y decide si quieres autorizar otro intento.
+
+![Bloqueo de intervenciones en la vista móvil durante el ensayo con una red compartida](capturas/identidad.png)
+
+**Instalaciones anteriores.** Si conservas un sitio creado con la plantilla de Nginx de la versión 0.4 sin identificadores guardados, sigue estos pasos.
+
+1. Detén NEXUS con Ctrl+C o con `sudo systemctl stop nexus-tfg.service`. Conserva el proyecto y el directorio de estado.
+2. Desde el repositorio, ejecuta `./install.sh --link-project` con el usuario propietario y el mismo `NEXUS_STATE`. Puede solicitar acceso temporal al grupo Docker.
+3. Contrasta los dos identificadores con tu inventario. Si reconoces el sitio, confirma los primeros doce caracteres del identificador del contenedor. Si tienes dudas, cancela con Ctrl+C.
+4. Inicia el panel y comprueba el sitio. La vinculación deja el proyecto en observación. El procedimiento rechaza proyectos ya vinculados, configuraciones incompatibles y recursos sustituidos durante la confirmación.
+
 ## 5. Resolver incidencias frecuentes
 
 | Síntoma | Comprobación |

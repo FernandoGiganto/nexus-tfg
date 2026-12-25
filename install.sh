@@ -5,8 +5,10 @@ umask 077
 . ./scripts/bootstrap.sh
 
 mode=${1:-run}
+module=nexus
 case "$mode" in
-    --help) echo "Uso: ./install.sh [--check | --reset-admin | --enable-service | --disable-service | --help]"; exit 0 ;;
+    --help) echo "Uso: ./install.sh [--check | --reset-admin | --enable-service | --disable-service | --link-project | --help]"; exit 0 ;;
+    --link-project) module=nexus.link ;;
     run|--check|--reset-admin|--enable-service|--disable-service) ;;
     *) fail "Opción desconocida. Consulta ./install.sh --help." ;;
 esac
@@ -35,7 +37,11 @@ unset DOCKER_CONTEXT
 export DOCKER_HOST="$endpoint"
 . /etc/os-release
 printf 'NEXUS · %s\n' "$PRETTY_NAME"
-prepare_packages "$ID:${VERSION_ID:-}" "$mode"
+if [ "$mode" = --link-project ]; then
+    prepare_packages "$ID:${VERSION_ID:-}" --check
+else
+    prepare_packages "$ID:${VERSION_ID:-}" "$mode"
+fi
 python3 --version
 docker compose version
 python3 -B -m nexus.preflight
@@ -51,8 +57,8 @@ if ! docker info >/dev/null 2>&1; then
     exec sudo -- /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs \
         /usr/bin/env HOME="$HOME" DOCKER_HOST="$endpoint" NEXUS_PORT="${NEXUS_PORT:-8787}" \
         NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" \
-        /usr/bin/python3 -B -m nexus
+        /usr/bin/python3 -B -m "$module"
 fi
 printf '%s\n' "Motor Docker local accesible."
 [ "$mode" != "--check" ] || exit 0
-exec python3 -B -m nexus
+exec python3 -B -m "$module"

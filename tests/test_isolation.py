@@ -33,7 +33,7 @@ class IsolationTests(unittest.TestCase):
             self.assertEqual(store.file.stat().st_mode & 0o777, 0o600)
 
     def test_container_limits(self):
-        web = json.loads(Compose("nexus-123456abcdef").template)["services"]["web"]
+        web = json.loads(Compose("nexus-123456abcdef").template("a" * 32))["services"]["web"]
         self.assertEqual(web["cap_drop"], ["ALL"])
         self.assertTrue(web["read_only"])
         self.assertEqual(web["user"], "101:101")

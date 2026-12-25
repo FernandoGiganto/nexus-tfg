@@ -5,7 +5,7 @@ import time
 from dataclasses import replace
 from typing import Protocol
 
-from .domain import Action, Observation, State, Status
+from .domain import Action, Observation, Resources, State, Status
 
 
 class Conflict(Exception):
@@ -16,17 +16,21 @@ class Unavailable(Exception):
     """Un recurso externo no está disponible."""
 
 
+class OwnershipError(Conflict):
+    """La identidad de los recursos no permite realizar la operación."""
+
+
 class Store(Protocol):
     def load(self) -> State: ...
     def save(self, state: State) -> None: ...
 
 
 class Runtime(Protocol):
-    def install(self) -> None: ...
-    def stop(self) -> None: ...
-    def start(self) -> None: ...
-    def remove(self) -> None: ...
-    def probe(self, *, wait: bool) -> Observation: ...
+    def create(self) -> Resources: ...
+    def stop(self, resources: Resources) -> None: ...
+    def start(self, resources: Resources) -> None: ...
+    def remove(self, resources: Resources) -> None: ...
+    def probe(self, resources: Resources, *, wait: bool) -> Observation: ...
 
 
 class Lab:
@@ -46,8 +50,13 @@ class Lab:
         self._store.save(updated)
         self._state = updated
 
+    def _resources(self) -> Resources:
+        if self.state.resources is None:
+            raise OwnershipError
+        return self.state.resources
+
     def _check(self, *, wait: bool = False) -> Status:
-        observation = self._runtime.probe(wait=wait)
+        observation = self._runtime.probe(self._resources(), wait=wait)
         state = replace(self.state, status=observation.status, port=observation.port)
         if state != self.state:
             self._commit(state, "Prueba funcional · " + state.status.value)
@@ -66,6 +75,12 @@ class Lab:
                     self._monitor()
                 else:
                     self._command(action)
+            except OwnershipError:
+                blocked = replace(self.state, status=Status.UNVERIFIED, auto=False, port=None)
+                if self.state != blocked:
+                    self._commit(blocked, "Identidad sin verificar · intervención bloqueada")
+                if action is not None:
+                    raise
             except Unavailable:
                 if self.state.status is not Status.OFFLINE:
                     self._commit(
@@ -81,20 +96,26 @@ class Lab:
         if self.state.permits_recovery():
             # Persistir antes de actuar evita duplicar el intento tras un fallo.
             self._commit(replace(self.state, attempted=True), "Regla · intento único de arranque")
-            self._runtime.start()
+            self._runtime.start(self._resources())
             self._check(wait=True)
 
     def _command(self, action: Action) -> None:
         state = self.state
         if action in (Action.INSTALL, Action.INSTALL_ARMED) and not state.installed:
             self._commit(state, "Instalación solicitada")
-            self._runtime.install()
+            resources = self._runtime.create()
             self._commit(
                 replace(
-                    self.state, installed=True, auto=False, attempted=False, status=Status.VERIFYING
+                    self.state,
+                    installed=True,
+                    auto=False,
+                    attempted=False,
+                    status=Status.VERIFYING,
+                    resources=resources,
                 ),
-                "Verificando instalación",
+                "Recursos registrados · verificando instalación",
             )
+            self._runtime.start(resources)
             status = self._check(wait=True)
             if action is Action.INSTALL_ARMED:
                 if status is Status.HEALTHY:
@@ -109,20 +130,24 @@ class Lab:
             raise Conflict
         elif action in (Action.OBSERVE, Action.ARM):
             auto = action is Action.ARM
+            if auto:
+                if self._check() is Status.MISSING:
+                    raise Conflict
+                state = self.state
             self._commit(
                 replace(state, auto=auto, attempted=False),
                 "Política · " + ("Un arranque automático" if auto else "Solo observar"),
             )
         elif action is Action.FAULT and self._check() is Status.HEALTHY:
             self._commit(self.state, "Ensayo · parada solicitada")
-            self._runtime.stop()
+            self._runtime.stop(self._resources())
             self._check()
         elif action is Action.START and self._check() is Status.STOPPED:
             self._commit(self.state, "Arranque manual")
-            self._runtime.start()
+            self._runtime.start(self._resources())
             self._check(wait=True)
         elif action is Action.REMOVE:
-            self._runtime.remove()
+            self._runtime.remove(self._resources())
             self._commit(State(state.project, events=state.events), "Proyecto de prueba retirado")
         else:
             raise Conflict

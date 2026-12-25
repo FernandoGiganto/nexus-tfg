@@ -82,6 +82,17 @@ class ServiceTests(unittest.TestCase):
             notify_ready(address)
             self.assertEqual(receiver.recv(32), b"READY=1")
 
+    def test_inventory_handles_absent_and_vendor_units_without_masking_errors(self):
+        with patch.object(service, "TARGET", self.target), patch("subprocess.check_output") as run:
+            run.return_value = "docker.service enabled enabled\nnexus-tfg-worker.service disabled\n"
+            self.assertFalse(service.unit_exists())
+            self.assertNotIn(service.UNIT, run.call_args.args[0])
+            run.return_value += "nexus-tfg.service masked enabled\n"
+            self.assertTrue(service.unit_exists())
+            run.side_effect = subprocess.CalledProcessError(1, "systemctl")
+            with self.assertRaises(subprocess.CalledProcessError):
+                service.unit_exists()
+
     def test_foreign_unit_is_untouched(self):
         self.target.write_text("[Service]\nUser=1234\n")
         with (

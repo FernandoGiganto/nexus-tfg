@@ -106,14 +106,18 @@ def confirm() -> None:
         raise SystemExit("Operación cancelada.")
 
 
+def unit_exists() -> bool:
+    if TARGET.exists() or TARGET.is_symlink():
+        return True
+    # En Ubuntu la consulta filtrada por nombre falla cuando aún no existe la unidad.
+    listing = subprocess.check_output(
+        [SYSTEMCTL, "list-unit-files", "--type=service", "--no-legend", "--no-pager"], text=True
+    )
+    return any(line.split()[:1] == [UNIT] for line in listing.splitlines())
+
+
 def enable() -> None:
-    if (
-        TARGET.exists()
-        or TARGET.is_symlink()
-        or subprocess.check_output(
-            [SYSTEMCTL, "list-unit-files", UNIT, "--no-legend", "--no-pager"], text=True
-        ).strip()
-    ):
+    if unit_exists():
         raise ValueError("Ya existe nexus-tfg.service. Revisa su estado con systemctl.")
     if os.getenv("DOCKER_CONTEXT") or os.getenv("DOCKER_HOST") not in (
         None,

@@ -14,7 +14,10 @@ def check(port: int, directory: Path) -> None:
     validate_directory(directory)
     with socket.socket() as sock:
         try:
+            # El frontal anterior puede dejar conexiones en TIME_WAIT al cerrar.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(("127.0.0.1", port))
+            sock.listen(1)
         except OSError as error:
             raise ValueError(
                 f"No se puede reservar el puerto {port}. Revisa NEXUS_PORT."

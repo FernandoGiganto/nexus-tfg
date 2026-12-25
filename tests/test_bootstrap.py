@@ -1,4 +1,5 @@
 import os
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -62,6 +63,21 @@ class InstallerTests(unittest.TestCase):
             check(80, Path(".state"))
         with self.assertRaises(ValueError):
             check(8787, Path("web/private"))
+
+    def test_quick_restart_accepts_closed_connections_but_not_live_listener(self):
+        with tempfile.TemporaryDirectory() as folder, socket.socket() as server:
+            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            server.bind(("127.0.0.1", 0))
+            address = server.getsockname()
+            server.listen(1)
+            with self.assertRaisesRegex(ValueError, "NEXUS_PORT"):
+                check(address[1], Path(folder))
+            with socket.create_connection(address, timeout=2) as client:
+                connection, _ = server.accept()
+                connection.close()
+                self.assertEqual(client.recv(1), b"")
+            server.close()
+            check(address[1], Path(folder))
 
     def test_reject_remote_host(self):
         result = subprocess.run(

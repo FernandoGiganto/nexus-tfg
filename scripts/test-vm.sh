@@ -90,12 +90,16 @@ python3 scripts/vm_panel.py register
 kill -TERM "$launcher"
 wait "$launcher" || true
 exec 3>&-
+flock -w 15 .state/lock true
 test "$(stat -c %u .state/accounts.json)" = "$(id -u)"
 docker compose version
 test "$(stat -c %u .state/state.json)" = "$(id -u)"
 python3 -m unittest discover -s tests -p test_recovery.py
 sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" NEXUS_LIVE=1 python3 -m unittest discover -s tests -p test_lab.py
-if printf 'n\n' | ./install.sh --enable-service; then exit 1; fi
+sudo ss -Htanp 'sport = :8787'
+if printf 'n\n' | ./install.sh --enable-service >cancel.log 2>&1; then exit 1; fi
+cat cancel.log
+grep -q 'Operación cancelada' cancel.log
 test ! -e /etc/systemd/system/nexus-tfg.service
 printf 's\n' | ./install.sh --enable-service
 systemctl is-enabled nexus-tfg.service

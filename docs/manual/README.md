@@ -175,6 +175,8 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 - [ ] Instalar Nginx en observación, comprobar el identificador desde un cliente y guardar la evidencia sin credenciales.
 - [ ] Reiniciar el panel y comprobar que conserva el identificador y la política sin reinstalar paquetes.
 - [ ] Comprobar el segundo sitio tras retirar el primero y verificar que se conserva su historial. Retirar el segundo sitio.
+- [ ] En Kuma, crear una cuenta y acceder con ella en una sesión nueva tras reinstalar.
+- [ ] En Gitea, cambiar la contraseña inicial y comparar el contenido y el historial de un repositorio privado tras recuperar y reinstalar.
 
 ## 7. Reproducir la prueba en GitHub Actions
 

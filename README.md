@@ -6,7 +6,7 @@ Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prot
 
 ## Primera prueba en una VM Linux
 
-Usa una VM privada, Git y una cuenta sin privilegios de root. En Ubuntu 24.04 el instalador ofrece preparar con APT las dependencias ausentes tras tu confirmación. La [prueba en Ubuntu 24.04.5](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51855494884) verificó la reinstalación de Kuma con datos y la recuperación del único sitio Nginx autorizado tras reiniciar la VM. En otros Linux aporta Python 3.10 o posterior, Docker Engine local y el complemento Compose. Ejecuta `./install.sh --check` si quieres revisar requisitos sin instalar ni arrancar el panel.
+Usa una VM privada, Git y una cuenta sin privilegios de root. En Ubuntu 24.04 el instalador ofrece preparar con APT las dependencias ausentes tras tu confirmación. La [prueba en Ubuntu 24.04.5](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51857582944) verificó la reinstalación de Kuma y Gitea con datos y la recuperación del único sitio Nginx autorizado tras reiniciar la VM. En otros Linux aporta Python 3.10 o posterior, Docker Engine local y el complemento Compose. Ejecuta `./install.sh --check` si quieres revisar requisitos sin instalar ni arrancar el panel.
 
 El primer arranque descarga la imagen oficial de Python fijada por digest. El ejecutor necesita un socket Unix local de Docker. El panel se inicia en un contenedor desechable y solo recibe el código HTTP y los recursos web en modo de lectura. Mantén el estado fuera de web/ y conserva permisos de lectura para el UID 65532 en esos recursos.
 

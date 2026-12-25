@@ -1,0 +1,58 @@
+"""Dos roles de diagnóstico y recuperación sin acceso al motor ni a las credenciales del panel."""
+
+import json
+from collections.abc import Callable
+from dataclasses import asdict
+
+from . import codex
+from .decisions import Advice, Diagnosis, Facts, Proposal
+from .ollama import generate
+from .structured import InvalidResponse, single_text
+
+
+def _choice(model: str, context: str, field: str, choices: list[str]) -> str:
+    schema: dict[str, object] = dict(
+        type="object",
+        required=[field],
+        additionalProperties=False,
+        properties={field: {"type": "string", "enum": choices}},
+    )
+    prompt = context + "\nFormato: " + json.dumps(schema)
+    text = (
+        codex.generate(prompt, schema=schema)
+        if model == "codex"
+        else generate(model, prompt, schema=schema)
+    )
+    value = single_text(text, field)
+    if value not in choices:
+        raise InvalidResponse
+    return value
+
+
+def consult(model: str, facts: Facts, record: Callable[[Diagnosis], None]) -> Advice:
+    observed = json.dumps(asdict(facts), ensure_ascii=False)
+    diagnosis = Diagnosis(
+        _choice(
+            model,
+            "Clasifica el estado de Nginx en el laboratorio. Detenido corresponde a stopped, "
+            "Operativo a healthy y cualquier otro estado a unknown. La política no cambia el estado. "
+            + observed,
+            "diagnosis",
+            [item.value for item in Diagnosis],
+        )
+    )
+    record(diagnosis)
+    proposal = Proposal(
+        _choice(
+            model,
+            "Propón una actuación para el servicio observado. Solo se puede proponer start si está "
+            "instalado, detenido, auto es true y attempted es false. Ante dudas o si no se cumplen "
+            "todas las condiciones propone abstain. Diagnóstico: "
+            + diagnosis.value
+            + ". Hechos: "
+            + observed,
+            "proposal",
+            [item.value for item in Proposal],
+        )
+    )
+    return Advice(diagnosis, proposal)

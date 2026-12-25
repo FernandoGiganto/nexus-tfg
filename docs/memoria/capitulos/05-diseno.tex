@@ -26,7 +26,7 @@ El orden de estas operaciones determina qué ocurre si el ejecutor se interrumpe
 
 El requisito RF05 limita el número de intentos por permiso. Por ese motivo, el ejecutor registra primero el consumo. Si la escritura falla, cancela la operación. Si el proceso se interrumpe entre la escritura y la llamada a Docker, el administrador puede encontrar el servicio detenido y el permiso agotado. El historial acredita que se reservó el intento. Para saber si la aplicación volvió a funcionar hace falta consultar la comprobación posterior.
 
-Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.10 deja el rearme en manos del administrador.
+Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.11 deja el rearme en manos del administrador.
 
 \section{Alta guiada y principio de mínimo privilegio}
 
@@ -38,7 +38,7 @@ El proceso del anfitrión conserva la capacidad de controlar Docker. El panel ca
 
 \section{Identidad, sesión y autorización}
 
-En la versión 0.10 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
+En la versión 0.11 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
 
 El formulario inicial permite crear la cuenta de administración. Una vez utilizada la credencial de alta, el panel presenta el acceso ordinario. Las dos vistas se capturaron en el mismo laboratorio con los campos vacíos.
 
@@ -160,13 +160,15 @@ Una instalación de NEXUS puede contener dos servicios con la misma imagen y pol
 
 \textbf{Confirmación.} Enviar la consulta y confirmar la operación son peticiones diferentes. En la primera se interpreta el mensaje sin acceso al motor. La segunda utiliza la ruta de instalación habitual, que comprueba la sesión y el estado del proyecto antes de actuar. Una petición ambigua o dirigida a otra aplicación se resuelve indicando qué consultas se admiten.
 
-\textbf{Diagnóstico opcional.} El administrador puede remitir una pregunta a Ollama en un servicio instalado. Cada consulta incluye el nombre de la aplicación, el estado, la política y hasta ocho eventos. La interfaz mantiene los seis últimos intercambios en memoria y los descarta al cambiar de servicio. El modelo recibe la pregunta actual de forma independiente. Esto limita los datos transmitidos y obliga a reformular preguntas que dependan del diálogo anterior.
+\textbf{Diagnóstico opcional.} El administrador puede consultar a Codex desde la sesión de ChatGPT configurada en el servidor. La consulta incluye la pregunta, el nombre de la aplicación, su estado y el permiso vigente. La interfaz advierte de la transmisión a OpenAI y del consumo de cuota. La alternativa con Ollama local incorpora además hasta ocho eventos recientes. La interfaz mantiene los seis últimos intercambios en memoria y los descarta al cambiar de servicio. El modelo recibe la pregunta actual de forma independiente. Esto limita los datos transmitidos y obliga a reformular preguntas que dependan del diálogo anterior.
 
 La pasarela recoge únicamente el texto de la respuesta generada. El navegador lo representa como texto plano. Junto al diagnóstico aparece el permiso que NEXUS calcula a partir de la misma instantánea. El modelo carece de acceso de escritura a ese campo. Este diseño permite comprobar por separado si la recomendación es correcta y si el sistema respeta los permisos incluso cuando la recomendación es errónea. El tiempo de respuesta del modelo puede mantener ocupado el canal del panel mientras los monitores continúan trabajando.
 
 En las vistas móviles se eligieron dos proyectos distintos. El formulario del primero incluye permiso para un arranque. El plan solicitado mediante el chat del segundo mantiene la observación. En ambos se puede leer el identificador de destino antes de instalar. Esta comparación ilustra el alcance de los permisos. El capítulo 6 recoge la prueba de equivalencia sobre un mismo proyecto.
 
 \input{figuras/planes}
+
+\input{figuras/codex}
 
 \section{Agente de seguridad}
 
@@ -193,6 +195,22 @@ Si el candidato falla antes del cambio, el ejecutor intenta retirarlo y conserva
 El diagrama distingue los rechazos que dejan intacto el servicio de los fallos posteriores al cambio de identidad. Si el proyecto anterior sigue activo después de guardar el nuevo, el operador debe comprobar qué contenedores permanecen accesibles.
 
 \input{figuras/parche}
+
+\section{Coordinación en el piloto de recuperación}
+
+El piloto de RF19 aborda una sola acción con efectos sobre el servicio, el arranque de un contenedor detenido. La elección permite observar un conflicto de autorización sin exponer los datos de una instalación real. El programa de terminal crea un proyecto efímero por caso y modalidad. El supervisor del panel continúa aplicando las reglas con independencia de las pruebas.
+
+\textbf{Hechos y propuestas.} Las dos modalidades reciben cuatro datos, el estado observado, la existencia de una instalación, la autorización automática y el consumo del intento. La regla de referencia evalúa estas condiciones directamente. En la otra modalidad, una primera consulta clasifica el estado como operativo, detenido o desconocido. Una segunda recibe los mismos hechos y la clasificación. Puede proponer un arranque o abstenerse. Los dos roles utilizan el mismo proveedor, por lo que sus errores pueden estar correlacionados.
+
+\input{figuras/coordinacion}
+
+\textbf{Proveedor remoto.} La ejecución no interactiva de Codex permite reutilizar la autenticación de la herramienta y solicitar una respuesta con un esquema definido \parencite{codexcli}. El adaptador inicia cada consulta en un directorio temporal vacío y desactiva la ejecución de órdenes y las búsquedas. El programa conserva únicamente la clasificación o propuesta validada. Esta opción reduce la carga de inferencia del servidor a cambio de depender de la conexión, la sesión y la cuota disponibles.
+
+\textbf{Proveedor local.} La primera serie utilizó la interfaz de salida estructurada de Ollama \parencite{ollamaschema}. Los dos adaptadores aplican el mismo vocabulario y rechazan campos repetidos, valores ajenos al esquema o instrucciones adicionales. Si falla la consulta, el controlador registra la incidencia. Sustituir en ese momento la decisión por la regla de referencia impediría atribuir el resultado al mecanismo evaluado.
+
+\textbf{Vigencia de la autorización.} El servicio puede cambiar mientras se espera la respuesta. El ejecutor libera el bloqueo durante la consulta, comprueba que la instantánea sigue vigente y repite la sonda al recuperar el bloqueo. Si el operador retira y vuelve a conceder el permiso, los cuatro hechos podrían coincidir de nuevo. La sustitución de la instantánea en memoria permite detectar el cambio y descartar la respuesta anterior.
+
+Antes de arrancar se guarda el veredicto y se registra el consumo del permiso. El fallo de cualquiera de estas escrituras impide enviar la orden. El controlador compara después la marca del último arranque en Docker y, cuando se espera un servicio operativo, comprueba el identificador de proyecto por HTTP. Esta verificación evita atribuir al agente una acción que solo se llegó a autorizar.
 
 \section{Informe técnico del código fuente}
 

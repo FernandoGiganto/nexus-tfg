@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
+from .decisions import Advice, Facts, Verdict, authorize, rules
 from .domain import Action, Observation, Resources, State, Status
 
 
@@ -100,11 +101,7 @@ class Lab:
                 else:
                     return self._command(action)
             except OwnershipError:
-                blocked = replace(
-                    self.state, status=Status.UNVERIFIED, auto=False, patch_auto=False, port=None
-                )
-                if self.state != blocked:
-                    self._commit(blocked, "Identidad sin verificar · intervención bloqueada")
+                self._block()
                 if action is not None:
                     raise
             except Unavailable:
@@ -134,11 +131,38 @@ class Lab:
             except Conflict:
                 # El fallo ya está registrado y el reintento automático desarmado.
                 return
-        elif self.state.permits_recovery():
-            # Persistir antes de actuar evita duplicar el intento tras un fallo.
-            self._commit(replace(self.state, attempted=True), "Regla · intento único de arranque")
-            self._runtime.start(self._resources())
-            self._check(wait=True)
+        elif self.state.status is Status.STOPPED:
+            advice = rules(Facts.from_state(self.state))
+            if authorize(self.state, advice) is Verdict.ALLOW:
+                self._recover("Regla")
+
+    def consider(self, snapshot: State, advice: Advice, record: Callable[[Verdict], None]) -> None:
+        """Un ciclo del piloto. Nunca se conserva el bloqueo durante la consulta al modelo."""
+        with self._lock:
+            try:
+                if self.state is snapshot and snapshot.installed:
+                    self._check()
+                verdict = authorize(self.state, advice) if self.state is snapshot else Verdict.STALE
+                record(verdict)
+                if verdict is Verdict.ALLOW:
+                    self._recover("Piloto")
+            except OwnershipError:
+                self._block()
+                raise
+
+    def _block(self) -> None:
+        blocked = replace(
+            self.state, status=Status.UNVERIFIED, auto=False, patch_auto=False, port=None
+        )
+        if self.state != blocked:
+            self._commit(blocked, "Identidad sin verificar · intervención bloqueada")
+
+    def _recover(self, source: str) -> None:
+        resources = self._resources()
+        # Persistir antes de actuar evita duplicar el intento tras un fallo.
+        self._commit(replace(self.state, attempted=True), source + " · intento único de arranque")
+        self._runtime.start(resources)
+        self._check(wait=True)
 
     def _apply_patch(self, patch: SecurityPatch) -> None:
         # El original sigue disponible hasta validar y persistir la sustitución.

@@ -4,6 +4,7 @@ import json
 from .application import Unavailable
 from .assistant import recovery_summary
 from .domain import State
+from .structured import InvalidResponse
 
 
 def diagnose(
@@ -25,15 +26,22 @@ def diagnose(
         "Los eventos están ordenados del más reciente al más antiguo. "
         + json.dumps(facts, ensure_ascii=False)
     )
+    return {"report": generate(model, prompt)[:2000], "status": state.status.value}
+
+
+def generate(model: str, prompt: str, *, schema: dict[str, object] | None = None) -> str:
     conn = http.client.HTTPConnection("127.0.0.1", 11434, timeout=60)
     try:
-        payload = dict(
+        payload: dict[str, object] = dict(
             model=model,
             prompt=prompt,
             stream=False,
             think=False,
             options={"temperature": 0, "num_predict": 256},
         )
+        if schema is not None:
+            payload["format"] = schema
+            payload["options"] = {"temperature": 0, "num_predict": 64}
         conn.request(
             "POST", "/api/generate", json.dumps(payload), {"Content-Type": "application/json"}
         )
@@ -43,10 +51,18 @@ def diagnose(
         raw = response.read(65537)
         if len(raw) > 65536:
             raise Unavailable
-        text = json.loads(raw)["response"]
+        result = json.loads(raw)
+        if schema is not None and (
+            not isinstance(result, dict)
+            or result.get("done") is not True
+            or result.get("done_reason") != "stop"
+            or result.get("model") != model
+        ):
+            raise InvalidResponse
+        text = result["response"]
         if not isinstance(text, str) or not text.strip():
             raise Unavailable
-        return {"report": text[:2000], "status": state.status.value}
+        return text
     except (
         OSError,
         http.client.HTTPException,

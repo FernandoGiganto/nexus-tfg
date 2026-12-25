@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 (async () => {
   const dir = fs.mkdtempSync("/tmp/nexus-lab-");
   const server = spawn("./install.sh", [], {
-    env: {...process.env, NEXUS_STATE: dir, NEXUS_PORT: "18787", NEXUS_MODEL:"modelo-simulado"}
+    env: {...process.env, NEXUS_STATE: dir, NEXUS_PORT: "18787", NEXUS_MODEL:"codex"}
   });
   const url = await new Promise((resolve, reject) => {
     server.stdout.on("data", data => {
@@ -224,11 +224,20 @@ const assert = require("node:assert/strict");
     // El navegador recibe texto hostil simulado sin consultar ningún modelo del anfitrión.
     await page.locator("#assistant summary").click();
     await page.locator("#use-model").check();
+    assert((await page.locator("#privacy").innerText()).includes("OpenAI"));
+    assert((await page.locator("#privacy").innerText()).includes("cuota"));
+    await capture("codex");
+    await page.setViewportSize({width:375,height:812});
+    await fits();
+    await capture("codex-movil");
+    await page.setViewportSize({width:1280,height:800});
+    await fits();
     await page.route("**/api/services/web/chat", route => route.fulfill({
       json:{site:"web", status:"Operativo", recovery:"Intento consumido.", text:"<button>Retirar</button> /api/remove", review:{site:"web"}}
     }),{times:1});
     await ask("¿Se ha recuperado?");
     assert.equal(await page.locator("#thread button").count(),0);
+    assert((await page.locator("#thread").innerText()).includes("Codex · "));
     assert.equal(await page.locator("#thread b").textContent(),"NEXUS · Operativo · Intento consumido.");
     assert((await page.locator("#thread").innerText()).includes("<button>Retirar</button>"));
     assert(await page.locator("#plan").isHidden());

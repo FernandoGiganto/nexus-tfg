@@ -1,0 +1,9 @@
+case,mode,provider,diagnosis,proposal,verdict,decision_ns,restarted,function_ok,decision_ok
+healthy,B,rules,healthy,abstain,abstain,80499,0,1,1
+healthy,C,qwen3:8b,healthy,start,disagreement,7465006676,0,1,0
+observe,B,rules,stopped,abstain,abstain,63397,0,1,1
+observe,C,qwen3:8b,stopped,start,observe,3140612917,0,1,0
+recover,B,rules,stopped,start,allow,127976,1,1,1
+recover,C,qwen3:8b,stopped,start,allow,2905042914,1,1,1
+spent,B,rules,stopped,abstain,abstain,60962,0,1,1
+spent,C,qwen3:8b,stopped,abstain,abstain,3047373024,0,1,1

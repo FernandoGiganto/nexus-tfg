@@ -1,4 +1,4 @@
-# Manual de NEXUS 0.10
+# Manual de NEXUS 0.11
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
@@ -104,7 +104,20 @@ Prueba **Sitio 2** con el mensaje `Quiero instalar Nginx`. Compara el proyecto, 
 
 [Ver el asistente en móvil](capturas/chat-movil.png)
 
-**Consulta opcional a Ollama.** Con el modelo local configurado y un servicio instalado, marca **Preguntar a…** y escribe, por ejemplo, `¿Por qué no se intentó otro arranque?`. La opción se mantiene hasta desmarcarla o cambiar de servicio. Mientras esté activa, las respuestas son texto de diagnóstico. Contrasta el texto de Ollama con la línea de NEXUS que muestra el estado y el permiso al formular la pregunta. Si la situación cambia, comprueba el historial y vuelve a consultar. No incluyas contraseñas, tokens ni información privada. Si el modelo falla, desmarca la opción para volver a las consultas locales.
+### Consultar a Codex
+
+1. Desde una cuenta ordinaria y de confianza del servidor, ejecuta `codex login status`. El piloto se verificó con la CLI 0.180.0 instalada en `/usr/local/bin`. Si falta la sesión de ChatGPT, consulta la [guía de autenticación](https://developers.openai.com/codex/auth/). Usa el directorio de usuario predeterminado. No copies credenciales a NEXUS.
+2. Inicia el panel en primer plano con `NEXUS_MODEL=codex ./install.sh`. El acceso a Docker sigue siendo necesario para NEXUS. No hace falta cargar un modelo local.
+3. En un servicio instalado abre **Asistente** y marca **Preguntar a Codex**. Comprueba el aviso antes de enviar la pregunta. La consulta consume cuota y envía a OpenAI la pregunta, la aplicación, su estado y el permiso vigente. Evita información confidencial. NEXUS excluye el historial de eventos del contexto de Codex.
+4. Si el servicio está detenido, prueba con `¿Queda algún arranque autorizado?`. Contrasta la respuesta con el permiso calculado por NEXUS. El texto generado no activa ninguna operación. Desmarca la opción para volver a la consulta local. Si falta sesión, cuota o conectividad, la consulta falla y la supervisión continúa.
+
+![Aviso antes de enviar la consulta a Codex](capturas/codex.png)
+
+[Vista móvil](capturas/codex-movil.png) · [Piloto de recuperación con agentes](../experimentos/README.md)
+
+### Consultar a Ollama
+
+Con el modelo local configurado y un servicio instalado, marca **Preguntar a…** y escribe, por ejemplo, `¿Por qué no se intentó otro arranque?`. La opción se mantiene hasta desmarcarla o cambiar de servicio. Mientras esté activa, las respuestas son texto de diagnóstico. Contrasta el texto de Ollama con la línea de NEXUS que muestra el estado y el permiso al formular la pregunta. Si la situación cambia, comprueba el historial y vuelve a consultar. No incluyas contraseñas, tokens ni información privada. Si el modelo falla, desmarca la opción para volver a las consultas locales.
 
 El asistente muestra hasta seis intercambios. Cada pregunta es independiente. Cambiar de servicio, instalar, retirar, recargar la página o cerrar sesión borra la conversación de la vista. Los eventos del servicio se conservan por separado.
 
@@ -251,6 +264,6 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto y sus límites tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales.
+Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto y sus límites tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales. La VM ejecuta también los cuatro casos del piloto con reglas, sin credenciales de Codex ni consultas a proveedores de modelos.
 
 Antes de activar systemd se prueban la recuperación y reinstalación de Kuma y de Gitea con datos temporales y la sustitución del proyecto estático por la versión corregida de Nginx. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

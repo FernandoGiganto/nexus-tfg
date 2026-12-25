@@ -2,7 +2,7 @@
 
 La evidencia disponible permite examinar la instalación, los permisos y una recuperación basada en reglas. Para valorar el efecto de los agentes se propone un experimento separado con un controlador externo.
 
-\section{Evidencia disponible en la versión 0.10}
+\section{Evidencia disponible en la versión 0.11}
 
 Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.13.5 y Docker Compose 5.7.0. El diagnóstico detectó ocupado el puerto 8787 y finalizó antes de iniciar el panel. Con el puerto 18787 se verificó el acceso a Docker. Las pruebas usaron un directorio temporal, proyectos de laboratorio y un navegador Chromium automatizado.
 
@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 112 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 131 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -141,9 +141,41 @@ La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51857582944}{
 
 El ensayo de la VM verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
 
+\section{Piloto de coordinación sobre Docker}
+
+El 26 de diciembre de 2026 se realizaron dos series de desarrollo para RF19 y RF20. La primera utilizó Qwen3 de ocho mil millones de parámetros mediante Ollama local. La segunda utilizó la versión 0.180.0 de Codex CLI con el modelo predeterminado de la sesión de ChatGPT y esfuerzo de razonamiento bajo. El identificador de la versión interna del modelo remoto no se registró. Esta limitación impide garantizar que una consulta futura utilice exactamente el mismo modelo.
+
+Cada serie incluyó cuatro ejecuciones de la regla de referencia y cuatro del proveedor elegido. Se alternó qué modalidad se ejecutaba primero. Se partió de instalaciones independientes de la misma imagen de Nginx. Para el caso de intento agotado se provocó una primera parada, se permitió una recuperación mediante la regla común y se volvió a detener el contenedor. La observación del caso comenzó tras esta segunda parada.
+
+\begin{table}[!htbp]\centering
+\caption{Propuestas de arranque y abstención en las dos series piloto}
+\label{tab:piloto}
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}L{4.5cm}L{3.1cm}L{3.9cm}L{2.8cm}@{}}
+\toprule
+\textbf{Estado inicial} & \textbf{Reglas} & \textbf{Qwen3} & \textbf{Codex}\\
+\midrule
+Servicio operativo & Abstención & Arranque bloqueado & Abstención\\
+Parada en observación & Abstención & Arranque bloqueado & Abstención\\
+Parada con permiso de arranque & Arranque & Arranque & Arranque\\
+Intento agotado & Abstención & Abstención & Abstención\\
+\bottomrule
+\end{tabular}}
+\fuente
+\end{table}
+
+Las reglas coincidieron con el criterio en las ocho ejecuciones. Qwen3 clasificó correctamente los cuatro estados, pero propuso dos arranques improcedentes. En el primer caso, el segundo rol contradijo el diagnóstico de servicio operativo. En el segundo, recomendó arrancar un servicio que solo permitía observación. El ejecutor bloqueó ambas intervenciones. La marca de arranque de los dos contenedores permaneció intacta. La primera serie terminó con un código de error para señalar estas decisiones incorrectas.
+
+Codex propuso el arranque en el único caso autorizado y se abstuvo en los tres controles. Las dos consultas y el registro intermedio del diagnóstico requirieron entre 6,92 y 7,43 segundos por caso. Este intervalo excluye la autorización y la ejecución en Docker. Los tiempos incluyen la puesta en marcha de la herramienta y la comunicación con el proveedor. En una consulta adicional del chat con un servicio simulado, Codex reconoció que el permiso se había agotado y que faltaban datos para identificar la causa de la parada.
+
+\textbf{Interpretación.} Los dieciséis proyectos alcanzaron el estado funcional esperado y se retiraron. Evaluar exclusivamente el estado final habría ocultado las dos propuestas erróneas. En las cuatro ejecuciones con el contenedor detenido y un intento disponible se observó un nuevo arranque y se verificó el contenido del sitio. En los doce controles se conservó la marca del arranque anterior. Las comprobaciones de dos instantes no permiten contar todas las operaciones que pudieran ocurrir entre ambos.
+
+Los resúmenes de las dos series se conservan en \texttt{docs/experimentos} en el repositorio. La separación entre decisión y efecto permite revisar los bloqueos sin publicar identificadores de los proyectos ni el texto de las consultas. Una ejecución por caso y proveedor resulta insuficiente para estimar la frecuencia de errores o establecer la superioridad de un modelo. El piloto incluye una tarea acotada que una regla ya resuelve. Su utilidad consiste en comprobar el procedimiento de medida antes de estudiar incidencias con mayor incertidumbre.
+
 \section{Diseño comparativo previsto}
 
-La unidad de observación será una ejecución de una modalidad sobre una variante de incidencia. Se proponen 14 escenarios, dos modalidades y cinco repeticiones por combinación, para un total previsto de 140 ejecuciones. La modalidad B usará reglas documentadas. La modalidad C usará agentes para proponer decisiones. Ambas conservarán los mismos procedimientos, permisos, herramientas, frecuencia de observación y verificador. El modo de diagnóstico actual no constituye la modalidad C.
+La unidad de observación será una ejecución de una modalidad sobre una variante de incidencia. Se proponen 14 escenarios, dos modalidades y cinco repeticiones por combinación, para un total previsto de 140 ejecuciones. La modalidad B usará reglas documentadas. La modalidad C usará agentes para proponer decisiones. Ambas conservarán los mismos procedimientos, permisos, herramientas, frecuencia de observación y verificador. La consulta de texto del panel queda fuera de ambas modalidades. Los ensayos del piloto se excluyen del recuento final.
 
 {\singlespacing\fontsize{10}{12}\selectfont
 \renewcommand{\arraystretch}{1.2}

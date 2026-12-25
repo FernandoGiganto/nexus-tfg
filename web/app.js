@@ -8,6 +8,7 @@ let selected = null;
 let siteNames = {};
 let persistent = false;
 let installed = false;
+let provider = "Ollama";
 const endpoint = (site, action) => "/api/services/" + site + "/" + action;
 
 function clearLogin() {
@@ -361,7 +362,11 @@ function render(d) {
   el("managed").hidden = !d.installed;
   el("assistant").hidden = d.role !== "admin";
   el("model-option").hidden = !d.model || !d.installed;
-  el("model").textContent = d.model ? "Preguntar a " + d.model + " · Solo lectura" : "";
+  provider = d.model === "codex" ? "Codex" : "Ollama";
+  el("model").textContent = d.model ? "Preguntar a " + (provider === "Codex" ? provider : d.model) + " · Solo lectura" : "";
+  el("privacy").textContent = provider === "Codex"
+    ? "OpenAI recibirá la pregunta, la aplicación, su estado y el permiso. Usa cuota de Codex. Evita incluir secretos."
+    : "Se enviarán la pregunta y hasta 8 eventos a Ollama. Evita incluir secretos.";
   el("workspace").hidden = false;
   el("connection").textContent = "";
   el("status").textContent = d.status;
@@ -487,7 +492,7 @@ function appendExchange(question, reply, source) {
   if (source) {
     const annotation = document.createElement("b");
     annotation.textContent = source;
-    response.append(annotation, "Ollama · ");
+    response.append(annotation, provider + " · ");
   }
   response.append(reply);
   thread.append(prompt, response);
@@ -507,7 +512,7 @@ el("chat").onsubmit = async event => {
   busy = true;
   el("send").disabled = el("use-model").disabled = true;
   el("question").value = "";
-  el("chat-status").textContent = mode === "model" ? "Consultando Ollama…" : "";
+  el("chat-status").textContent = mode === "model" ? "Consultando " + provider + "…" : "";
   try {
     const response = await fetch(endpoint(site,"chat"), {
       method:"POST",
@@ -529,7 +534,7 @@ el("chat").onsubmit = async event => {
     appendExchange(message, data.text, source);
     el("chat-status").textContent = "";
   } catch {
-    el("chat-status").textContent = mode === "model" ? "Consulta fallida. Comprueba Ollama y el modelo." : "No se pudo consultar el servicio.";
+    el("chat-status").textContent = mode === "model" ? "Consulta fallida. Comprueba el acceso a " + provider + "." : "No se pudo consultar el servicio.";
   } finally {
     el("send").disabled = el("use-model").disabled = false;
     busy = false;

@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.10 permite crear perfiles desde el panel e importar parches firmados de Nginx. El administrador puede consultar el estado, preparar un plan de instalación y pedir un diagnóstico opcional a un modelo local. Los dos sitios Nginx, Uptime Kuma y Gitea son casos de prueba para evaluar políticas, permisos y persistencia. El objetivo es que cada usuario elija los servicios de su servidor.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.11 incorpora dos roles de Codex en un piloto de recuperación y mantiene las reglas como referencia. El administrador puede consultar el estado, preparar un plan de instalación y consultar a Codex o a un modelo local. Los dos sitios Nginx, Uptime Kuma y Gitea son casos de prueba para evaluar políticas, permisos y persistencia. El objetivo es que cada usuario elija los servicios de su servidor.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
@@ -70,6 +70,8 @@ El permiso de parcheo se concede por instancia. El primer cambio admitido sustit
 
 Selecciona el servicio y abre **Asistente**. Escribe `estado`, `historial`, `recuperación` o `plan`. Para preparar una instalación también puedes escribir `instalar`. Revisa la propuesta en **Solo observar** y confirma con el botón de instalación. El [manual](docs/manual/README.md#asistente-por-servicio) incluye capturas y las condiciones para cambiar la política.
 
+Para consultar a Codex usa una sesión de ChatGPT ya iniciada en la CLI del propietario. Comprueba `codex login status` y arranca con `NEXUS_MODEL=codex ./install.sh`. Marca **Preguntar a Codex** en un servicio instalado. Cada consulta remite a OpenAI la pregunta, la aplicación, el estado y el permiso, y consume cuota. El chat solo informa. [Acceso y privacidad](docs/manual/README.md#consultar-a-codex).
+
 Si ya tienes Ollama en 127.0.0.1:11434, inicia NEXUS con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. En un servicio instalado, activa **Preguntar a…** para hacer una pregunta libre. El modelo recibe la pregunta, el nombre de la aplicación, el estado, la política y hasta ocho eventos. Evita introducir secretos. NEXUS muestra el permiso calculado junto a la respuesta del modelo para poder contrastarlos. El monitor funciona independientemente del modelo.
 
 ## Estado y límites
@@ -90,9 +92,13 @@ Las pruebas de firma requieren ssh-keygen con soporte para firmas de archivos. L
 
 Para probar la conexión con Ollama de forma independiente, ejecuta `NEXUS_MODEL=qwen3:8b python3 -m scripts.test_chat` con ese modelo ya disponible. El ensayo combina el modelo real con un servicio simulado. Verifica que la respuesta incluye texto, que el permiso se calcula por separado y que se mantienen intactos los recursos. Revisa manualmente si el diagnóstico explica que se ha consumido el intento y que la causa de la segunda parada se desconoce.
 
+## Piloto con agentes
+
+En una máquina de laboratorio con acceso a Docker, `python3 -m scripts.pilot` verifica cuatro situaciones con reglas. La opción `--compare codex` añade ocho consultas a la CLI, dos por caso. El controlador crea y retira proyectos desechables independientes del panel. [Protocolo y resultados de desarrollo](docs/experimentos/README.md).
+
 ## Próximos hitos
 
-1. Ampliar los perfiles con comprobaciones funcionales seleccionables y registrar las propuestas de los agentes y las decisiones del ejecutor.
+1. Ampliar los perfiles con comprobaciones funcionales seleccionables y extender el registro del piloto a las decisiones de mantenimiento.
 2. Automatizar la publicación y recogida de manifiestos firmados y probar las restauraciones antes de automatizar migraciones de servicios con datos.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 

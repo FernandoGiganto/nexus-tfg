@@ -6,11 +6,11 @@ from typing import IO
 
 from .access import Access, Throttled
 from .accounts import Role
+from .advisor import diagnose
 from .application import Conflict, Lab, OwnershipError, Unavailable
 from .assistant import answer, recovery_summary
 from .catalog import GITEA
 from .domain import Action, ProfileId, ServiceId, Site, service_id
-from .ollama import diagnose
 from .registry import MAX_PROFILES, Registry, defaults
 from .security import SecurityAgent, component
 

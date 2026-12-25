@@ -1,0 +1,24 @@
+\begin{figure}[!htbp]\centering
+\caption{Del diagnóstico a la verificación de una propuesta de arranque}
+\label{fig:coordinacion}
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  caja/.style={draw=petroleo,rounded corners=2pt,align=center,minimum width=6.2cm,minimum height=1.1cm,fill=papel},
+  registro/.style={caja,fill=white,draw=gris},
+  paso/.style={-{Stealth},thick,draw=petroleo},
+  dato/.style={-{Stealth},dashed,draw=gris}]
+\node[caja] (d) at (0,0) {\textbf{Diagnóstico}\\Clasificar el estado};
+\node[caja] (p) at (0,-1.7) {\textbf{Recuperación}\\Proponer una actuación};
+\node[caja,fill=petroleo,text=white] (a) at (0,-3.4) {\textbf{Ejecutor}\\Verificar estado y permiso};
+\node[caja] (c) at (0,-5.1) {\textbf{Cliente de prueba}\\Comprobar el resultado};
+\node[registro] (rd) at (8,0) {Operativo, detenido\\o desconocido};
+\node[registro] (rp) at (8,-1.7) {Arranque o abstención};
+\node[registro] (ra) at (8,-3.4) {Autorización, abstención\\o motivo del bloqueo};
+\node[registro] (rc) at (8,-5.1) {Último arranque y\\respuesta del sitio};
+\draw[paso] (d)--(p);
+\draw[paso] (p)--(a);
+\draw[paso] (a)--(c);
+\foreach \x/\y in {d/rd,p/rp,a/ra,c/rc}{\draw[dato] (\x)--(\y);}
+\end{tikzpicture}
+\fuente
+\end{figure}

@@ -4,7 +4,7 @@
 
 ## 1. Preparar una máquina de laboratorio
 
-Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. El primer destino de instalación automática es Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El camino con dependencias ya presentes se ha probado en Debian 13. La [instalación en VM limpia](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51842354334) verificó el arranque del panel y la recuperación con Docker.
+Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. El primer destino de instalación automática es Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El camino con dependencias ya presentes se ha probado en Debian 13. La [instalación en VM limpia](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51848633621) verificó el arranque persistente del panel y la recuperación con Docker tras reiniciar Ubuntu.
 
 El repositorio es privado y requiere una cuenta autorizada. No escribas credenciales en la URL.
 
@@ -89,7 +89,7 @@ Con **Observar** activo, pulsa **Simular caída** y confirma. El estado cambiar�
 
 ![Resultado de la prueba de recuperación](capturas/recuperacion.png)
 
-Otra caída requiere **Rearmar regla** o un arranque manual. Cerrar la pestaña no detiene la vigilancia. Selecciona **Observar** para desactivar futuras intervenciones. Para terminar el ensayo, pulsa **Retirar** y después Ctrl+C en la terminal. Si quieres conservar Nginx, omite la retirada y conserva el directorio de estado.
+Otra caída requiere **Rearmar regla** o un arranque manual. Cerrar la pestaña no detiene la vigilancia. Selecciona **Observar** para desactivar futuras intervenciones. Para terminar el ensayo, pulsa **Retirar** y detén NEXUS con Ctrl+C o con `sudo systemctl stop nexus-tfg.service`. Si quieres conservar Nginx, omite la retirada y conserva el directorio de estado.
 
 ## 5. Resolver incidencias frecuentes
 

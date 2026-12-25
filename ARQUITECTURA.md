@@ -62,7 +62,7 @@ El arranque se divide en una parte POSIX que puede ejecutarse antes de disponer 
 
 El asistente de alta presenta dos planes cerrados. Ambas órdenes comienzan en observación. En la variante con autorización se persiste el permiso únicamente tras verificar la primera respuesta funcional. Si la verificación falla, el usuario conserva la posibilidad de revisar el servicio desde el panel. El contrato de comunicación mantiene la prohibición de enviar argumentos libres al ejecutor.
 
-La configuración persiste al volver a ejecutar el instalador. El proceso de gestión sigue en primer plano. La ejecución como servicio del sistema requerirá resolver por separado la entrega de credenciales de inicio y la recuperación tras apagar la máquina.
+La configuración persiste al volver a ejecutar el instalador. El inicio manual conserva el proceso en primer plano. La decisión 006 describe la ejecución opcional como servicio tras completar el alta.
 
 # Decisión 004 · Identidad persistente y sesiones revocables
 
@@ -82,7 +82,7 @@ Una contraseña olvidada impide utilizar el panel. Un flujo por correo requerir�
 
 El instalador deriva la opción de recuperación antes de preparar paquetes o consultar Docker. El módulo de terminal comprueba la instalación existente y toma el mismo bloqueo exclusivo que el panel durante toda la operación. El arranque ordinario puede crear el directorio y el archivo de bloqueo. La recuperación solo abre los existentes. La cuenta se carga después de adquirir el bloqueo para evitar sobrescribir cambios de otra instancia.
 
-El almacén de cuentas comparte las reglas de creación de credenciales entre alta y restablecimiento. La sustitución conserva el nombre, el rol y los registros de lectura. El formato en disco sigue siendo la versión 1. El monitor y las sesiones residen en el proceso detenido. Al incorporar un gestor de servicios habrá que garantizar que no relance el proceso durante la intervención.
+El almacén de cuentas comparte las reglas de creación de credenciales entre alta y restablecimiento. La sustitución conserva el nombre, el rol y los registros de lectura. El formato en disco sigue siendo la versión 1. El monitor y las sesiones residen en el proceso detenido. Si se utiliza systemd, la parada explícita de la unidad mantiene el proceso detenido durante la intervención.
 
 # Decisión 006 · Servicio opcional de systemd
 

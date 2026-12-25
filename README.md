@@ -1,0 +1,54 @@
+# NEXUS · Laboratorio de servicios
+
+Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.1 implementa la referencia por reglas y un diagnóstico opcional de solo lectura.
+
+## Primera prueba en una VM Linux
+
+Se necesitan Git, Python 3.10 o posterior, Docker Engine local en ejecución con acceso para el usuario y el complemento Docker Compose. Usa una VM desechable y el contexto Docker local predeterminado. El instalador comprueba los requisitos y arranca el panel en primer plano. Todavía no instala paquetes del sistema.
+
+```sh
+git clone https://github.com/FernandoGiganto/nexus-tfg.git
+cd nexus-tfg
+./install.sh
+```
+
+Abre la URL privada impresa en la terminal. La clave de acceso cambia al reiniciar el panel. El navegador la conserva en la pestaña. Evita compartir el enlace o incluirlo en capturas. El panel escucha en 127.0.0.1, puerto 8787. Para abrirlo desde tu equipo, mantén este túnel activo en otra terminal y usa la misma URL.
+
+```sh
+ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
+```
+
+1. Pulsa **Instalar Nginx**. Compose levantará un proyecto con identificador aleatorio, imagen de laboratorio `nginx:1.27-alpine` y puerto dinámico de bucle local. La primera descarga requiere acceso al registro. El panel comprueba HTTP 200 y un marcador único del proyecto.
+2. En **Observar**, pulsa **Simular caída**. Se detiene el contenedor. Comprueba en el historial que permanece detenido. Puedes arrancarlo manualmente.
+3. Con el servicio detenido, selecciona **Un arranque** y confirma. El monitor examina el estado cada ocho segundos más el tiempo de las comprobaciones. Solo si está detenido consumirá el permiso antes de arrancar y repetir la prueba HTTP.
+4. Simula otra caída. El permiso sigue consumido, incluso si reinicias el panel. **Rearmar regla** habilita otro intento. Un contenido HTTP incorrecto por sí solo no autoriza reiniciar.
+5. Pulsa **Retirar** para eliminar el proyecto y su red. Finaliza el panel con Ctrl+C. Cerrar el navegador no detiene la vigilancia. Finalizar el panel deja el contenedor en su estado actual.
+
+El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
+
+## Diagnóstico opcional
+
+Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, inicia el panel con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. Pulsa **Analizar estado**. Se envían al modelo el estado, la política y los últimos ocho eventos. La respuesta se muestra como texto y puede contener errores. El monitor funciona independientemente del modelo.
+
+## Estado y límites
+
+- `.state/` guarda la identidad del proyecto, la política, el intento y los últimos 100 eventos. Conserva este directorio mientras exista el proyecto. Se pueden cambiar la ruta y el puerto mediante `NEXUS_STATE` y `NEXUS_PORT`.
+- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla el proyecto de laboratorio. No se descubren instalaciones existentes.
+- El prototipo usa una etiqueta de imagen para desarrollo. Antes de los experimentos se fijarán los resúmenes de imagen, versiones, tiempos de espera y modelos.
+- Se han reutilizado la fuente y los símbolos SVG de NEXUS del homelab. Las atribuciones y licencias se incluyen en [web/fonts](web/fonts/README.txt). El resto del código de esta primera versión se desarrolla en este repositorio.
+
+## Validación
+
+```sh
+python3 -m unittest discover -s tests -v
+NEXUS_LIVE=1 python3 -m unittest discover -s tests -v
+```
+
+La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de un proyecto temporal con Docker. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y un proyecto Compose propio.
+
+## Próximos hitos
+
+1. Instalación de dependencias en una VM limpia, alta inicial del administrador y persistencia del panel como servicio.
+2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
+3. Separar el ejecutor del panel, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
+4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.

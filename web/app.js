@@ -1,0 +1,100 @@
+const el = id => document.getElementById(id);
+if (location.hash) {
+  sessionStorage.token = location.hash.slice(1);
+  history.replaceState(null, "", "/");
+}
+const buttons = [...document.querySelectorAll("button")];
+let busy = false;
+
+function render(d) {
+  el("ai").hidden = !d.model || !d.installed;
+  el("model").textContent = d.model + " · Solo lectura · Últimos 8 eventos";
+  el("workspace").hidden = false;
+  el("connection").textContent = "● Panel conectado";
+  el("status").textContent = d.status;
+  el("status").className = d.status === "Operativo" ? "ok" : "";
+  el("info").textContent = d.installed
+    ? d.project + " · " + (d.port ? "127.0.0.1:" + d.port : "Sin puerto activo")
+    : "nginx:1.27-alpine · Sitio aislado en un puerto local libre. Sin volúmenes externos.";
+  el("open").hidden = !d.port;
+  el("open").href = "http://127.0.0.1:" + d.port;
+  for (const b of buttons) {
+    const a = b.dataset.action;
+    if (b.closest(".switch")) {
+      b.setAttribute("aria-pressed", String((a === "auto") === d.auto));
+      b.disabled = !d.installed || b.getAttribute("aria-pressed") === "true";
+    } else {
+      b.disabled = false;
+      b.hidden = !({install: !d.installed, fault: d.status === "Operativo",
+        start: d.status === "Detenido", remove: d.installed, auto: d.attempted})[a];
+    }
+  }
+  el("policy").textContent = !d.installed ? "Instala el servicio para configurar la recuperación."
+    : !d.auto ? "Se registran los cambios sin intervenir."
+    : d.attempted ? "Intento consumido. Revisa el historial antes de rearmar."
+    : "Si el contenedor se detiene, se iniciará una vez y se comprobará el contenido HTTP.";
+  el("count").textContent = d.events.length + " registros";
+  const rows = d.events.map(([ts, message]) => {
+    const row = document.createElement("div");
+    const time = document.createElement("time");
+    time.textContent = new Date(ts * 1000).toLocaleTimeString("es-ES");
+    time.title = new Date(ts * 1000).toLocaleString("es-ES");
+    row.append(time, message);
+    return row;
+  });
+  el("events").replaceChildren(...(rows.length ? rows : ["La primera instalación aparecerá aquí."]));
+}
+
+async function request(action = "state") {
+  if (busy) return;
+  busy = true;
+  if (action !== "state") {
+    buttons.forEach(b => b.disabled = true);
+    el("connection").textContent = "Ejecutando…";
+    el("error").hidden = true;
+  }
+  try {
+    const response = await fetch("/api/" + action, {
+      method: "POST", headers: {Authorization: "Bearer " + sessionStorage.token}
+    });
+    if (!response.ok) {
+      throw new Error(response.status === 401 ? "Abre el enlace privado que aparece al ejecutar install.sh."
+        : response.status === 409 ? "El estado cambió. Revisa el servicio."
+        : "Operación fallida. Comprueba Docker y la disponibilidad de la imagen.");
+    }
+    render(await response.json());
+    if (el("error").dataset.transient === "true") el("error").hidden = true;
+  } catch (e) {
+    el("connection").textContent = "Sin confirmar";
+    el("error").textContent = e instanceof TypeError ? "Sin conexión con el panel." : e.message;
+    el("error").dataset.transient = String(action === "state");
+    el("error").hidden = false;
+  } finally { busy = false; }
+}
+
+const prompts = {
+  fault: "Se detendrá el Nginx de prueba. ¿Continuar?",
+  remove: "¿Eliminar el proyecto Nginx y su red de prueba?",
+  auto: "¿Autorizar un arranque automático si Nginx está detenido?"
+};
+buttons.forEach(b => b.onclick = () => {
+  const action = b.dataset.action;
+  if (!prompts[action] || confirm(prompts[action])) request(action);
+});
+request();
+setInterval(() => request(), 2500);
+
+el("diagnose").onclick = async () => {
+  el("diagnose").disabled = true;
+  el("report").textContent = "Consultando Ollama…";
+  try {
+    const response = await fetch("/api/diagnose", {
+      method: "POST", headers: {Authorization: "Bearer " + sessionStorage.token}
+    });
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    el("report").textContent = "Estado analizado · " + result.status + " — " + result.report;
+  } catch {
+    el("report").textContent = "No se pudo obtener el informe. Comprueba Ollama y el modelo local.";
+  } finally { el("diagnose").disabled = false; }
+};

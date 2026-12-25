@@ -79,6 +79,7 @@ if ! grep -q 'Acceso privado' startup.log; then
 fi
 python3 -c 'from urllib.request import urlopen; assert b"NEXUS" in urlopen("http://127.0.0.1:8787/").read()'
 docker compose version
-sudo -g docker env NEXUS_LIVE=1 python3 -m unittest discover -s tests -p test_lab.py
+test "$(stat -c %u .state/state.json)" = "$(id -u)"
+sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" NEXUS_LIVE=1 python3 -m unittest discover -s tests -p test_lab.py
 echo 'Panel accesible y recuperación comprobada en una VM nueva.'
 GUEST

@@ -40,7 +40,10 @@ if ! docker info >/dev/null 2>&1; then
         fail "Comprueba el servicio Docker y el acceso al socket local."
     printf '%s\n' "El grupo docker permite controlar el anfitrión. Solo se usará en este proceso, sin cambiar tu cuenta."
     confirm_change "¿Arrancar NEXUS con el grupo docker mediante sudo?" || fail "Inicio cancelado."
-    exec sudo -g docker -- /usr/bin/env DOCKER_HOST="$endpoint" NEXUS_PORT="${NEXUS_PORT:-8787}" \
+    # sudo autoriza setpriv. Python se inicia con el UID original y sin elevar privilegios.
+    [ -x /usr/bin/setpriv ] || fail "Se necesita setpriv de util-linux."
+    exec sudo -- /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs \
+        /usr/bin/env HOME="$HOME" DOCKER_HOST="$endpoint" NEXUS_PORT="${NEXUS_PORT:-8787}" \
         NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" \
         /usr/bin/python3 -B -m nexus
 fi

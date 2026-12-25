@@ -1,10 +1,23 @@
 import json
+import os
 import re
 import secrets
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
 from .domain import State, Status
+
+
+def private_directory(directory: Path) -> None:
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    metadata = directory.lstat()
+    if directory.is_symlink() or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077:
+        raise PermissionError("El estado requiere un directorio propio con permisos 0700")
+    for name in ("lock", "state.json"):
+        path = directory / name
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise PermissionError("Archivo de estado no válido")
 
 
 class JsonStore:
@@ -27,6 +40,12 @@ class JsonStore:
         return State(**data)
 
     def save(self, state: State) -> None:
-        tmp = self.file.with_suffix(".tmp")
-        tmp.write_text(json.dumps(asdict(state)), encoding="utf-8")
-        tmp.replace(self.file)
+        with tempfile.NamedTemporaryFile(dir=self.file.parent, delete=False) as handle:
+            tmp = Path(handle.name)
+            try:
+                handle.write(json.dumps(asdict(state)).encode())
+                handle.flush()
+                os.fsync(handle.fileno())
+                tmp.replace(self.file)
+            finally:
+                tmp.unlink(missing_ok=True)

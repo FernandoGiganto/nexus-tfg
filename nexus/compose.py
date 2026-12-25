@@ -6,7 +6,7 @@ import time
 from .application import Unavailable
 from .domain import Observation, Status
 
-IMAGE = "nginx:1.27-alpine"
+IMAGE = "nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10"
 
 
 class Compose:
@@ -14,12 +14,34 @@ class Compose:
         self.project = project
         service = dict(
             image=IMAGE,
-            ports=["127.0.0.1::80"],
+            ports=["127.0.0.1::8080"],
             restart="no",
+            user="101:101",
+            read_only=True,
+            cap_drop=["ALL"],
+            security_opt=["no-new-privileges:true"],
+            mem_limit="64m",
+            pids_limit=32,
+            tmpfs=["/tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777"],
+            entrypoint=["sh", "-ec"],
             command=[
-                "sh",
-                "-ec",
-                "echo \"$0\" > /usr/share/nginx/html/index.html && exec nginx -g 'daemon off;'",
+                """printf '%s' "$0" > /tmp/index.html
+cat >/tmp/nginx.conf <<'CONF'
+pid /tmp/nginx.pid;
+error_log stderr;
+events { worker_connections 128; }
+http {
+    access_log off;
+    client_body_temp_path /tmp/body;
+    proxy_temp_path /tmp/proxy;
+    fastcgi_temp_path /tmp/fastcgi;
+    uwsgi_temp_path /tmp/uwsgi;
+    scgi_temp_path /tmp/scgi;
+    server { listen 8080; root /tmp; location / { return 404; }
+             location = / { try_files /index.html =404; } }
+}
+CONF
+exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
                 project,
             ],
         )
@@ -64,8 +86,20 @@ class Compose:
         if not self._call("ps", "-q", "web"):
             return Observation(Status.STOPPED if self._call("ps", "-aq", "web") else Status.MISSING)
         try:
-            port = int(self._call("port", "web", "80").rsplit(":", 1)[1])
-        except (ValueError, IndexError) as error:
+            # También se admiten instalaciones anteriores al cambio de puerto.
+            bindings = self._call("ps", "--format", "json", "web")
+            record = json.loads(bindings)
+            if isinstance(record, list):
+                record = record[0]
+            ports = [
+                item["PublishedPort"]
+                for item in record["Publishers"]
+                if item["URL"] == "127.0.0.1" and item["TargetPort"] in (80, 8080)
+            ]
+            if len(ports) != 1:
+                raise Unavailable
+            port = int(ports[0])
+        except (ValueError, IndexError, TypeError, KeyError) as error:
             raise Unavailable from error
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
         try:

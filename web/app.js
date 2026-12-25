@@ -1,8 +1,21 @@
 const el = id => document.getElementById(id);
-if (location.hash) {
-  sessionStorage.token = location.hash.slice(1);
+async function connect() {
+  const link = location.hash.slice(1);
   history.replaceState(null, "", "/");
+  if (link) {
+    try {
+      const response = await fetch("/api/session", {
+        method: "POST", headers: {Authorization: "Bearer " + link}
+      });
+      if (response.ok) sessionStorage.token = (await response.json()).token;
+    } catch {
+      el("connection").textContent = "Error de acceso";
+    }
+  }
+  await request();
+  if (sessionStorage.token) timer = setInterval(() => request(), 2500);
 }
+let timer;
 const buttons = [...document.querySelectorAll("button")];
 let busy = false;
 
@@ -58,7 +71,12 @@ async function request(action = "state") {
       method: "POST", headers: {Authorization: "Bearer " + sessionStorage.token}
     });
     if (!response.ok) {
-      throw new Error(response.status === 401 ? "Abre el enlace privado que aparece al ejecutar install.sh."
+      if (response.status === 401) {
+        clearInterval(timer);
+        sessionStorage.removeItem("token");
+        el("workspace").hidden = true;
+      }
+      throw new Error(response.status === 401 ? "Usa el enlace de inicio. Si ya se utilizó o caducó, reinicia el panel con ./install.sh."
         : response.status === 409 ? "El estado cambió. Revisa el servicio."
         : "Operación fallida. Comprueba Docker y la disponibilidad de la imagen.");
     }
@@ -81,8 +99,7 @@ buttons.forEach(b => b.onclick = () => {
   const action = b.dataset.action;
   if (!prompts[action] || confirm(prompts[action])) request(action);
 });
-request();
-setInterval(() => request(), 2500);
+connect();
 
 el("diagnose").onclick = async () => {
   el("diagnose").disabled = true;

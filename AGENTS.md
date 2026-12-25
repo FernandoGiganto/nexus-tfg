@@ -8,3 +8,7 @@ Prioriza la corrección, la claridad del diseño y las pruebas antes de ampliar 
 - Añade una prueba de regresión por fallo corregido. Ejecuta ./check.sh y las pruebas de integración afectadas. Conserva la distinción entre simulación, integración y resultados experimentales.
 - Mantén OpenMono Nerd, SVG accesibles, fuentes y licencias locales. Comprueba los cambios de interfaz en móvil y escritorio.
 - Usa proyectos de laboratorio aislados. Excluye del repositorio secretos, trazas privadas y estado de ejecución.
+
+## Seguridad como criterio de aceptación
+
+En cada cambio identifica qué datos, permisos y fronteras de confianza modifica. Documenta el riesgo residual en SECURITY.md. Prioriza corregir fallos de autorización o exposición de datos antes de ampliar funcionalidades. Prueba tanto el camino autorizado como la denegación sin efectos. Mantén el acceso local por defecto, las imágenes fijadas por digest y las capacidades mínimas. Nunca delegues al modelo la autorización de operaciones ni pases secretos o comandos generados al ejecutor.

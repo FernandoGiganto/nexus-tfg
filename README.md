@@ -12,7 +12,7 @@ cd nexus-tfg
 ./install.sh
 ```
 
-Abre la URL privada impresa en la terminal. La clave de acceso cambia al reiniciar el panel. El navegador la conserva en la pestaña. Evita compartir el enlace o incluirlo en capturas. El panel escucha en 127.0.0.1, puerto 8787. Para abrirlo desde tu equipo, mantén este túnel activo en otra terminal y usa la misma URL.
+Abre la URL privada impresa en la terminal. El enlace se utiliza una sola vez en los primeros cinco minutos. La sesión dura hasta ocho horas en la pestaña. Si se pierde o expira, reinicia el panel para obtener otro enlace. Evita compartir el enlace o incluirlo en capturas. El panel escucha en 127.0.0.1, puerto 8787. Para abrirlo desde tu equipo, mantén este túnel activo en otra terminal y usa la misma URL.
 
 ```sh
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
@@ -34,7 +34,7 @@ Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, ini
 
 - `.state/` guarda la identidad del proyecto, la política, el intento y los últimos 100 eventos. Conserva este directorio mientras exista el proyecto. Se pueden cambiar la ruta y el puerto mediante `NEXUS_STATE` y `NEXUS_PORT`.
 - El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla el proyecto de laboratorio. No se descubren instalaciones existentes.
-- El prototipo usa una etiqueta de imagen para desarrollo. Antes de los experimentos se fijarán los resúmenes de imagen, versiones, tiempos de espera y modelos.
+- Nginx se fija por digest. Consulta los [controles y límites de seguridad](SECURITY.md) antes de usar el laboratorio.
 - Se han reutilizado la fuente y los símbolos SVG de NEXUS del homelab. Las atribuciones y licencias se incluyen en [web/fonts](web/fonts/README.txt). El resto del código de esta primera versión se desarrolla en este repositorio.
 
 ## Validación

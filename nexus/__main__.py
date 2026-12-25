@@ -8,7 +8,7 @@ from pathlib import Path
 from .api import panel
 from .application import Lab, Unavailable
 from .compose import Compose
-from .storage import JsonStore
+from .storage import JsonStore, private_directory
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -24,8 +24,9 @@ def watch(lab: Lab, stop: threading.Event) -> None:
 
 def main() -> None:
     directory = Path(os.environ.get("NEXUS_STATE", ROOT / ".state"))
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (directory / "lock").open("w") as lock:
+    os.umask(0o077)
+    private_directory(directory)
+    with (directory / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         store = JsonStore(directory)
         state = store.load()

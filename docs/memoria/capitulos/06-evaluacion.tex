@@ -29,6 +29,10 @@ Modelo de lenguaje & Se comprobó que una recomendación que contiene una ruta d
 
 \captura{recuperacion}{Historial tras la autorización de un arranque}
 
+\textbf{Interrupción entre el registro y el arranque.} En una prueba adicional de RF05 se utilizó el almacenamiento JSON del prototipo y se sustituyó el motor de contenedores por un doble. Al detectar el servicio detenido, el monitor guardó el consumo del permiso. Inmediatamente después de la escritura se provocó una excepción y se reconstruyó el monitor a partir del archivo. El doble registró cero llamadas de arranque tanto antes de la interrupción como después de la siguiente comprobación. Tras conceder otro permiso se registró una sola llamada y la sonda simulada indicó que el servicio estaba operativo.
+
+Esta prueba reproduce la pérdida del proceso desde el punto de vista del estado guardado. Su alcance excluye cortes físicos de alimentación y fallos del sistema de archivos. En la evaluación comparativa se deberá distinguir entre permisos consumidos, órdenes enviadas y recuperaciones verificadas para evitar atribuir al agente un arranque que nunca llegó a producirse.
+
 \section{Instalación en una máquina virtual limpia}
 
 Se utilizó una máquina virtual QEMU con aceleración KVM, dos CPU virtuales, 2560 MiB de memoria y un disco virtual de 12 GiB. La imagen de Ubuntu Server 24.04.5 se verificó mediante la firma del índice y su suma SHA-256. El controlador transfirió un archivo generado desde la revisión de Git, sin credenciales del repositorio. Antes de iniciar el ensayo se comprobó que Docker no estaba instalado.

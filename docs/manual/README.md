@@ -78,6 +78,7 @@ Otra caída requiere **Rearmar regla** o un arranque manual. Cerrar la pestaña 
 | No hay acceso al motor | Verifica que el servicio de Docker y el socket Unix local están disponibles. No abras el socket a todos los usuarios |
 | El directorio de estado se rechaza | Comprueba propietario y permisos 0700. Evita enlaces simbólicos y el directorio web |
 | El estado indica fallo HTTP | Revisa la respuesta y el historial. No se concede un arranque automático por un fallo de contenido |
+| El permiso figura como consumido y el sitio continúa detenido | El intento se registra antes de llamar a Docker. Tras una interrupción, revisa el historial y comprueba el estado del servicio antes de elegir **Rearmar regla**. Reiniciar NEXUS conserva el intento consumido |
 | El panel se ha cerrado | Ejecuta de nuevo el instalador desde el mismo directorio y con la misma ruta de estado. Comprueba la política antes del siguiente ensayo |
 
 ## 6. Lista de aceptación de la instalación limpia

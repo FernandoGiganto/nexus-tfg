@@ -44,6 +44,35 @@ class TestLab(unittest.TestCase):
         self.runtime.start.assert_not_called()
         self.assertFalse(self.lab.state.attempted)
 
+    def test_interruption_after_saving_attempt_requires_new_permission(self):
+        self.lab.run(Action.INSTALL_ARMED)
+        self.runtime.probe.return_value = Observation(Status.STOPPED)
+        save = self.store.save
+
+        def interrupt_after_commit(state):
+            save(state)
+            if state.attempted:
+                raise InterruptedError("Simulación de interrupción antes del arranque")
+
+        with patch.object(self.store, "save", side_effect=interrupt_after_commit):
+            with self.assertRaises(InterruptedError):
+                self.lab.monitor()
+        self.runtime.start.assert_not_called()
+
+        restored = Lab(self.store, self.runtime, self.store.load())
+        self.assertTrue(restored.state.attempted)
+        restored.monitor()
+        self.runtime.start.assert_not_called()
+
+        restored.run(Action.ARM)
+        self.runtime.probe.side_effect = [
+            Observation(Status.STOPPED),
+            Observation(Status.HEALTHY, 8000),
+        ]
+        restored.monitor()
+        self.runtime.start.assert_called_once_with()
+        self.assertEqual(restored.state.status, Status.HEALTHY)
+
     def test_changed_port_is_persisted(self):
         self.lab.run(Action.INSTALL)
         self.runtime.probe.return_value = Observation(Status.HEALTHY, 9000)

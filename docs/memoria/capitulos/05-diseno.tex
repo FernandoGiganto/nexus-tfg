@@ -18,7 +18,11 @@ El dominio autoriza la recuperación cuando la aplicación está instalada, se e
 
 \input{figuras/secuencia}
 
-Una interrupción entre el registro y el arranque puede consumir el permiso aunque Docker nunca reciba la orden. El diseño acepta este coste para reducir la posibilidad de repetir una operación al reiniciar el programa. No existe una transacción distribuida entre el archivo local y Docker. Tampoco se garantiza persistencia ante todos los fallos físicos del almacenamiento.
+El orden de estas operaciones determina qué ocurre si el ejecutor se interrumpe. Registrar el consumo después de llamar a Docker conservaría el permiso siempre que el proceso se detuviera antes de enviar la orden. Sin embargo, si Docker aceptara el arranque y el ejecutor se cerrara antes de guardar el resultado, el permiso seguiría disponible. Si el servicio volviera a detenerse, el monitor podría ordenar un segundo arranque con la misma autorización.
+
+El requisito RF05 limita el número de intentos por permiso. Por ese motivo, el ejecutor registra primero el consumo. Si la escritura falla, cancela la operación. Si el proceso se interrumpe entre la escritura y la llamada a Docker, el administrador puede encontrar el servicio detenido y el permiso agotado. El historial acredita que se reservó el intento. Para saber si la aplicación volvió a funcionar hace falta consultar la comprobación posterior.
+
+Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.4 deja el rearme en manos del administrador.
 
 \section{Alta guiada y principio de mínimo privilegio}
 

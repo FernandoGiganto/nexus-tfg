@@ -8,6 +8,7 @@ Versión experimental para un administrador en una VM Linux privada. Se confía 
 
 | Riesgo | Medida aplicada | Verificación |
 |---|---|---|
+| Acceso del panel al motor | Contenedor con dos montajes de lectura, sin socket Docker. El ejecutor valida de nuevo la credencial y acepta una lista cerrada de acciones sin parámetros | tests/test_gateway.py y comprobación de aislamiento al arrancar |
 | Reutilizar un enlace de terminal | Canje único bajo bloqueo en cinco minutos. Sesión distinta con caducidad absoluta de ocho horas | tests/test_access.py |
 | Solicitudes desde otro origen | Autorización explícita, comprobación de Host y Origin, política de contenido y rechazo del monitor como orden HTTP | tests/browser.cjs |
 | Alteración de permisos persistentes | Directorio privado, rechazo de enlaces simbólicos en archivos de control, escritura temporal privada y validación de tipos | tests/test_isolation.py y tests/test_contracts.py |
@@ -24,6 +25,6 @@ Versión experimental para un administrador en una VM Linux privada. Se confía 
 
 ## Riesgos pendientes
 
-La API y el ejecutor todavía comparten proceso y permisos de Docker. El estado local no resiste a un usuario con permisos equivalentes. El servidor HTTP de desarrollo carece de protección completa frente a saturación. Antes de ampliar el acceso se requiere aislar el ejecutor, verificar la propiedad de los recursos, acotar solicitudes y añadir gestión de identidades y revocación individual. El diario local no es una auditoría independiente.
+El proceso HTTP está separado del ejecutor. Un panel comprometido podría usar la credencial que transmite durante una sesión activa y solicitar las operaciones permitidas. El contenedor dispone de conectividad de red en el puente de Docker. Aunque la publicación del puerto se limita a 127.0.0.1, evita compartir el puente con cargas no fiables. El ejecutor mantiene acceso al motor local y consulta Ollama desde el anfitrión. El estado local no resiste a un usuario con permisos equivalentes. El servidor HTTP de desarrollo carece de protección completa frente a saturación. Antes de ampliar el acceso se requiere verificar la propiedad de los recursos, acotar solicitudes y añadir gestión de identidades y revocación individual. El diario local no es una auditoría independiente.
 
 Referencias de diseño sobre [permisos del motor Docker](https://docs.docker.com/engine/security/) y [gestión de sesiones de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).

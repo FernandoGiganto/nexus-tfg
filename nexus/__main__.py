@@ -2,12 +2,15 @@ import fcntl
 import logging
 import os
 import secrets
+import signal
 import threading
 from pathlib import Path
 
-from .api import panel
+from .access import Access
 from .application import Lab, Unavailable
 from .compose import Compose
+from .gateway import Gateway
+from .panel_process import serve_panel
 from .storage import JsonStore, private_directory
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,26 +27,34 @@ def watch(lab: Lab, stop: threading.Event) -> None:
 
 def main() -> None:
     directory = Path(os.environ.get("NEXUS_STATE", ROOT / ".state"))
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     os.umask(0o077)
     private_directory(directory)
+    if directory.resolve().is_relative_to((ROOT / "web").resolve()):
+        raise PermissionError("El estado no puede almacenarse en los recursos web")
     with (directory / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         store = JsonStore(directory)
         state = store.load()
         lab = Lab(store, Compose(state.project), state)
         port = int(os.environ.get("NEXUS_PORT", 8787))
-        token = secrets.token_urlsafe(32)
-        with panel(lab, token, port) as server:
-            stop = threading.Event()
-            worker = threading.Thread(target=watch, args=(lab, stop))
+        stop = threading.Event()
+        worker = threading.Thread(target=watch, args=(lab, stop))
+
+        def ready() -> Gateway:
+            token = secrets.token_urlsafe(32)
             worker.start()
             print(f"Acceso privado · http://127.0.0.1:{port}/#{token}", flush=True)
-            try:
-                server.serve_forever()
-            except KeyboardInterrupt:
-                logging.info("Cerrando el panel")
-            finally:
-                stop.set()
+
+            return Gateway(lab, Access(token), os.getenv("NEXUS_MODEL"))
+
+        try:
+            serve_panel(port, ready)
+        except KeyboardInterrupt:
+            logging.info("Cerrando el panel")
+        finally:
+            stop.set()
+            if worker.ident is not None:
                 worker.join()
 
 

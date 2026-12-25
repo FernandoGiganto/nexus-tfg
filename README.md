@@ -1,10 +1,10 @@
 # NEXUS · Laboratorio de servicios
 
-Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.1 implementa la referencia por reglas y un diagnóstico opcional de solo lectura.
+Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.2 implementa la referencia por reglas y un diagnóstico opcional de solo lectura.
 
 ## Primera prueba en una VM Linux
 
-Se necesitan Git, Python 3.10 o posterior, Docker Engine local en ejecución con acceso para el usuario y el complemento Docker Compose. Usa una VM desechable y el contexto Docker local predeterminado. El instalador comprueba los requisitos y arranca el panel en primer plano. Todavía no instala paquetes del sistema.
+Se necesitan Git, Python 3.10 o posterior, Docker Engine local en ejecución con acceso para el usuario y el complemento Docker Compose. Usa una VM desechable y el contexto Docker local predeterminado. El instalador comprueba los requisitos y arranca el panel en primer plano. Todavía no instala paquetes del sistema. El primer arranque descarga la imagen oficial de Python fijada por digest. El ejecutor necesita un socket Unix local de Docker. El panel se inicia en un contenedor desechable y solo recibe el código HTTP y los recursos web en modo de lectura. Mantén el estado fuera de web/ y conserva permisos de lectura para el UID 65532 en esos recursos.
 
 ```sh
 git clone https://github.com/FernandoGiganto/nexus-tfg.git
@@ -50,7 +50,7 @@ La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de u
 
 1. Instalación de dependencias en una VM limpia, alta inicial del administrador y persistencia del panel como servicio.
 2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
-3. Separar el ejecutor del panel, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
+3. Verificar la propiedad de cada recurso antes de actuar, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
 4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 
 ## Desarrollo y calidad

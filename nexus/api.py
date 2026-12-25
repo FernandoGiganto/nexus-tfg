@@ -1,23 +1,33 @@
 import json
 import os
+import sys
 import threading
-from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .access import Access
-from .application import Conflict, Lab, Unavailable
-from .domain import Action
-from .ollama import diagnose
-
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path("/app/web")
+channel = threading.Lock()
 
 
-def panel(lab: Lab, token: str, port: int) -> ThreadingHTTPServer:
-    access = Access(token)
-    model = os.environ.get("NEXUS_MODEL")
-    inference = threading.Lock()
+def forward(path: str, authorization: str) -> tuple[int, bytes]:
+    frame = json.dumps([path, authorization]).encode() + b"\n"
+    if len(frame) > 1024:
+        return 400, b"{}"
+    if not channel.acquire(blocking=False):
+        return 409, b"{}"
+    try:
+        sys.stdout.buffer.write(frame)
+        sys.stdout.buffer.flush()
+        result = sys.stdin.buffer.readline(1024 * 1024)
+        if not result.endswith(b"\n"):
+            return 503, b"{}"
+        status, body = json.loads(result)
+        return int(status), json.dumps(body).encode()
+    finally:
+        channel.release()
 
+
+def panel(port: int) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         timeout = 10
 
@@ -54,7 +64,7 @@ def panel(lab: Lab, token: str, port: int) -> ThreadingHTTPServer:
             if self.path not in assets:
                 return self.reply({}, 404)
             name, mime = assets[self.path]
-            self.reply((ROOT / "web" / name).read_bytes(), mime=mime)
+            self.reply((ROOT / name).read_bytes(), mime=mime)
 
         def do_POST(self) -> None:
             hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
@@ -64,34 +74,30 @@ def panel(lab: Lab, token: str, port: int) -> ThreadingHTTPServer:
                 return self.reply({}, 403)
             if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
                 return self.reply({}, 403)
-            auth = self.headers.get("Authorization", "")
-            if self.path == "/api/session":
-                session = access.redeem(auth)
-                if session is None:
-                    return self.reply({}, 401)
-                return self.reply({"token": session})
-            if not access.accepts(auth):
-                return self.reply({}, 401)
-            if not self.path.startswith("/api/"):
-                return self.reply({}, 404)
-            action = self.path.removeprefix("/api/")
-            try:
-                if action == "diagnose":
-                    if not model or not inference.acquire(blocking=False):
-                        return self.reply({}, 409)
-                    try:
-                        result = diagnose(lab.state, model)
-                    finally:
-                        inference.release()
-                    return self.reply(result)
-                if action != "state":
-                    lab.run(Action(action))
-                self.reply(dict(asdict(lab.state), model=model))
-            except ValueError:
-                self.reply({}, 404)
-            except Conflict:
-                self.reply({}, 409)
-            except (Unavailable, OSError):
-                self.reply({}, 503)
+            code, body = forward(self.path, self.headers.get("Authorization", ""))
+            self.reply(body, code)
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return ThreadingHTTPServer(("0.0.0.0", 8787), Handler)
+
+
+def verify_isolation() -> None:
+    flags = dict(
+        line.split(":", 1)
+        for line in Path("/proc/self/status").read_text().splitlines()
+        if ":" in line
+    )
+    if (
+        os.geteuid() != 65532
+        or int(flags["CapEff"], 16) != 0
+        or int(flags["NoNewPrivs"]) != 1
+        or Path("/var/run/docker.sock").exists()
+        or not all(os.statvfs(path).f_flag & os.ST_RDONLY for path in ("/", ROOT, __file__))
+    ):
+        raise RuntimeError("Panel sin aislamiento suficiente")
+
+
+if __name__ == "__main__":
+    verify_isolation()
+    with panel(int(os.environ["NEXUS_PORT"])) as server:
+        print("ready", flush=True)
+        server.serve_forever()

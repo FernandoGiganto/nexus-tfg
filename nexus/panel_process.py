@@ -1,0 +1,60 @@
+"""Arranque del frontal HTTP desechable y canal privado de entrada y salida."""
+
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+
+from .gateway import Gateway
+
+ROOT = Path(__file__).resolve().parent.parent
+IMAGE = "python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e"
+
+
+def command(port: int) -> list[str]:
+    if not 1024 <= port <= 65535:
+        raise ValueError("Puerto del panel fuera del intervalo 1024–65535")
+    return [
+        "docker",
+        "run",
+        "--rm",
+        "-i",
+        "--init",
+        "--log-driver=none",
+        "--user=65532:65532",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges:true",
+        "--memory=128m",
+        "--pids-limit=48",
+        "--network=bridge",
+        f"--publish=127.0.0.1:{port}:8787",
+        f"--env=NEXUS_PORT={port}",
+        f"--mount=type=bind,src={ROOT / 'web'},dst=/app/web,readonly",
+        f"--mount=type=bind,src={ROOT / 'nexus/api.py'},dst=/app/api.py,readonly",
+        IMAGE,
+        "python",
+        "-I",
+        "-B",
+        "-u",
+        "/app/api.py",
+    ]
+
+
+def serve_panel(port: int, ready: Callable[[], Gateway]) -> None:
+    with subprocess.Popen(
+        command(port), stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True
+    ) as process:
+        assert process.stdin and process.stdout
+        try:
+            if process.stdout.readline(32) != b"ready\n":
+                raise RuntimeError("No se pudo iniciar el panel aislado")
+            gateway = ready()
+            gateway.serve(process.stdout, process.stdin)
+            raise RuntimeError("Se cerró el canal del panel")
+        finally:
+            # Docker reenvía SIGTERM al proceso init del contenedor.
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()

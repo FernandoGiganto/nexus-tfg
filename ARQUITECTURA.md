@@ -2,17 +2,19 @@
 
 **Estado** — Adoptada para el prototipo de un servidor.
 
-El experimento exige poder sustituir la estrategia de decisión sin cambiar las operaciones disponibles, la política ni la prueba funcional. Un proceso único conserva el arranque sencillo y permite serializar los cambios sobre la aplicación de prueba.
+El experimento exige poder sustituir la estrategia de decisión sin cambiar las operaciones disponibles, la política ni la prueba funcional. El núcleo serializa los cambios sobre la aplicación de prueba. La decisión 002 separa la interfaz HTTP del proceso que controla Docker.
 
 ## Dependencias del código
 
 ```mermaid
 flowchart TD
-    main[__main__ · ensamblaje] --> api
+    main[__main__ · ensamblaje] --> panel_process
+    main --> gateway
+    panel_process -. canal privado .-> api
     main --> compose
     main --> storage
-    api --> application
-    api --> ollama
+    gateway --> application
+    gateway --> ollama
     ollama --> application
     compose --> application
     application --> domain
@@ -20,9 +22,9 @@ flowchart TD
 ```
 
 - **domain** define los estados, las órdenes públicas y la condición de arranque. Solo una combinación de las 56 posibles autoriza la recuperación automática.
-- **application** coordina las operaciones y define los contratos Runtime y Store. El monitor interno y la API comparten el bloqueo de escritura. Las lecturas obtienen la última instantánea inmutable publicada.
+- **application** coordina las operaciones y define los contratos Runtime y Store. El monitor interno y las órdenes del ejecutor comparten el bloqueo de escritura. Las lecturas obtienen la última instantánea inmutable publicada.
 - **compose** traduce operaciones concretas a Compose y comprueba el marcador HTTP. **storage** conserva el formato JSON inicial y valida los permisos al cargar. **ollama** recibe una instantánea y devuelve texto.
-- **api** valida la sesión, traduce solicitudes y sirve el panel. **__main__** crea los adaptadores, adquiere el bloqueo del directorio y controla la vida del monitor.
+- **api** valida el origen y sirve el panel. **gateway** valida la sesión y traduce las solicitudes. **__main__** crea los adaptadores, adquiere el bloqueo del directorio y controla la vida del monitor.
 
 ## Fallos y consecuencias
 
@@ -30,8 +32,24 @@ El monitor registra el intento antes del arranque. Si falla la escritura, se can
 
 La sustitución del archivo JSON es atómica en el mismo sistema de archivos. No existe una transacción conjunta con Docker. Una interrupción durante la instalación o retirada puede requerir reconciliar el estado. El historial conserva cien eventos y no sustituye al registro externo del futuro experimento.
 
-La separación entre módulos facilita las pruebas, pero todos comparten permisos de proceso. Antes de permitir agentes con capacidad de actuación o acceso remoto directo se deberá aislar el ejecutor y validar allí la identidad del proyecto y las operaciones autorizadas.
+Antes de dar capacidad de actuación a los agentes se deberá contrastar la identidad del proyecto con los recursos reales del motor.
 
 ## Alternativas y evolución
 
 Distribuir cada módulo como servicio añadiría fallos de red, despliegues y autenticación entre componentes al laboratorio. Se aplaza esa complejidad hasta que exista una necesidad de aislamiento o escalado. El segundo servicio del catálogo permitirá identificar qué partes del adaptador Nginx merecen extraerse. El futuro agente propondrá una acción y se evaluará con la misma autorización y comprobación posterior que las reglas.
+
+# Decisión 002 · Separar la interfaz HTTP del ejecutor
+
+**Estado** — Adoptada en la versión 0.2.
+
+El componente más expuesto interpreta HTTP y sirve la interfaz. Arranca sin privilegios en un contenedor de Python con dos montajes de lectura. Antes de anunciar disponibilidad, comprueba el UID, las capacidades efectivas, la prohibición de adquirir privilegios, los sistemas de archivos de solo lectura y la ausencia del socket estándar. El proceso anfitrión conserva la sesión, las políticas, el monitor, el almacenamiento y las operaciones Docker. El usuario sigue ejecutando un único script.
+
+## Contrato de comunicación
+
+El frontal transmite una lista JSON de dos cadenas por línea, con la ruta y la autorización. El ejecutor responde con el código HTTP y un objeto JSON. El canal usa la entrada y salida estándar del contenedor con el registro de Docker desactivado. Se evita abrir otro puerto para el ejecutor. Nunca se debe imprimir información de depuración por este canal.
+
+Cada petición admite hasta 1024 bytes contando el salto de línea. Una trama truncada o excesiva cierra el canal. El ejecutor acepta el canje inicial, la lectura del estado, el diagnóstico y las acciones enumeradas en el dominio. El panel no selecciona proyecto, imagen, modelo, volumen ni argumentos de Compose. La IA devuelve texto. El monitor solo se activa desde el anfitrión.
+
+## Costes y límites
+
+Hay una solicitud en curso por canal. Las operaciones largas pueden dejar la interfaz ocupada, mientras el monitor sigue en su hilo. Si se pierde el canal, el supervisor finaliza y detiene la vigilancia. El reinicio genera un nuevo enlace y recupera el estado persistido. La separación reduce los permisos del servidor HTTP, pero el frontal sigue viendo las credenciales de las sesiones que transmite. Véase [el modelo de amenazas](SECURITY.md).

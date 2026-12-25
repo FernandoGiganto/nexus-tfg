@@ -102,6 +102,9 @@ buttons.forEach(b => b.onclick = () => {
 connect();
 
 el("diagnose").onclick = async () => {
+  if (busy) return;
+  busy = true;
+  buttons.forEach(b => b.disabled = true);
   el("diagnose").disabled = true;
   el("report").textContent = "Consultando Ollama…";
   try {
@@ -113,5 +116,9 @@ el("diagnose").onclick = async () => {
     el("report").textContent = "Estado analizado · " + result.status + " — " + result.report;
   } catch {
     el("report").textContent = "No se pudo obtener el informe. Comprueba Ollama y el modelo local.";
-  } finally { el("diagnose").disabled = false; }
+  } finally {
+    el("diagnose").disabled = false;
+    busy = false;
+    await request();
+  }
 };

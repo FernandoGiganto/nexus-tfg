@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 32 pruebas superadas, incluida una con Compose real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 41 pruebas superadas, incluida una con Compose real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -32,6 +32,10 @@ Modelo de lenguaje & Se comprobó que una recomendación que contiene una ruta d
 \textbf{Interrupción entre el registro y el arranque.} En una prueba adicional de RF05 se utilizó el almacenamiento JSON del prototipo y se sustituyó el motor de contenedores por un doble. Al detectar el servicio detenido, el monitor guardó el consumo del permiso. Inmediatamente después de la escritura se provocó una excepción y se reconstruyó el monitor a partir del archivo. El doble registró cero llamadas de arranque tanto antes de la interrupción como después de la siguiente comprobación. Tras conceder otro permiso se registró una sola llamada y la sonda simulada indicó que el servicio estaba operativo.
 
 Esta prueba reproduce la pérdida del proceso desde el punto de vista del estado guardado. Su alcance excluye cortes físicos de alimentación y fallos del sistema de archivos. En la evaluación comparativa se deberá distinguir entre permisos consumidos, órdenes enviadas y recuperaciones verificadas para evitar atribuir al agente un arranque que nunca llegó a producirse.
+
+\textbf{Recuperación de la cuenta de administración.} Para comprobar RF08 se ejecutó el instalador en una pseudoterminal con un directorio temporal, dos cuentas de prueba y un permiso de arranque consumido. Durante las dos lecturas de la contraseña se comprobó que la terminal tenía el eco desactivado. Tras cargar las cuentas en una instancia nueva, funcionó la contraseña nueva y se rechazaron la anterior y la sesión previa. Se comparó el registro del lector y se verificó que el archivo de estado del proyecto mantenía su contenido byte a byte.
+
+También se comprobó el rechazo de la operación con el bloqueo ocupado, sin terminal interactiva y con datos de cuenta inválidos. En una prueba con un fallo de escritura simulado se conservó el verificador anterior. Estos ensayos cubren el comportamiento del programa en una cuenta de Linux de confianza. Queda fuera de su alcance la recuperación tras una intrusión en el anfitrión.
 
 \section{Instalación en una máquina virtual limpia}
 

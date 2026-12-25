@@ -1,10 +1,8 @@
-import fcntl
 import logging
 import os
 import secrets
 import signal
 import threading
-from pathlib import Path
 
 from .access import Access
 from .accounts import Accounts
@@ -12,9 +10,7 @@ from .application import Lab, Unavailable
 from .compose import Compose
 from .gateway import Gateway
 from .panel_process import serve_panel
-from .storage import JsonStore, private_directory
-
-ROOT = Path(__file__).resolve().parent.parent
+from .storage import JsonStore, locked_directory, state_directory
 
 
 def watch(lab: Lab, stop: threading.Event) -> None:
@@ -27,14 +23,10 @@ def watch(lab: Lab, stop: threading.Event) -> None:
 
 
 def main() -> None:
-    directory = Path(os.environ.get("NEXUS_STATE", ROOT / ".state"))
+    directory = state_directory()
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     os.umask(0o077)
-    private_directory(directory)
-    if directory.resolve().is_relative_to((ROOT / "web").resolve()):
-        raise PermissionError("El estado no puede almacenarse en los recursos web")
-    with (directory / "lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with locked_directory(directory, create=True):
         accounts = Accounts(directory)
         store = JsonStore(directory)
         state = store.load()

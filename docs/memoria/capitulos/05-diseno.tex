@@ -40,6 +40,12 @@ La contraseña se transforma mediante la función scrypt de la biblioteca están
 
 Un lector puede consultar el estado y el historial, pero el ejecutor rechaza las órdenes que modifican el proyecto, la gestión de cuentas y las peticiones de diagnóstico. La prueba de autorización verifica esta propiedad en la pasarela y en un segundo contexto de navegador. La interfaz también oculta los controles correspondientes.
 
+\textbf{Recuperación de acceso.} La pérdida de la contraseña del único administrador impide gestionar el servidor desde el navegador. El restablecimiento por correo permitiría recuperar el acceso a distancia y mantener activo el monitor. Exigiría configurar un servicio de entrega, verificar la dirección del destinatario y gestionar enlaces de recuperación de un solo uso. En el laboratorio, el responsable dispone de una cuenta de Linux con acceso exclusivo al directorio de estado. Esa cuenta ya tiene autoridad para sustituir los archivos de la instalación.
+
+La opción \texttt{./install.sh --reset-admin} utiliza esa autoridad local. El proceso adquiere el mismo bloqueo exclusivo que el panel antes de leer las cuentas. Así se evita que una instancia activa sobrescriba el cambio con una copia anterior. El operador confirma el nombre del administrador e introduce la contraseña dos veces con el eco de la terminal desactivado. El archivo se sustituye con una sal nueva para el administrador y conserva los registros de los lectores.
+
+El coste de esta opción es una interrupción de la vigilancia. La parada del panel invalida las sesiones en memoria, pero mantiene la política de recuperación del servicio y el consumo de sus permisos. Al volver a arrancar, el administrador debe comprobar qué ocurrió con el servicio durante la intervención. La protección depende de la cuenta del sistema operativo y de la seguridad de la terminal.
+
 \section{Permisos por rol}
 
 La tabla recoge las diferencias de autorización que comprueba el ejecutor. Un intento de concederse el rol de administrador al crear una cuenta de consulta se rechaza antes de escribir en disco. La revocación elimina también la sesión de la cuenta afectada.

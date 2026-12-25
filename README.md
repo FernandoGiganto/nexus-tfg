@@ -30,6 +30,12 @@ ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 
 El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
 
+## Recuperar el acceso de administración
+
+Detén NEXUS con Ctrl+C. Desde una terminal del servidor y con la cuenta de Linux propietaria del estado, ejecuta `./install.sh --reset-admin`. Confirma el nombre y escribe dos veces la contraseña nueva. Después, ejecuta `./install.sh`. Utiliza el mismo `NEXUS_STATE` en ambos pasos si configuraste una ruta propia.
+
+La operación funciona sin Docker ni sudo. Durante la parada se interrumpe la vigilancia. Se conservan el proyecto, la política y los lectores. Consulta el [procedimiento y sus límites](docs/manual/README.md#recuperar-el-acceso-de-administración).
+
 ## Diagnóstico opcional
 
 Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, inicia el panel con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. Pulsa **Analizar estado**. Se envían al modelo el estado, la política y los últimos ocho eventos. La respuesta se muestra como texto y puede contener errores. El monitor funciona independientemente del modelo.
@@ -52,7 +58,7 @@ La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de u
 
 ## Próximos hitos
 
-1. Recuperación de credenciales y persistencia del panel como servicio.
+1. Persistencia del panel como servicio y coordinación de la parada para el mantenimiento local.
 2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
 3. Verificar la propiedad de cada recurso antes de actuar, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
 4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.

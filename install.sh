@@ -6,13 +6,16 @@ umask 077
 
 mode=${1:-run}
 case "$mode" in
-    --help) echo "Uso: ./install.sh [--check | --help]"; exit 0 ;;
-    run|--check) ;;
+    --help) echo "Uso: ./install.sh [--check | --reset-admin | --help]"; exit 0 ;;
+    run|--check|--reset-admin) ;;
     *) fail "Opción desconocida. Consulta ./install.sh --help." ;;
 esac
 [ "$#" -le 1 ] || fail "Demasiados argumentos."
 [ "$(uname -s)" = Linux ] || fail "Se requiere Linux."
 [ "$(id -u)" != 0 ] || fail "Usa una cuenta sin privilegios de root."
+if [ "$mode" = --reset-admin ]; then
+    exec python3 -B -E -s -m nexus.recovery
+fi
 [ -z "${DOCKER_HOST:-}" ] || require_local_endpoint "$DOCKER_HOST"
 if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "${DOCKER_HOST:-}" ]; then
     if command -v docker >/dev/null; then

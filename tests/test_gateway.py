@@ -30,6 +30,7 @@ class GatewayTests(unittest.TestCase):
         for frame, code in [
             (["/api/install", "Bearer link"], 401),
             (["/api/monitor", self.auth], 404),
+            (["/api/reset-admin", self.auth, {"name": "admin", "password": "forbidden"}], 400),
             (["/api/install", self.auth, {"project": "other"}], 400),
             (["/api/install?image=custom", self.auth], 404),
             (["/api/diagnose", self.auth], 409),

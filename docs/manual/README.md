@@ -28,7 +28,7 @@ En Ubuntu se utilizan los paquetes de la distribución [docker.io](https://packa
 
 ## 2. Registrar el administrador y gestionar el acceso
 
-Conserva la terminal abierta. En el primer inicio, el enlace privado permite crear un administrador durante cinco minutos. Elige un nombre de 3 a 32 caracteres que empiece por una letra minúscula y contenga únicamente letras de la a a la z, números, guiones o guiones bajos. Utiliza una contraseña única de 15 a 128 caracteres y guárdala en tu gestor de contraseñas. El prototipo aún no ofrece recuperación de contraseña.
+Conserva la terminal abierta. En el primer inicio, el enlace privado permite crear un administrador durante cinco minutos. Elige un nombre de 3 a 32 caracteres que empiece por una letra minúscula y contenga únicamente letras de la a a la z, números, guiones o guiones bajos. Utiliza una contraseña única de 15 a 128 caracteres y guárdala en tu gestor de contraseñas.
 
 ![Alta de la cuenta inicial](capturas/alta.png)
 
@@ -38,13 +38,23 @@ Desde **Accesos**, el administrador puede crear cuentas de consulta. Los lectore
 
 ![Administración de lectores](capturas/accesos.png)
 
- Para acceder desde otro equipo, abre en él un túnel con el mismo puerto en ambos extremos.
+Para acceder desde otro equipo, abre en él un túnel con el mismo puerto en ambos extremos.
 
 ```sh
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 ```
 
 Si el puerto está ocupado, puedes probar `NEXUS_PORT=18787 ./install.sh --check` y luego `NEXUS_PORT=18787 ./install.sh`. Sustituye también ambos números del túnel. Mantén en privado el enlace y no lo incluyas en capturas o informes.
+
+### Recuperar el acceso de administración
+
+1. Detén NEXUS con Ctrl+C en la terminal donde se ejecuta. Se cierran las sesiones y se pausa la vigilancia. Nginx permanece en su estado actual.
+2. Desde el repositorio y con el usuario de Linux propietario del estado, ejecuta `./install.sh --reset-admin` en una terminal interactiva. Si utilizabas una ruta personalizada, indica la misma con `NEXUS_STATE`.
+3. Comprueba el directorio indicado y escribe el nombre de administrador que se muestra. Si la instalación es incorrecta, cancela con Ctrl+C antes de confirmar la nueva contraseña.
+4. Escribe dos veces una contraseña diferente de entre 15 y 128 caracteres. La terminal oculta la entrada. Evita pasar contraseñas por argumentos, variables o tuberías.
+5. Tras la confirmación, inicia `./install.sh` con el mismo estado y accede con la contraseña nueva. Comprueba el sitio y la política. Un permiso ya consumido sigue agotado.
+
+Si aparece «El estado está en uso», comprueba qué instancia de NEXUS sigue activa. Si falta la instalación, revisa la ruta y que hayas completado el alta inicial. Conserva los archivos de cuentas y bloqueo. Para sustituir la contraseña de un lector, revoca su cuenta desde **Accesos** y vuelve a crearla.
 
 ## 3. Instalar el primer servicio
 

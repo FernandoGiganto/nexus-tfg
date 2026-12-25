@@ -1,12 +1,39 @@
+import fcntl
 import json
 import os
 import re
 import secrets
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
 from .domain import State, Status
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def state_directory() -> Path:
+    return Path(os.environ.get("NEXUS_STATE", ROOT / ".state"))
+
+
+def check_location(directory: Path) -> None:
+    if directory.resolve().is_relative_to((ROOT / "web").resolve()):
+        raise ValueError("El directorio de estado debe estar fuera de web/.")
+
+
+@contextmanager
+def locked_directory(directory: Path, *, create: bool) -> Iterator[None]:
+    """Un único escritor para el panel y el mantenimiento local."""
+    check_location(directory)
+    if create:
+        private_directory(directory)
+    else:
+        validate_directory(directory)
+    with (directory / "lock").open("a" if create else "r+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
 
 
 def private_directory(directory: Path) -> None:

@@ -73,3 +73,13 @@ El ejecutor separa la identidad en disco de las sesiones en memoria. El registro
 La trama conserva dos campos para las operaciones sobre servicios. Solo las rutas de cuentas admiten un tercer elemento JSON de hasta 2048 bytes en HTTP. Se validan los campos requeridos y se rechazan argumentos adicionales. El navegador no asigna roles. Una petición de estado nunca incluye verificadores, contraseñas o sales.
 
 Al iniciar sesión se sustituye el token anterior de esa cuenta. El límite global de cinco fallos en sesenta segundos prioriza el uso del laboratorio por un grupo pequeño. Puede afectar a usuarios legítimos y desaparece al reiniciar. El canal serializa las operaciones de gestión de cuentas. Antes de paralelizarlas habría que revisar la atomicidad de la revocación y las escrituras concurrentes.
+
+# Decisión 005 · Recuperación local del administrador
+
+**Estado** — Implementada para el laboratorio de un único servidor.
+
+Una contraseña olvidada impide utilizar el panel. Un flujo por correo requeriría mantener un canal de entrega y gestionar la caducidad y el canje de enlaces. La recuperación local aprovecha una autoridad que ya existe en este despliegue. El propietario del directorio privado puede intervenir desde la consola del servidor. Esta opción exige acceso a Linux y una pausa de la monitorización.
+
+El instalador deriva la opción de recuperación antes de preparar paquetes o consultar Docker. El módulo de terminal comprueba la instalación existente y toma el mismo bloqueo exclusivo que el panel durante toda la operación. El arranque ordinario puede crear el directorio y el archivo de bloqueo. La recuperación solo abre los existentes. La cuenta se carga después de adquirir el bloqueo para evitar sobrescribir cambios de otra instancia.
+
+El almacén de cuentas comparte las reglas de creación de credenciales entre alta y restablecimiento. La sustitución conserva el nombre, el rol y los registros de lectura. El formato en disco sigue siendo la versión 1. El monitor y las sesiones residen en el proceso detenido. Al incorporar un gestor de servicios habrá que garantizar que no relance el proceso durante la intervención.

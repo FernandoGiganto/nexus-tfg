@@ -59,6 +59,8 @@ En la \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/5184831188
 
 La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51848633621}{ejecución de la revisión 6aef356} completó el cambio a systemd y el reinicio de Ubuntu. Se verificaron el cambio de identificador de arranque, el rechazo de la sesión anterior y la conservación del proyecto. El monitor consumió el permiso disponible y el cliente confirmó que Nginx devolvía el identificador esperado. Tras una segunda parada inducida y el reinicio del panel, el contenedor seguía detenido en la comprobación realizada diez segundos después. Se retiraron el proyecto de prueba y la unidad, y se comprobó que los archivos de cuentas y estado seguían presentes.
 
+\textbf{Comprobación tras incorporar RF10.} La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51850523805}{ejecución de la revisión 66418af} repitió en Ubuntu los ensayos de identidad, incluida la red compartida y la vinculación de la plantilla anterior. También completó el reinicio del sistema y la recuperación del sitio. El ejecutor pudo reconocer los recursos registrados antes del reinicio y mantuvo el límite de un arranque autorizado.
+
 Este ensayo verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
 
 \section{Diseño comparativo previsto}

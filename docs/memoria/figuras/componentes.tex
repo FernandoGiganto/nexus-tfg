@@ -11,7 +11,7 @@
 \node[caja] (mon) at (-5,-4.7) {Monitor};
 \node[caja] (state) at (5,-4.7) {Estado e historial};
 \node[caja] (adapter) at (0,-6.2) {Adaptador};
-\node[caja] (docker) at (-5,-6.2) {Docker Compose};
+\node[caja] (docker) at (-5,-6.2) {Docker y Compose};
 \node[caja] (site) at (-5,-7.7) {Nginx};
 \draw[flujo] (ui)--node[right]{HTTP local}(web);
 \draw[flujo] (web)--node[right]{Canal privado}(auth);

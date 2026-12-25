@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.4 añade una cuenta de administración, lectores con acceso revocable y un asistente para configurar y verificar Nginx. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.5 permite gestionar dos sitios Nginx en paralelo. Cada uno tiene su propio proyecto, historial, lectores y permiso de recuperación. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
@@ -22,11 +22,11 @@ Abre la URL privada impresa en la terminal. En el primer inicio utiliza el enlac
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 ```
 
-1. Elige **Solo observar**, pulsa **Revisar plan** y confirma con **Instalar Nginx**. Compose levantará un proyecto con identificador aleatorio, imagen de laboratorio `nginx:1.27-alpine` y puerto dinámico de bucle local. La primera descarga requiere acceso al registro. El panel comprueba HTTP 200 y un marcador único del proyecto.
+1. Selecciona **Sitio 1**. Elige **Solo observar**, pulsa **Revisar plan** y confirma con **Instalar Nginx**. Compose levantará un proyecto con identificador aleatorio, imagen de laboratorio `nginx:1.27-alpine` y puerto dinámico de bucle local. La primera descarga requiere acceso al registro. El panel comprueba HTTP 200 y un marcador único del proyecto.
 2. En **Observar**, pulsa **Simular caída**. Se detiene el contenedor. Comprueba en el historial que permanece detenido. Puedes arrancarlo manualmente.
 3. Con el servicio detenido, selecciona **Un arranque** y confirma. El monitor examina el estado cada ocho segundos más el tiempo de las comprobaciones. Solo si está detenido consumirá el permiso antes de arrancar y repetir la prueba HTTP.
 4. Simula otra caída. El permiso sigue consumido, incluso si reinicias el panel. **Rearmar regla** habilita otro intento. Un contenido HTTP incorrecto por sí solo no autoriza reiniciar.
-5. Pulsa **Retirar** para eliminar el proyecto y su red. Finaliza el panel con Ctrl+C. Cerrar el navegador no detiene la vigilancia. Finalizar el panel deja el contenedor en su estado actual.
+5. Instala el **Sitio 2** en observación y compara sus historiales. Pulsa **Retirar** en cada sitio para eliminar su proyecto y su red. Finaliza el panel con Ctrl+C. Cerrar el navegador no detiene la vigilancia. Finalizar el panel deja el contenedor en su estado actual.
 
 El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
 
@@ -50,12 +50,12 @@ La operación funciona sin Docker ni sudo. Durante la parada se interrumpe la vi
 
 ## Diagnóstico opcional
 
-Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, inicia el panel con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. Pulsa **Analizar estado**. Se envían al modelo el estado, la política y los últimos ocho eventos. La respuesta se muestra como texto y puede contener errores. El monitor funciona independientemente del modelo.
+Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, inicia el panel con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. Pulsa **Analizar estado**. Se envían al modelo el estado, la política y los últimos ocho eventos del sitio seleccionado. La respuesta se muestra como texto y puede contener errores. El monitor funciona independientemente del modelo.
 
 ## Estado y límites
 
-- `.state/` guarda la identidad del proyecto, la política, el intento y los últimos 100 eventos. Conserva este directorio mientras exista el proyecto. Se pueden cambiar la ruta y el puerto mediante `NEXUS_STATE` y `NEXUS_PORT`.
-- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla el proyecto de laboratorio. No se descubren instalaciones existentes.
+- `.state/` guarda la identidad del proyecto, la política, el intento y los últimos 100 eventos de cada sitio. Conserva el directorio completo. Se pueden cambiar la ruta y el puerto mediante `NEXUS_STATE` y `NEXUS_PORT`.
+- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla los dos sitios de laboratorio. No se descubren instalaciones existentes.
 - Nginx se fija por digest. Consulta los [controles y límites de seguridad](SECURITY.md) antes de usar el laboratorio.
 - Se han reutilizado la fuente y los símbolos SVG de NEXUS del homelab. Las atribuciones y licencias se incluyen en [web/fonts](web/fonts/README.txt). El resto del código de esta primera versión se desarrolla en este repositorio.
 
@@ -66,14 +66,13 @@ python3 -m unittest discover -s tests -v
 NEXUS_LIVE=1 python3 -m unittest discover -s tests -v
 ```
 
-La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y un proyecto Compose propio.
+La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y dos proyectos Compose temporales.
 
 ## Próximos hitos
 
-1. Separar el estado y las políticas de cada aplicación antes de ampliar el catálogo.
-2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
-3. Incorporar tres perfiles de agente y reversión verificada para Nginx.
-4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
+1. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
+2. Incorporar tres perfiles de agente y reversión verificada para Nginx.
+3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 
 ## Desarrollo y calidad
 

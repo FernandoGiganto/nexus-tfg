@@ -3,9 +3,14 @@ let link = location.hash.slice(1);
 history.replaceState(null, "", "/");
 let timer;
 let busy = false;
+let selected = null;
+const siteNames = {web:"Sitio 1", "web-2":"Sitio 2"};
+const endpoint = (site, action) => "/api/services/" + site + "/" + action;
 
 function signIn() {
   clearInterval(timer);
+  selected = null;
+  el("sites").replaceChildren();
   sessionStorage.removeItem("token");
   el("workspace").hidden = true;
   el("directory").hidden = true;
@@ -94,7 +99,7 @@ function displayIdentity(d) {
   const names = d.viewers || [];
   if (el("viewers").dataset.names !== JSON.stringify(names)) {
     el("viewers").dataset.names = JSON.stringify(names);
-    el("viewers").replaceChildren(...names.map(name => {
+    el("viewers").replaceChildren(...names.map(({name,site}) => {
       const row = document.createElement("div");
       const remove = document.createElement("button");
       remove.textContent = "Revocar acceso";
@@ -103,7 +108,7 @@ function displayIdentity(d) {
         if (confirm("¿Eliminar la cuenta de consulta de "+name+" y cerrar su sesión?"))
           accountAction("revoke",{name});
       };
-      row.append(name,remove);
+      row.append(name+" · "+siteNames[site],remove);
       return row;
     }));
   }
@@ -134,10 +139,39 @@ el("deploy").onclick = async () => {
     el("progress").hidden = true;
   }
 };
+function displaySites(d) {
+  for (const site of d.sites) {
+    let button = el("site-" + site.id);
+    if (!button) {
+      button = el("site-button").content.firstElementChild.cloneNode(true);
+      button.id = "site-" + site.id;
+      button.querySelector("b").textContent = siteNames[site.id];
+      button.onclick = () => {
+        if (site.id !== selected) request("state", site.id);
+      };
+      el("sites").append(button);
+    }
+    const policy = site.auto ? (site.attempted ? "Intento agotado" : "Un arranque") : "Observación";
+    const detail = site.status === "Sin instalar" ? "" : " · " + policy;
+    button.querySelector("small").textContent = "Nginx · " + site.status + detail;
+    button.setAttribute("aria-pressed", String(site.id === d.site));
+  }
+  el("current-site").textContent = siteNames[d.site];
+  el("setup-site").textContent = siteNames[d.site].toUpperCase() + " / DESPLIEGUE";
+}
+
 function render(d) {
+  const changed = selected !== d.site;
+  if (changed || !d.installed) el("report").textContent = "";
+  if (changed) {
+    el("error").hidden = true;
+    el("events").scrollTop = 0;
+    selected = d.site;
+  }
+  displaySites(d);
   displayIdentity(d);
   const blocked = d.status === "Identidad sin verificar";
-  if (!d.installed && el("setup").hidden) {
+  if (!d.installed && (changed || el("setup").hidden)) {
     document.querySelector('input[value="observe"]').checked = true;
     el("choose").hidden = false;
     el("plan").hidden = true;
@@ -189,7 +223,7 @@ function render(d) {
   el("events").replaceChildren(...(rows.length ? rows : ["La primera instalación aparecerá aquí."]));
 }
 
-async function request(action = "state") {
+async function request(action = "state", site = selected) {
   if (busy) return;
   busy = true;
   if (action !== "state") {
@@ -198,7 +232,8 @@ async function request(action = "state") {
     el("error").hidden = true;
   }
   try {
-    const response = await fetch("/api/" + action, {
+    const route = site ? endpoint(site, action) : "/api/overview";
+    const response = await fetch(route, {
       method: "POST", headers: {Authorization: "Bearer " + sessionStorage.token}
     });
     if (!response.ok) {
@@ -212,7 +247,9 @@ async function request(action = "state") {
         : response.status === 409 ? "El estado cambió. Revisa el servicio."
         : "Operación fallida. Comprueba Docker y la disponibilidad de la imagen.");
     }
-    render(await response.json());
+    const data = await response.json();
+    if (site && site !== data.site) throw new Error("Respuesta de otro sitio.");
+    render(data);
     if (el("error").dataset.transient === "true") el("error").hidden = true;
   } catch (e) {
     el("connection").textContent = "Sin confirmar";
@@ -229,7 +266,7 @@ const prompts = {
 };
 buttons.forEach(b => b.onclick = () => {
   const action = b.dataset.action;
-  if (!prompts[action] || confirm(prompts[action])) request(action);
+  if (!prompts[action] || confirm(siteNames[selected] + " · " + prompts[action])) request(action);
 });
 connect();
 
@@ -240,7 +277,7 @@ el("diagnose").onclick = async () => {
   el("diagnose").disabled = true;
   el("report").textContent = "Consultando Ollama…";
   try {
-    const response = await fetch("/api/diagnose", {
+    const response = await fetch(endpoint(selected, "diagnose"), {
       method: "POST", headers: {Authorization: "Bearer " + sessionStorage.token}
     });
     if (!response.ok) throw new Error();

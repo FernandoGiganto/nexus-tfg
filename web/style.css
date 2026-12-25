@@ -98,7 +98,7 @@ legend,h3 {font-size:16px;font-weight:bold;margin:0 0 18px;padding:0}
 
 #access {max-width:520px;margin:0 auto}
 form label {display:grid;gap:6px;margin:14px 0;color:#cbd2d7;min-width:0}
-form input {
+form input,form select {
   background:#101316;color:inherit;font:inherit;width:100%;min-width:0;
   padding:12px;border-radius:8px;border:1px solid #48525a
 }
@@ -112,3 +112,30 @@ form input {
 #new-viewer {align-items:end}
 #new-viewer button {margin-bottom:14px}
 .readonly .actions,.readonly .switch,.readonly #reset {display:none}
+
+#sites {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
+  gap:12px;
+  margin-bottom:18px;
+}
+#sites button {
+  display:grid;
+  grid-template-columns:20px 1fr;
+  gap:4px 10px;
+  align-content:start;
+  text-align:left;
+  padding:15px 20px;
+}
+#sites b {font-size:15px}
+#sites small {grid-column:2;font-weight:400;line-height:1.55}
+#sites [aria-pressed=true] {
+  background:#203029;
+  color:var(--accent);
+  border-color:var(--accent);
+}
+@media(max-width:600px){
+  #sites {gap:8px}
+  #sites button {padding:12px}
+  #sites small {grid-column:1/-1}
+}

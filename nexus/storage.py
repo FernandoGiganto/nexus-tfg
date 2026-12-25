@@ -9,8 +9,9 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
-from .domain import Resources, State, Status
+from .domain import Resources, Site, State, Status
 
+STATE_FILES = {Site.FIRST: "state.json", Site.SECOND: "state-web-2.json"}
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -49,15 +50,15 @@ def validate_directory(directory: Path) -> None:
     metadata = directory.lstat()
     if not directory.is_dir() or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077:
         raise PermissionError("El estado requiere un directorio propio con permisos 0700")
-    for name in ("lock", "state.json", "accounts.json"):
+    for name in ("lock", *STATE_FILES.values(), "accounts.json"):
         path = directory / name
         if path.is_symlink() or (path.exists() and not path.is_file()):
             raise PermissionError("Archivo de estado no válido")
 
 
 class JsonStore:
-    def __init__(self, directory: Path):
-        self.file = directory / "state.json"
+    def __init__(self, directory: Path, site: Site = Site.FIRST):
+        self.file = directory / STATE_FILES[site]
 
     def load(self, *, create: bool = True) -> State:
         if not self.file.exists():

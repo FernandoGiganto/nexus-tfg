@@ -12,6 +12,10 @@ La primera versión empleaba un proceso único. La segunda introdujo una separac
 
 \section{Estado y política de recuperación}
 
+\textbf{Supervisión por sitio.} Cada petición identifica el sitio sobre el que se quiere actuar. Si el servidor guardara la selección en la sesión, un cambio en otra pestaña podría dirigir una retirada al proyecto equivocado. Por ello, la pasarela resuelve el identificador de cada petición contra una lista cerrada y comprueba el alcance de la cuenta. El navegador descarta el plan pendiente al cambiar de sitio.
+
+Cada proyecto dispone de un monitor, un bloqueo y un archivo de estado. Así, mientras un monitor espera una respuesta HTTP, el otro puede comprobar su sitio. Al iniciar el panel se descarta el puerto guardado y se comprueba que los proyectos y los recursos registrados sean distintos. Los dos monitores comparten el proceso y el motor de contenedores. Una caída del motor puede afectar a ambos y el resumen del panel puede combinar observaciones tomadas en instantes distintos.
+
 Una observación contiene el estado funcional y, cuando existe, el puerto local. La autorización se representa mediante dos valores separados. El primero indica si se habilitó el modo automático y el segundo si ya se consumió su intento. Así se distingue una aplicación que nunca tuvo permiso de otra que ya agotó el concedido.
 
 El dominio autoriza la recuperación cuando la aplicación está instalada, se eligió el modo automático, queda un intento disponible y el contenedor está detenido. Para los ocho estados y las tres variables booleanas existen 64 combinaciones. La prueba del dominio comprueba que únicamente una satisface la regla. Algunas combinaciones son inalcanzables durante el uso normal, pero su comprobación protege frente a decisiones permisivas con estados inconsistentes.
@@ -22,7 +26,7 @@ El orden de estas operaciones determina qué ocurre si el ejecutor se interrumpe
 
 El requisito RF05 limita el número de intentos por permiso. Por ese motivo, el ejecutor registra primero el consumo. Si la escritura falla, cancela la operación. Si el proceso se interrumpe entre la escritura y la llamada a Docker, el administrador puede encontrar el servicio detenido y el permiso agotado. El historial acredita que se reservó el intento. Para saber si la aplicación volvió a funcionar hace falta consultar la comprobación posterior.
 
-Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.4 deja el rearme en manos del administrador.
+Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.5 deja el rearme en manos del administrador.
 
 \section{Alta guiada y principio de mínimo privilegio}
 
@@ -34,11 +38,11 @@ El proceso del anfitrión conserva la capacidad de controlar Docker. El panel ca
 
 \section{Identidad, sesión y autorización}
 
-En la versión 0.4 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
+En la versión 0.5 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
 
 La contraseña se transforma mediante la función scrypt de la biblioteca estándar de Python. Se utiliza una sal aleatoria de 16 bytes por cuenta y los parámetros $N=2^{17}$, $r=8$ y $p=1$, conforme a la alternativa para scrypt de la guía de OWASP \parencite{owasp}. Se guarda el verificador junto con la sal y el rol en un archivo privado del anfitrión. La sesión se conserva en memoria, caduca a las ocho horas y se invalida si el usuario vuelve a iniciar sesión.
 
-Un lector puede consultar el estado y el historial, pero el ejecutor rechaza las órdenes que modifican el proyecto, la gestión de cuentas y las peticiones de diagnóstico. La prueba de autorización verifica esta propiedad en la pasarela y en un segundo contexto de navegador. La interfaz también oculta los controles correspondientes.
+Cada lector puede consultar el estado y el historial del sitio asignado, pero el ejecutor rechaza las órdenes que modifican el proyecto, la gestión de cuentas y las peticiones de diagnóstico. La prueba de autorización verifica esta propiedad en la pasarela y en un segundo contexto de navegador. La interfaz también oculta los controles correspondientes.
 
 \textbf{Recuperación de acceso.} La pérdida de la contraseña del único administrador impide gestionar el servidor desde el navegador. El restablecimiento por correo permitiría recuperar el acceso a distancia y mantener activo el monitor. Exigiría configurar un servicio de entrega, verificar la dirección del destinatario y gestionar enlaces de recuperación de un solo uso. En el laboratorio, el responsable dispone de una cuenta de Linux con acceso exclusivo al directorio de estado. Esa cuenta ya tiene autoridad para sustituir los archivos de la instalación.
 
@@ -56,7 +60,7 @@ La tabla recoge las diferencias de autorización que comprueba el ejecutor. Un i
 \toprule
 Operación & Administrador & Lector \\
 \midrule
-Consultar el estado y el historial & Sí & Sí \\
+Consultar el estado y el historial & Ambos sitios & Sitio asignado \\
 Cerrar la propia sesión & Sí & Sí \\
 Instalar o retirar Nginx & Sí & No \\
 Autorizar una recuperación & Sí & No \\

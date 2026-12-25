@@ -6,23 +6,45 @@ import socket
 import sys
 import threading
 from dataclasses import replace
+from pathlib import Path
 
 from .access import Access
 from .accounts import Accounts
 from .application import Lab, Unavailable
 from .compose import Compose
-from .domain import Status
+from .domain import Site, Status
 from .gateway import Gateway
 from .panel_process import serve_panel
 from .storage import JsonStore, locked_directory, state_directory
 
 
-def watch(lab: Lab, stop: threading.Event) -> None:
+def open_labs(directory: Path, *, create: bool) -> dict[Site, Lab]:
+    """Valida el conjunto completo antes de iniciar cualquier supervisor."""
+    labs: dict[Site, Lab] = {}
+    seen: set[str] = set()
+    for site in Site:
+        store = JsonStore(directory, site)
+        # Una instalación anterior solo tiene state.json, incluso bajo systemd.
+        state = store.load(create=create or site is not Site.FIRST)
+        identifiers = {state.project}
+        if state.resources is not None:
+            identifiers.update((state.resources.container, state.resources.network))
+            if state.resources.instance is not None:
+                identifiers.add(state.resources.instance)
+            state = replace(state, status=Status.VERIFYING, port=None)
+        if seen.intersection(identifiers):
+            raise ValueError("Dos servicios comparten un proyecto o recurso")
+        seen.update(identifiers)
+        labs[site] = Lab(store, Compose(state.project), state)
+    return labs
+
+
+def watch(site: Site, lab: Lab, stop: threading.Event) -> None:
     while not stop.is_set():
         try:
             lab.monitor()
         except (Unavailable, OSError):
-            logging.warning("No se pudo completar la comprobación del laboratorio")
+            logging.warning("No se pudo completar la comprobación de %s", site.value)
         stop.wait(8)
 
 
@@ -43,26 +65,24 @@ def main(*, service: bool = False) -> None:
         accounts = Accounts(directory)
         if service and not accounts.users:
             raise SystemExit("Falta el administrador. Realiza el alta en la terminal.")
-        store = JsonStore(directory)
-        state = store.load(create=not service)
-        if state.resources is not None:
-            # Un puerto guardado puede pertenecer a otro proceso tras un reinicio.
-            state = replace(state, status=Status.VERIFYING, port=None)
-        lab = Lab(store, Compose(state.project), state)
+        labs = open_labs(directory, create=not service)
         port = int(os.environ.get("NEXUS_PORT", 8787))
         stop = threading.Event()
-        worker = threading.Thread(target=watch, args=(lab, stop))
+        workers = [
+            threading.Thread(target=watch, args=(site, lab, stop)) for site, lab in labs.items()
+        ]
 
         def ready() -> Gateway:
             token = None if accounts.users else secrets.token_urlsafe(32)
             fragment = f"#{token}" if token else ""
-            worker.start()
+            for worker in workers:
+                worker.start()
             if service and notify:
                 notify_ready(notify)
             else:
                 print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
 
-            return Gateway(lab, Access(accounts, token), os.getenv("NEXUS_MODEL"))
+            return Gateway(labs, Access(accounts, token), os.getenv("NEXUS_MODEL"))
 
         try:
             serve_panel(port, ready)
@@ -70,8 +90,9 @@ def main(*, service: bool = False) -> None:
             logging.info("Cerrando el panel")
         finally:
             stop.set()
-            if worker.ident is not None:
-                worker.join()
+            for worker in workers:
+                if worker.ident is not None:
+                    worker.join()
 
 
 if __name__ == "__main__":

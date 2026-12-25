@@ -60,3 +60,11 @@ Los identificadores completos de contenedor y red se contrastan con el inventari
 La detección de una red compartida se limita a los extremos que Docker informa en el momento de la inspección. Un contenedor ajeno detenido puede carecer de un extremo activo. Las consultas y las operaciones del motor no forman una transacción. Un proceso con control de Docker podría intervenir entre ambas. Reserva la VM para el laboratorio y evita gestores concurrentes del mismo proyecto.
 
 Si una instalación queda incompleta, conserva el estado y comprueba los recursos antes de cualquier intervención. La vinculación local solo admite la plantilla anterior sin etiqueta de instalación y exige confirmación del operador. No sirve para sustituir los identificadores de una instalación existente. Las pruebas de colisión, sustitución y aislamiento están en [test_ownership.py](tests/test_ownership.py).
+
+## Límites entre sitios en 0.5
+
+El ejecutor admite dos identificadores, `web` y `web-2`. Se resuelven mediante una tabla de archivos internos. Cada lector solo puede consultar el sitio asignado, incluido el resumen inicial. El diagnóstico se reserva al administrador y recibe el estado del sitio solicitado. Una ruta desconocida o un intento de seleccionar otro proyecto mediante el cuerpo se rechazan antes de llamar a Docker.
+
+El alcance de lectura se conserva al retirar y reinstalar Nginx en el mismo sitio, igual que el historial. Revoca los lectores antes de reutilizarlo para otro destinatario. Al actualizar, los lectores antiguos quedan adscritos al primer sitio. Guarda una copia privada del directorio completo con el panel detenido antes de cambiar de versión. Las versiones anteriores no admiten el formato 2 de cuentas.
+
+Ambos sitios comparten anfitrión, ejecutor y motor Docker. Una cuenta administrativa comprometida puede intervenir en los dos. Una identidad duplicada en disco bloquea el arranque completo. Si falta el archivo secundario se inicializa un sitio vacío en observación para admitir instalaciones anteriores. Los recursos que hayan quedado huérfanos requieren revisión manual. Conserva los dos archivos y evita restaurarlos por separado.

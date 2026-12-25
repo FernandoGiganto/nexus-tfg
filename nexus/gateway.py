@@ -7,7 +7,7 @@ from typing import IO
 from .access import Access, Throttled
 from .accounts import Role
 from .application import Conflict, Lab, OwnershipError, Unavailable
-from .domain import Action
+from .domain import Action, Site
 from .ollama import diagnose
 
 MAX_FRAME = 4096
@@ -15,8 +15,8 @@ Reply = tuple[int, dict[str, object]]
 
 
 class Gateway:
-    def __init__(self, lab: Lab, access: Access, model: str | None):
-        self.lab = lab
+    def __init__(self, labs: dict[Site, Lab], access: Access, model: str | None):
+        self.labs = labs
         self.access = access
         self.model = model
 
@@ -52,6 +52,8 @@ class Gateway:
         ) or not isinstance(fields, dict):
             return 400, {}
         expected = {"name"} if path == "/api/revoke" else {"name", "password"}
+        if path == "/api/viewer" and "site" in fields:
+            expected.add("site")
         if set(fields) != expected:
             return 400, {}
         name, password = fields["name"], fields.get("password", "")
@@ -75,7 +77,7 @@ class Gateway:
         if identity[1] is not Role.ADMIN:
             return 403, {}
         if path == "/api/viewer":
-            self.access.accounts.add(name, password)
+            self.access.accounts.add(name, password, site=Site(fields.get("site", Site.FIRST)))
         else:
             self.access.accounts.remove_viewer(name)
             self.access.revoke(name)
@@ -89,38 +91,62 @@ class Gateway:
         if path == "/api/logout":
             self.access.revoke(name)
             return 200, {}
-        if role is Role.VIEWER and path != "/api/state":
+        scope = self.access.accounts.users[name].site
+        match path.split("/"):
+            case ["", "api", "overview"]:
+                site, action = scope or Site.FIRST, "state"
+            case ["", "api", action]:
+                site = Site.FIRST
+            case ["", "api", "services", key, action]:
+                try:
+                    site = Site(key)
+                except ValueError:
+                    return 404, {}
+            case _:
+                return 404, {}
+        if role is Role.VIEWER and (site != scope or action != "state"):
             return 403, {}
-        if not path.startswith("/api/"):
-            return 404, {}
-        action = path[5:]
+        lab = self.labs[site]
         try:
             if action == "diagnose":
                 if not self.model:
                     return 409, {}
-                return 200, dict(diagnose(self.lab.state, self.model))
+                return 200, dict(diagnose(lab.state, self.model))
             if action != "state":
                 try:
                     command = Action(action)
                 except ValueError:
                     return 404, {}
-                self.lab.run(command)
-            data = asdict(self.lab.state)
-            data.pop("resources")
-            data.update(
-                model=self.model if role is Role.ADMIN else None, name=name, role=role.value
-            )
-            if role is Role.ADMIN:
-                data["viewers"] = [
-                    n for n, a in self.access.accounts.users.items() if a.role is Role.VIEWER
-                ]
-            return 200, data
+                lab.run(command)
+            return 200, self._snapshot(site, name, role)
         except OwnershipError:
             return 409, {"error": "ownership"}
         except Conflict:
             return 409, {}
-        except (Unavailable, OSError):
-            return 503, {}
+
+    def _snapshot(self, site: Site, name: str, role: Role) -> dict[str, object]:
+        states = {
+            key: lab.state for key, lab in self.labs.items() if role is Role.ADMIN or key == site
+        }
+        data = asdict(states[site])
+        data.pop("resources")
+        data.update(
+            site=site.value,
+            sites=[
+                dict(id=key.value, status=state.status, auto=state.auto, attempted=state.attempted)
+                for key, state in states.items()
+            ],
+            model=self.model if role is Role.ADMIN else None,
+            name=name,
+            role=role.value,
+        )
+        if role is Role.ADMIN:
+            data["viewers"] = [
+                dict(name=n, site=a.site)
+                for n, a in self.access.accounts.users.items()
+                if a.role is Role.VIEWER
+            ]
+        return data
 
     def serve(self, reader: IO[bytes], writer: IO[bytes]) -> None:
         while frame := reader.readline(MAX_FRAME + 1):

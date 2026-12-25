@@ -1,4 +1,4 @@
-# Manual de NEXUS 0.4
+# Manual de NEXUS 0.5
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
@@ -34,7 +34,7 @@ Conserva la terminal abierta. En el primer inicio, el enlace privado permite cre
 
 En los siguientes arranques abre la dirección local sin fragmento y usa esas credenciales. La sesión dura hasta ocho horas y se conserva al recargar la pestaña. **Salir** la invalida en el servidor. Un nuevo inicio de sesión con la misma cuenta sustituye la sesión previa. Si actualizas desde 0.3 y conservas el directorio de estado, la primera alta mantiene el proyecto y su política.
 
-Desde **Accesos**, el administrador puede crear cuentas de consulta. Los lectores ven el estado y el historial, sin controles de despliegue, diagnóstico o recuperación. **Revocar acceso** elimina la cuenta de consulta e invalida su sesión. El cambio se refleja en su próximo sondeo.
+Desde **Accesos**, el administrador puede crear cuentas de consulta. Elige el sitio al crear cada cuenta. Los lectores ven el estado y el historial de ese sitio, sin controles de despliegue, diagnóstico o recuperación. **Revocar acceso** elimina la cuenta de consulta e invalida su sesión. El cambio se refleja en su próximo sondeo.
 
 ![Administración de lectores](capturas/accesos.png)
 
@@ -69,6 +69,8 @@ Si aparece «El estado está en uso», comprueba qué instancia de NEXUS sigue a
 
 ## 3. Instalar el primer servicio
 
+Selecciona **Sitio 1**. Al actualizar desde 0.4 encontrarás aquí el proyecto anterior y sus lectores. El **Sitio 2** empieza vacío. Conserva ambos archivos de estado junto con las cuentas. Antes de actualizar, detén el panel y haz una copia privada de todo el directorio de estado. Una vez guardadas las cuentas en formato 2, la versión anterior ya no podrá abrirlas.
+
 ![Primera pantalla del asistente](capturas/asistente.png)
 
 1. Mantén **Solo observar** para el primer ensayo. Si eliges **Autorizar un arranque**, el permiso se activará únicamente tras una primera comprobación satisfactoria.
@@ -82,6 +84,16 @@ Si aparece «El estado está en uso», comprueba qué instancia de NEXUS sigue a
 ![Plan de instalación con un intento autorizado](capturas/revision-movil.png)
 
 </details>
+
+### Comparar dos sitios
+
+Instala **Sitio 2** en **Solo observar**. Comprueba que cada sitio tiene su propio proyecto y puerto. Si cambias de sitio durante la revisión, el asistente descarta el plan y vuelve a la observación. Al volver a entrar en el panel como administrador se abre **Sitio 1**.
+
+Simula una caída en el segundo sitio y selecciona el primero. Las dos tarjetas muestran el estado y la política. El historial, las acciones y el diagnóstico corresponden al sitio seleccionado. Antes de confirmar una parada o retirada comprueba su nombre.
+
+![Sitio 1 operativo con el intento agotado y Sitio 2 detenido en observación](capturas/servicios.png)
+
+**Retirar** elimina los recursos de un solo sitio. Conserva su historial y sus lectores para la próxima instalación. Revoca las cuentas de consulta antes de reutilizar el sitio si sus titulares ya no deben tener acceso.
 
 ## 4. Comprobar la recuperación
 
@@ -132,7 +144,7 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 - [ ] Repetir y aprobar la preparación. Registrar paquetes, duración y solicitudes de privilegios.
 - [ ] Instalar Nginx en observación, comprobar el identificador desde un cliente y guardar la evidencia sin credenciales.
 - [ ] Reiniciar el panel y comprobar que conserva el identificador y la política sin reinstalar paquetes.
-- [ ] Retirar el proyecto y comprobar que no se han alterado recursos ajenos.
+- [ ] Comprobar el segundo sitio tras retirar el primero y verificar que se conserva su historial. Retirar el segundo sitio.
 
 ## 7. Reproducir la prueba en GitHub Actions
 
@@ -140,4 +152,4 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-La segunda fase activa systemd, instala Nginx y reinicia Ubuntu. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Finalmente retira el proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.
+La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

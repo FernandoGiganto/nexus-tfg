@@ -6,7 +6,7 @@ El recorrido de instalación sirve de hilo conductor para especificar las funcio
 
 El administrador inicia NEXUS, elige una política y puede detener el ensayo o retirar el servicio. El monitor examina el estado en segundo plano. El motor Docker ejecuta los cambios y la aplicación gestionada proporciona una respuesta que puede observarse desde fuera del contenedor. El proveedor de IA, cuando está configurado, recibe observaciones resumidas y elabora una recomendación.
 
-El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y un proyecto de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
+El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y dos proyectos de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
 
 \section{Caso de uso principal}
 
@@ -18,7 +18,7 @@ El prototipo se limita a un administrador y cuentas de lectura por instancia, un
 \item
   El usuario inicia el instalador. Si la máquina requiere paquetes compatibles, revisa la propuesta antes de permitir cambios.
 \item
-  El administrador registra su cuenta con el enlace inicial y abre una sesión. El administrador elige observación o un único arranque automático.
+  El administrador registra su cuenta con el enlace inicial y abre una sesión. Selecciona un sitio y elige observación o un único arranque automático.
 \item
   El panel presenta el proyecto, la imagen, el tipo de red, los límites y la política. El usuario puede volver atrás sin crear recursos.
 \item
@@ -31,12 +31,12 @@ El prototipo se limita a un administrador y cuentas de lectura por instancia, un
 
 \textbf{Excepciones relevantes.} Si el puerto del panel está ocupado, el arranque se interrumpe. Si la primera verificación falla, el servicio queda en observación. Si falla la persistencia del permiso, el arranque automático se cancela. Si el contenedor sigue activo y falla HTTP, la regla de arranque no es aplicable.
 
-\section{Matriz de trazabilidad de la versión 0.4}
+\section{Matriz de trazabilidad de la versión 0.5}
 
 {\singlespacing\fontsize{10}{12}\selectfont
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{@{}L{1.4cm}L{1.7cm}L{5.7cm}L{5cm}@{}}
-\caption{Requisitos y comprobaciones de la versión 0.4}\\
+\caption{Requisitos y comprobaciones de la versión 0.5}\\
 \toprule
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
@@ -58,6 +58,7 @@ RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pas
 RF08 & OE2 & Restablecer el acceso del administrador sin modificar lectores ni permisos de servicio & Terminal, bloqueo y persistencia\\ \addlinespace
 RF09 & OE1, OE2 & Reiniciar el panel con Linux sin reabrir el alta ni renovar permisos consumidos & Unidad de systemd y reinicio en VM\\ \addlinespace
 RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de intervenir & Colisiones, red compartida y vinculación\\ \addlinespace
+RF11 & OE2 & Separar el estado, la recuperación, el historial y el acceso de lectura de dos sitios & Pasarela, migración de cuentas y dos despliegues en Chromium\\ \addlinespace
 \bottomrule
 \end{longtable}}
 \fuente

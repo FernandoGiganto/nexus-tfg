@@ -5,6 +5,11 @@ from dataclasses import dataclass
 from enum import Enum
 
 
+class Site(str, Enum):
+    FIRST = "web"
+    SECOND = "web-2"
+
+
 class Status(str, Enum):
     NEW = "Sin instalar"
     VERIFYING = "Verificando"

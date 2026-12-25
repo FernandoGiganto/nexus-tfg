@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 from nexus.access import Access
 from nexus.accounts import Accounts
 from nexus.application import Lab
-from nexus.domain import Action, State
+from nexus.domain import Action, Site, State
 from nexus.gateway import MAX_FRAME, Gateway
 from nexus.panel_process import command
 
@@ -19,7 +19,12 @@ class GatewayTests(unittest.TestCase):
         self.lab.state = State("nexus-123456abcdef")
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.gateway = Gateway(self.lab, Access(Accounts(Path(directory.name)), "link"), None)
+        self.other = Mock(spec=Lab, state=State("nexus-abcdef123456"))
+        self.gateway = Gateway(
+            {Site.FIRST: self.lab, Site.SECOND: self.other},
+            Access(Accounts(Path(directory.name)), "link"),
+            None,
+        )
         status, result = self.gateway.dispatch(
             b'["/api/register","Bearer link",{"name":"admin","password":"ejemplo de prueba local"}]'
         )
@@ -98,3 +103,56 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(send("/api/logout", self.auth)[0], 200)
         self.assertEqual(send("/api/state", self.auth)[0], 401)
         self.lab.run.assert_not_called()
+
+    def test_strict_service_routes_and_scoped_diagnosis(self):
+        def send(path, *args):
+            return self.gateway.dispatch(
+                json.dumps(["/api/services/" + path, self.auth, *args]).encode()
+            )
+
+        for path in [
+            "unknown/remove",
+            "/remove",
+            "web-2/../remove",
+            "web-2/remove?all",
+            "web-2/logout",
+            "web-2/monitor",
+            "web-2/remove/",
+        ]:
+            self.assertEqual(send(path), (404, {}))
+        self.assertEqual(send("web-2/remove", {"site": "web"}), (400, {}))
+        self.other.run.assert_not_called()
+        self.gateway.model = "test"
+        with patch("nexus.gateway.diagnose", return_value={}) as diagnose:
+            self.assertEqual(send("web-2/diagnose")[0], 200)
+            diagnose.assert_called_once_with(self.other.state, "test")
+        data = send("web-2/install")[1]
+        self.assertEqual(data["project"], self.other.state.project)
+        self.assertEqual([item["id"] for item in data["sites"]], ["web", "web-2"])
+        self.assertNotIn(self.lab.state.project, json.dumps(data))
+        self.other.run.assert_called_once_with(Action.INSTALL)
+        self.lab.run.assert_not_called()
+
+    def test_reader_scope_cannot_be_bypassed_by_old_api(self):
+        def send(*args):
+            return self.gateway.dispatch(json.dumps(args).encode())
+
+        fields = {"name": "observador", "password": "ejemplo de prueba local"}
+        for invalid in [None, "all", ["web"], "../web"]:
+            self.assertEqual(send("/api/viewer", self.auth, {**fields, "site": invalid})[0], 400)
+        self.assertEqual(send("/api/viewer", self.auth, {**fields, "site": "web-2"})[0], 200)
+        auth = "Bearer " + send("/api/login", "", fields)[1]["token"]
+        for path in [
+            "/api/state",
+            "/api/services/web/state",
+            "/api/services/web-2/diagnose",
+            *("/api/services/web-2/" + action.value for action in Action),
+        ]:
+            self.assertEqual(send(path, auth), (403, {}))
+        for path in ["/api/overview", "/api/services/web-2/state"]:
+            data = send(path, auth)[1]
+            self.assertEqual(data["site"], "web-2")
+            self.assertEqual([item["id"] for item in data["sites"]], ["web-2"])
+            self.assertNotIn(self.lab.state.project, json.dumps(data))
+        self.lab.run.assert_not_called()
+        self.other.run.assert_not_called()

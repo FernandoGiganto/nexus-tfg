@@ -107,3 +107,15 @@ El dominio conserva los identificadores como un valor inmutable. El ejecutor los
 La falta de correspondencia cancela el permiso automático y oculta el puerto. El monitor continúa observando y un administrador puede conceder otro permiso tras resolver la incidencia. Para estados anteriores sin identificadores, la vinculación por terminal exige reconocer la plantilla, confirmar el identificador y repetir la inspección. No se asigna retroactivamente la etiqueta de instalación a un contenedor antiguo.
 
 El catálogo futuro requerirá definir para cada plantilla los miembros y las conexiones permitidas. La regla de una única aplicación por red se limita a este sitio de prueba.
+
+# Decisión 008 · Supervisión por servicio
+
+**Estado** — Adoptada en 0.5 para dos sitios Nginx.
+
+El identificador de servicio es estable y pertenece a una enumeración cerrada. Cada entrada tiene su propio proyecto Compose, almacén, bloqueo de operaciones y monitor. Al abrir el directorio, el ejecutor valida que los proyectos, los recursos registrados y las etiquetas de instalación sean distintos antes de iniciar los monitores. Una sonda lenta deja al otro monitor avanzar. El canal de órdenes del navegador sigue atendiendo una petición cada vez.
+
+El panel consulta `/api/overview` para entrar en un sitio autorizado. Después utiliza `/api/services/{id}/{acción}`. El ejecutor resuelve el identificador, comprueba los permisos y obtiene el estado del servicio seleccionado. La selección pertenece a la pestaña. Cambiar de sitio descarta el plan en revisión y el informe anterior. Las rutas históricas de servicio designan siempre el primer sitio y pasan por el mismo control de acceso.
+
+Conservar `state.json` para el sitio original y añadir `state-web-2.json` permite actualizar instalaciones existentes y guardar un intento sin reescribir los eventos vecinos. El coste es que una lectura conjunta puede reflejar instantes distintos. Para operaciones que abarquen varios servicios habría que definir cómo confirmar o deshacer cambios parciales.
+
+La cuenta de administración es global. Cada lector recibe acceso a un sitio. Los registros antiguos se interpretan con alcance limitado al primero. La siguiente escritura de cuentas guarda el formato 2 para impedir que una versión anterior ignore el alcance. Una lista arbitraria de proyectos exigiría gestionar altas y bajas de identificadores y la vigencia de los permisos cuando se reutilicen.

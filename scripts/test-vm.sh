@@ -134,6 +134,7 @@ printf 's\n' | ./install.sh --disable-service
 test ! -e /etc/systemd/system/nexus-tfg.service
 test -s .state/accounts.json
 test -s .state/state.json
+test -s .state/state-web-2.json
 if systemctl is-active --quiet nexus-tfg.service; then exit 1; fi
 echo 'Instalación, reinicio, permisos y retirada de la unidad verificados.'
 GUEST

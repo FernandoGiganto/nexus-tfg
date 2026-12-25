@@ -2,7 +2,7 @@
 
 La evidencia disponible permite examinar la instalación, los permisos y una recuperación basada en reglas. Para valorar el efecto de los agentes se propone un experimento separado con un controlador externo.
 
-\section{Evidencia disponible en la versión 0.4}
+\section{Evidencia disponible en la versión 0.5}
 
 Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.13.5 y Docker Compose 5.7.0. El diagnóstico detectó ocupado el puerto 8787 y finalizó antes de iniciar el panel. Con el puerto 18787 se verificó el acceso a Docker. Las pruebas usaron un directorio temporal, proyectos de laboratorio y un navegador Chromium automatizado.
 
@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 62 pruebas superadas, incluidas tres con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 67 pruebas superadas, incluidas tres con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -27,7 +27,9 @@ Modelo de lenguaje & Se comprobó que una recomendación que contiene una ruta d
 \end{longtable}}
 \fuente
 
-\captura{recuperacion}{Historial tras la autorización de un arranque}
+\textbf{Separación de los sitios.} Para comprobar RF11 se desplegaron dos proyectos con puertos locales distintos. Tras recuperar el primero y detener el segundo, se retiró el primero. El segundo permaneció detenido y su historial coincidió con el registrado antes de la retirada. Su arranque manual permitió comprobar que seguía disponible para la administración. La cuenta de lectura del segundo solo vio ese sitio y recibió el código HTTP 403 al consultar la ruta anterior del primero.
+
+\captura{servicios}{Sitio recuperado y sitio detenido en observación}
 
 \textbf{Interrupción entre el registro y el arranque.} En una prueba adicional de RF05 se utilizó el almacenamiento JSON del prototipo y se sustituyó el motor de contenedores por un doble. Al detectar el servicio detenido, el monitor guardó el consumo del permiso. Inmediatamente después de la escritura se provocó una excepción y se reconstruyó el monitor a partir del archivo. El doble registró cero llamadas de arranque tanto antes de la interrupción como después de la siguiente comprobación. Tras conceder otro permiso se registró una sola llamada y la sonda simulada indicó que el servicio estaba operativo.
 

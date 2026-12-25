@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ORIGIN = "http://127.0.0.1:8787"
+SECOND = "services/web-2/"
 CREDENTIALS = Path("vm-test.json")
 
 
@@ -37,8 +38,13 @@ def register():
     second = api("login", "", user)["token"]
     state = api("state", second)
     assert state["name"] == "operador"
+    other = api(SECOND + "state", second)
+    assert other["project"] != state["project"]
     with CREDENTIALS.open("x") as file:
-        json.dump({"user": user, "token": second, "project": state["project"]}, file)
+        json.dump(
+            {"user": user, "token": second, "project": state["project"], "other": other["project"]},
+            file,
+        )
     print("Alta, cierre y nuevo inicio de sesión verificados.")
 
 
@@ -53,6 +59,7 @@ def reconnect():
     token = api("login", "", saved["user"])["token"]
     state = api("state", token)
     assert state["name"] == "operador" and state["project"] == saved["project"]
+    assert api(SECOND + "state", token)["project"] == saved["other"]
     saved["token"] = token
     CREDENTIALS.write_text(json.dumps(saved))
     return token
@@ -63,27 +70,46 @@ def exercise(stage):
     if stage == "install":
         state = api("install-armed", token)
         assert state["status"] == "Operativo" and state["auto"] and not state["attempted"]
-        print("Servicio instalado con un intento autorizado.")
+        other = api(SECOND + "install", token)
+        assert other["status"] == "Operativo" and not other["auto"]
+        assert other["port"] != state["port"]
+        print("Dos sitios operativos. Solo el primero tiene permiso de recuperación.")
     elif stage == "reboot":
         for _ in range(45):
             state = api("state", token)
-            if state["attempted"] and state["status"] == "Operativo":
+            other = api(SECOND + "state", token)
+            if (
+                state["attempted"]
+                and state["status"] == "Operativo"
+                and other["status"] == "Detenido"
+            ):
                 break
             time.sleep(1)
         else:
             raise AssertionError("No se verificó la recuperación después del reinicio")
         with urlopen(f"http://127.0.0.1:{state['port']}/", timeout=5) as response:
             assert response.read(128).strip().decode() == state["project"]
+        assert not other["auto"] and not other["attempted"] and not other["port"]
+        print("Tras reiniciar Ubuntu solo se ha recuperado el sitio autorizado.")
         assert api("fault", token)["status"] == "Detenido"
         print("Sitio recuperado tras reiniciar Ubuntu. Segunda caída inducida.")
     elif stage == "restart":
         time.sleep(10)
         state = api("state", token)
         assert state["attempted"] and state["auto"] and state["status"] == "Detenido"
+        other = api(SECOND + "state", token)
+        assert other["status"] == "Detenido" and not other["attempted"]
         assert not api("remove", token)["installed"]
+        remaining = api(SECOND + "state", token)
+        assert remaining["events"] == other["events"] and remaining["status"] == "Detenido"
+        restarted = api(SECOND + "start", token)
+        assert restarted["status"] == "Operativo"
+        with urlopen(f"http://127.0.0.1:{restarted['port']}/", timeout=5) as response:
+            assert response.read(128).strip().decode() == other["project"]
+        assert not api(SECOND + "remove", token)["installed"]
         api("logout", token)
         CREDENTIALS.unlink()
-        print("Intento agotado respetado tras reiniciar el panel. Proyecto retirado.")
+        print("Intento agotado respetado tras reiniciar el panel. Ambos proyectos retirados.")
     else:
         raise ValueError("Etapa desconocida")
 

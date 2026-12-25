@@ -1,10 +1,10 @@
-# Manual de NEXUS 0.3
+# Manual de NEXUS 0.4
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
 ## 1. Preparar una máquina de laboratorio
 
-Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. El primer destino de instalación automática es Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El camino con dependencias ya presentes se ha probado en Debian 13. La instalación completa en Ubuntu limpio sigue pendiente de validación.
+Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. El primer destino de instalación automática es Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El camino con dependencias ya presentes se ha probado en Debian 13. La [instalación en VM limpia](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51842354334) verificó el arranque del panel y la recuperación con Docker.
 
 El repositorio es privado y requiere una cuenta autorizada. No escribas credenciales en la URL.
 
@@ -26,9 +26,19 @@ Para inspeccionar antes de arrancar, usa `./install.sh --check`. Si faltan depen
 
 En Ubuntu se utilizan los paquetes de la distribución [docker.io](https://packages.ubuntu.com/noble/docker.io) y [docker-compose-v2](https://packages.ubuntu.com/noble/docker-compose-v2). Revisa los cambios que propone APT. Puedes cancelar antes de instalar. El script no modifica permanentemente los grupos del usuario. Consulta las [implicaciones del acceso al motor](https://docs.docker.com/engine/install/linux-postinstall/).
 
-## 2. Abrir la sesión
+## 2. Registrar el administrador y gestionar el acceso
 
-Conserva la terminal abierta. El enlace privado aparece cuando el panel está listo. Es válido cinco minutos y se puede canjear una sola vez. La sesión dura hasta ocho horas y se conserva al recargar la misma pestaña. Para acceder desde otro equipo, abre en él un túnel con el mismo puerto en ambos extremos.
+Conserva la terminal abierta. En el primer inicio, el enlace privado permite crear un administrador durante cinco minutos. Elige un nombre de 3 a 32 caracteres que empiece por una letra minúscula y contenga únicamente letras de la a a la z, números, guiones o guiones bajos. Utiliza una contraseña única de 15 a 128 caracteres y guárdala en tu gestor de contraseñas. El prototipo aún no ofrece recuperación de contraseña.
+
+![Alta de la cuenta inicial](capturas/alta.png)
+
+En los siguientes arranques abre la dirección local sin fragmento y usa esas credenciales. La sesión dura hasta ocho horas y se conserva al recargar la pestaña. **Salir** la invalida en el servidor. Un nuevo inicio de sesión con la misma cuenta sustituye la sesión previa. Si actualizas desde 0.3 y conservas el directorio de estado, la primera alta mantiene el proyecto y su política.
+
+Desde **Accesos**, el administrador puede crear cuentas de consulta. Los lectores ven el estado y el historial, sin controles de despliegue, diagnóstico o recuperación. **Revocar acceso** elimina la cuenta de consulta e invalida su sesión. El cambio se refleja en su próximo sondeo.
+
+![Administración de lectores](capturas/accesos.png)
+
+ Para acceder desde otro equipo, abre en él un túnel con el mismo puerto en ambos extremos.
 
 ```sh
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
@@ -64,7 +74,7 @@ Otra caída requiere **Rearmar regla** o un arranque manual. Cerrar la pestaña 
 
 | Síntoma | Comprobación |
 |---|---|
-| El enlace ya se usó | Vuelve a la pestaña original o reinicia el panel para obtener otro enlace |
+| El enlace ya se usó | Inicia sesión con tu cuenta. Solo antes del primer registro puedes reiniciar el panel para renovar el enlace |
 | No hay acceso al motor | Verifica que el servicio de Docker y el socket Unix local están disponibles. No abras el socket a todos los usuarios |
 | El directorio de estado se rechaza | Comprueba propietario y permisos 0700. Evita enlaces simbólicos y el directorio web |
 | El estado indica fallo HTTP | Revisa la respuesta y el historial. No se concede un arranque automático por un fallo de contenido |
@@ -79,3 +89,11 @@ Otra caída requiere **Rearmar regla** o un arranque manual. Cerrar la pestaña 
 - [ ] Instalar Nginx en observación, comprobar el identificador desde un cliente y guardar la evidencia sin credenciales.
 - [ ] Reiniciar el panel y comprobar que conserva el identificador y la política sin reinstalar paquetes.
 - [ ] Retirar el proyecto y comprobar que no se han alterado recursos ajenos.
+
+## 7. Reproducir la prueba en GitHub Actions
+
+En **Actions → Instalación en VM limpia → Run workflow**, selecciona la revisión que quieres comprobar. El ensayo usa una VM QEMU desechable en un runner de GitHub. La máquina recibe los archivos de la revisión por un archivo de Git, sin credenciales del repositorio. El registro conserva la versión y el resumen SHA-256 de la imagen.
+
+Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
+
+La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

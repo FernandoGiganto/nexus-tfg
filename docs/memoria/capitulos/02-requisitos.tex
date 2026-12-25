@@ -1,0 +1,56 @@
+\chapter{Requisitos y trazabilidad}
+
+\section{Actores y límites}
+
+El administrador inicia NEXUS, elige una política y puede detener el ensayo o retirar el servicio. El monitor examina el estado en segundo plano. El motor Docker ejecuta los cambios y la aplicación gestionada proporciona una respuesta que puede observarse desde fuera del contenedor. El proveedor de IA, cuando está configurado, recibe observaciones resumidas y elabora una recomendación.
+
+El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y un proyecto de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
+
+\section{Caso de uso principal}
+
+\textbf{CU-01. Desplegar y supervisar un sitio web.} El usuario dispone de acceso al servidor y ha clonado el repositorio. Al finalizar, debe poder identificar qué se ha instalado, si funciona y qué puede hacer el sistema ante una caída.
+
+\begin{enumerate}
+
+
+\item
+  El usuario inicia el instalador. Si la máquina requiere paquetes compatibles, revisa la propuesta antes de permitir cambios.
+\item
+  El administrador registra su cuenta con el enlace inicial y abre una sesión. El administrador elige observación o un único arranque automático.
+\item
+  El panel presenta el proyecto, la imagen, el tipo de red, los límites y la política. El usuario puede volver atrás sin crear recursos.
+\item
+  Tras la confirmación, el ejecutor crea el proyecto. El verificador exige HTTP 200 y el marcador esperado. Solo una comprobación satisfactoria permite activar el arranque solicitado durante el alta.
+\item
+  Ante la parada del contenedor, el monitor aplica la política. Si procede arrancarlo, registra primero el consumo del permiso y comprueba después el resultado.
+\item
+  El usuario revisa el historial y decide si concede un nuevo intento, interviene o retira el proyecto.
+\end{enumerate}
+
+\textbf{Excepciones relevantes.} Si el puerto del panel está ocupado, el arranque se interrumpe. Si la primera verificación falla, el servicio queda en observación. Si falla la persistencia del permiso, el arranque automático se cancela. Si el contenedor sigue activo y falla HTTP, la regla de arranque no es aplicable.
+
+\section{Matriz de trazabilidad de la versión 0.4}
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{@{}L{1.4cm}L{1.7cm}L{5.7cm}L{5cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
+\midrule
+\endhead
+RF01 & OE1 & Diagnosticar el entorno sin instalar paquetes ni crear estado & Pruebas del instalador y comprobación en Debian\\ \addlinespace
+RF02 & OE1 & Solicitar confirmación antes de usar APT en Ubuntu 24.04 & Pruebas con dobles y VM Ubuntu 24.04.5\\ \addlinespace
+RF03 & OE1 & Revisar el plan, volver y desplegar con la política elegida & Recorrido en Chromium con ambas políticas\\ \addlinespace
+RF04 & OE2 & Conservar la observación si la primera verificación falla & Prueba de sonda fallida con motor simulado\\ \addlinespace
+RF05 & OE2 & Arrancar como máximo una vez por permiso y verificar el servicio & Ciclo Docker y fallo de persistencia\\ \addlinespace
+RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada. Pendiente el modelo real\\ \addlinespace
+RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace
+RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace
+RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace
+RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace
+\bottomrule
+\end{longtable}}
+
+\section{Criterios aún pendientes}
+
+El catálogo ampliado deberá desplegar cuatro aplicaciones y distinguir las que admiten reversión. Una petición por chat y una selección equivalente en el catálogo deberán producir el mismo plan de operaciones. La comparación del OE4 exigirá que un evaluador pueda reconstruir para cada ensayo qué conocía el agente, qué propuso, qué se autorizó y qué observó el cliente.

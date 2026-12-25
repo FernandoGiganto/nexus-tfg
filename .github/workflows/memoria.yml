@@ -1,0 +1,43 @@
+name: Memoria en LaTeX
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'docs/memoria/**'
+      - 'docs/manual/capturas/**'
+      - '.github/workflows/memoria.yml'
+permissions:
+  contents: read
+jobs:
+  pdf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-lang-spanish texlive-pictures texlive-latex-recommended lmodern
+      - name: Preparar y comprobar las fuentes independientes
+        run: |
+          mkdir entrega
+          cp -r docs/memoria/{*.tex,*.bib,capitulos,figuras,Makefile} docs/manual/capturas entrega/
+          make -C entrega pdf
+          mv entrega/main.pdf NEXUS-TFG.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-LaTeX
+          path: |
+            entrega/*.tex
+            entrega/*.bib
+            entrega/Makefile
+            entrega/capitulos/*.tex
+            entrega/figuras/*.tex
+            entrega/capturas/*.png
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-TFG
+          path: NEXUS-TFG.pdf
+          if-no-files-found: error

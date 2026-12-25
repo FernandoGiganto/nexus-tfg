@@ -1,0 +1,32 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=26mm,headheight=15pt]{geometry}
+\usepackage{microtype,graphicx,booktabs,longtable,array,fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,babel}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=petroleo,urlcolor=petroleo,citecolor=petroleo]{hyperref}
+\definecolor{petroleo}{HTML}{075D60}
+\definecolor{gris}{HTML}{435666}
+\definecolor{papel}{HTML}{EDF5F4}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\widowpenalty=10000
+\clubpenalty=10000
+\linespread{1.08}
+\setcounter{tocdepth}{1}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{petroleo}NEXUS \enspace / \enspace Trabajo de Fin de Grado}
+\fancyhead[R]{\small\sffamily\color{gris}Ingeniería Informática}
+\fancyfoot[C]{\thepage}
+\graphicspath{{capturas/}{../manual/capturas/}}
+\newcommand{\captura}[2]{%
+\begin{figure}[htbp]\centering
+\includegraphics[width=.94\linewidth,height=.45\textheight,keepaspectratio]{#1.png}
+\caption{#2}\label{fig:#1}
+\end{figure}}

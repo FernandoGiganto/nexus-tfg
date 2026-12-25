@@ -1,0 +1,27 @@
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\sffamily\small,
+ caja/.style={draw=petroleo,rounded corners=3pt,fill=papel,align=center,minimum width=3.45cm,minimum height=9mm},
+ flujo/.style={-{Stealth},thick,draw=gris}]
+\node[caja] (ui) at (0,0) {Navegador};
+\node[caja] (web) at (0,-1.5) {Panel aislado};
+\node[caja] (auth) at (0,-3.2) {Sesión y permisos};
+\node[caja] (ai) at (5,-3.2) {Ollama local};
+\node[caja] (app) at (0,-4.7) {Casos de uso};
+\node[caja] (mon) at (-5,-4.7) {Monitor};
+\node[caja] (state) at (5,-4.7) {Estado e historial};
+\node[caja] (adapter) at (0,-6.2) {Adaptador};
+\node[caja] (docker) at (-5,-6.2) {Docker Compose};
+\node[caja] (site) at (-5,-7.7) {Nginx};
+\draw[flujo] (ui)--node[right]{HTTP local}(web);
+\draw[flujo] (web)--node[right]{Canal privado}(auth);
+\draw[flujo] (auth)--node[above]{\scriptsize Consulta}(ai);
+\draw[flujo] (auth)--(app);
+\draw[flujo] (app)--(state);
+\draw[flujo] (mon)--(app);
+\draw[flujo] (app)--(adapter);
+\draw[flujo] (adapter)--(docker);
+\draw[flujo] (docker)--(site);
+\draw[flujo] (adapter) |- node[below,pos=.72]{Prueba HTTP}(site);
+\end{tikzpicture}
+\caption{Componentes y relaciones del prototipo. El monitor y el administrador comparten los casos de uso. Elaboración propia.}
+\end{figure}

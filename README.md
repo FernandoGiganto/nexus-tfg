@@ -1,12 +1,12 @@
 # NEXUS · Laboratorio de servicios
 
-Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.3 incorpora preparación del entorno y un asistente para configurar y verificar Nginx. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
+Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.4 añade una cuenta de administración, lectores con acceso revocable y un asistente para configurar y verificar Nginx. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
 
-[Manual con capturas](docs/manual/README.md) · [Memoria del TFG](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
+[Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
 ## Primera prueba en una VM Linux
 
-Usa una VM privada, Git y una cuenta sin privilegios de root. En Ubuntu 24.04 el instalador ofrece preparar con APT las dependencias ausentes tras tu confirmación. Esta ruta está probada con comandos simulados. En otros Linux aporta Python 3.10 o posterior, Docker Engine local y el complemento Compose. Ejecuta `./install.sh --check` si quieres revisar requisitos sin instalar ni arrancar el panel.
+Usa una VM privada, Git y una cuenta sin privilegios de root. En Ubuntu 24.04 el instalador ofrece preparar con APT las dependencias ausentes tras tu confirmación. La [prueba en Ubuntu 24.04.5](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51842354334) completó el despliegue en una VM limpia. En otros Linux aporta Python 3.10 o posterior, Docker Engine local y el complemento Compose. Ejecuta `./install.sh --check` si quieres revisar requisitos sin instalar ni arrancar el panel.
 
 El primer arranque descarga la imagen oficial de Python fijada por digest. El ejecutor necesita un socket Unix local de Docker. El panel se inicia en un contenedor desechable y solo recibe el código HTTP y los recursos web en modo de lectura. Mantén el estado fuera de web/ y conserva permisos de lectura para el UID 65532 en esos recursos.
 
@@ -16,7 +16,7 @@ cd nexus-tfg
 ./install.sh
 ```
 
-Abre la URL privada impresa en la terminal. El enlace se utiliza una sola vez en los primeros cinco minutos. La sesión dura hasta ocho horas en la pestaña. Si se pierde o expira, reinicia el panel para obtener otro enlace. Evita compartir el enlace o incluirlo en capturas. El panel escucha en 127.0.0.1, puerto 8787. Para abrirlo desde tu equipo, mantén este túnel activo en otra terminal y usa la misma URL.
+Abre la URL privada impresa en la terminal. En el primer inicio utiliza el enlace de cinco minutos para crear el administrador. A partir de entonces se accede con usuario y contraseña. La sesión dura hasta ocho horas. Desde **Accesos** puedes crear y revocar lectores. Evita compartir el enlace o incluirlo en capturas. El panel escucha en 127.0.0.1, puerto 8787. Para abrirlo desde tu equipo, mantén este túnel activo en otra terminal y usa la misma URL.
 
 ```sh
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
@@ -52,7 +52,7 @@ La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de u
 
 ## Próximos hitos
 
-1. Validación de la preparación de paquetes en una VM limpia, alta inicial del administrador y persistencia del panel como servicio.
+1. Recuperación de credenciales y persistencia del panel como servicio.
 2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
 3. Verificar la propiedad de cada recurso antes de actuar, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
 4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.

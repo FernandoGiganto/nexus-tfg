@@ -1,0 +1,23 @@
+% !TeX program = pdflatex
+\documentclass[11pt,a4paper,oneside]{report}
+\input{formato}
+\newcommand{\titulo}{Diseño, desarrollo y evaluación de una plataforma de administración autónoma de servicios contenerizados mediante agentes de inteligencia artificial}
+\newcommand{\autor}{Fernando Giganto}
+\hypersetup{pdftitle={\titulo},pdfauthor={\autor}}
+\begin{document}
+\input{portada}
+\pagenumbering{roman}
+\input{capitulos/resumen}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\input{capitulos/01-contexto}
+\input{capitulos/02-requisitos}
+\input{capitulos/03-diseno}
+\input{capitulos/04-evaluacion}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliografía}
+\bibliographystyle{plain}
+\bibliography{referencias}
+\end{document}

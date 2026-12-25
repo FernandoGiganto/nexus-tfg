@@ -1,0 +1,8 @@
+\chapter*{Resumen}
+El mantenimiento de un servicio doméstico plantea dos decisiones distintas. Primero hay que identificar cuándo ha dejado de cumplir su función. Después se debe determinar si existe una actuación autorizada que pueda recuperarlo. Este trabajo investiga qué parte de ambas tareas puede delegarse en agentes de inteligencia artificial y en qué condiciones las reglas explícitas ofrecen una alternativa suficiente.
+
+Se desarrolla NEXUS, un prototipo para Linux que gestiona aplicaciones mediante Docker Compose. La primera implementación separa el panel web del proceso que controla Docker, registra las decisiones y verifica la respuesta de una aplicación de prueba. Se ha construido una referencia basada en reglas que permite observar una caída o autorizar un único arranque. Un diagnóstico opcional mediante un modelo local permite estudiar cómo presentar recomendaciones al administrador.
+
+La evaluación prevista comparará reglas y agentes bajo permisos y condiciones equivalentes. El criterio principal será la recuperación funcional dentro de un plazo, sin intervención humana posterior al alta ni operaciones prohibidas. Los resultados disponibles corresponden a pruebas de software. Aún no se ha medido el efecto de sustituir las reglas por agentes.
+
+\textbf{Palabras clave} --- administración de sistemas, ingeniería del software, Docker Compose, agentes de inteligencia artificial, recuperación de servicios.

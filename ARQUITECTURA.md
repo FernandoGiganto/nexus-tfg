@@ -48,18 +48,28 @@ El componente más expuesto interpreta HTTP y sirve la interfaz. Arranca sin pri
 
 El frontal transmite una lista JSON de dos cadenas por línea, con la ruta y la autorización. El ejecutor responde con el código HTTP y un objeto JSON. El canal usa la entrada y salida estándar del contenedor con el registro de Docker desactivado. Se evita abrir otro puerto para el ejecutor. Nunca se debe imprimir información de depuración por este canal.
 
-Cada petición admite hasta 1024 bytes contando el salto de línea. Una trama truncada o excesiva cierra el canal. El ejecutor acepta el canje inicial, la lectura del estado, el diagnóstico y las acciones enumeradas en el dominio. El panel no selecciona proyecto, imagen, modelo, volumen ni argumentos de Compose. La IA devuelve texto. El monitor solo se activa desde el anfitrión.
+Desde 0.4 cada petición admite hasta 4096 bytes contando el salto de línea. Una trama truncada o excesiva cierra el canal. El ejecutor acepta el canje inicial, la lectura del estado, el diagnóstico y las acciones enumeradas en el dominio. El panel no selecciona proyecto, imagen, modelo, volumen ni argumentos de Compose. La IA devuelve texto. El monitor solo se activa desde el anfitrión.
 
 ## Costes y límites
 
-Hay una solicitud en curso por canal. Las operaciones largas pueden dejar la interfaz ocupada, mientras el monitor sigue en su hilo. Si se pierde el canal, el supervisor finaliza y detiene la vigilancia. El reinicio genera un nuevo enlace y recupera el estado persistido. La separación reduce los permisos del servidor HTTP, pero el frontal sigue viendo las credenciales de las sesiones que transmite. Véase [el modelo de amenazas](SECURITY.md).
+Hay una solicitud en curso por canal. Las operaciones largas pueden dejar la interfaz ocupada, mientras el monitor sigue en su hilo. Si se pierde el canal, el supervisor finaliza y detiene la vigilancia. El reinicio recupera el estado persistido e invalida las sesiones. Solo se genera un enlace si falta el administrador. La separación reduce los permisos del servidor HTTP, pero el frontal sigue viendo las credenciales de las sesiones que transmite. Véase [el modelo de amenazas](SECURITY.md).
 
 # Decisión 003 · Preparación del entorno y alta guiada
 
-**Estado** — Implementada en 0.3. La instalación de paquetes en una VM limpia está pendiente de verificación.
+**Estado** — Implementada en 0.3. La instalación de paquetes y el arranque se verificaron en Ubuntu 24.04.5 con QEMU y KVM.
 
 El arranque se divide en una parte POSIX que puede ejecutarse antes de disponer de Python y una comprobación local en Python que valida puerto y estado. Se restringe la instalación automática a los paquetes de Ubuntu 24.04. En otros sistemas compatibles se reutiliza el entorno existente. Esta elección reduce las combinaciones de gestores de paquetes que hay que mantener y probar.
 
 El asistente de alta presenta dos planes cerrados. Ambas órdenes comienzan en observación. En la variante con autorización se persiste el permiso únicamente tras verificar la primera respuesta funcional. Si la verificación falla, el usuario conserva la posibilidad de revisar el servicio desde el panel. El contrato de comunicación mantiene la prohibición de enviar argumentos libres al ejecutor.
 
 La configuración persiste al volver a ejecutar el instalador. El proceso de gestión sigue en primer plano. La ejecución como servicio del sistema requerirá resolver por separado la entrega de credenciales de inicio y la recuperación tras apagar la máquina.
+
+# Decisión 004 · Identidad persistente y sesiones revocables
+
+**Estado** — Adoptada en 0.4.
+
+El ejecutor separa la identidad en disco de las sesiones en memoria. El registro inicial exige el enlace de consola y un directorio de cuentas vacío. Una vez creado el administrador, solo este puede dar de alta lectores. La pasarela exige una sesión vigente antes de consultar estado o solicitar cambios. El monitor continúa con la autorización previamente concedida aunque termine la sesión del administrador.
+
+La trama conserva dos campos para las operaciones sobre servicios. Solo las rutas de cuentas admiten un tercer elemento JSON de hasta 2048 bytes en HTTP. Se validan los campos requeridos y se rechazan argumentos adicionales. El navegador no asigna roles. Una petición de estado nunca incluye verificadores, contraseñas o sales.
+
+Al iniciar sesión se sustituye el token anterior de esa cuenta. El límite global de cinco fallos en sesenta segundos prioriza el uso del laboratorio por un grupo pequeño. Puede afectar a usuarios legítimos y desaparece al reiniciar. El canal serializa las operaciones de gestión de cuentas. Antes de paralelizarlas habría que revisar la atomicidad de la revocación y las escrituras concurrentes.

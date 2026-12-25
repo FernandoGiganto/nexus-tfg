@@ -16,3 +16,5 @@ En cada cambio identifica qué datos, permisos y fronteras de confianza modifica
 ## Documentación del TFG
 
 Mantén la memoria de docs/memoria, la matriz de requisitos y el manual de docs/manual en la misma revisión que los cambios que describen. Actualiza las evidencias del recorrido cuando cambie la interfaz. Usa datos de laboratorio y evita capturar credenciales. Diferencia resultados observados, simulaciones y planes pendientes. Los ensayos de comparación requieren un protocolo y un registro independientes de las pruebas de desarrollo.
+
+La fuente de la memoria de entrega es docs/memoria/main.tex. Actualiza directamente los capítulos de LaTeX y referencias.bib. Mantén en Markdown el manual y la documentación de desarrollo. Revisa el PDF con make -C docs/memoria pdf cuando cambie el contenido.

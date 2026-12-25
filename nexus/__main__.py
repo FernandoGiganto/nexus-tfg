@@ -11,6 +11,7 @@ from pathlib import Path
 from .access import Access
 from .accounts import Accounts
 from .application import Lab, Unavailable
+from .catalog import CATALOG
 from .compose import Compose
 from .domain import Site, Status
 from .gateway import Gateway
@@ -35,7 +36,7 @@ def open_labs(directory: Path, *, create: bool) -> dict[Site, Lab]:
         if seen.intersection(identifiers):
             raise ValueError("Dos servicios comparten un proyecto o recurso")
         seen.update(identifiers)
-        labs[site] = Lab(store, Compose(state.project), state)
+        labs[site] = Lab(store, Compose(state.project, CATALOG[site]), state)
     return labs
 
 

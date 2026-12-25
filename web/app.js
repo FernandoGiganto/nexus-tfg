@@ -4,7 +4,7 @@ history.replaceState(null, "", "/");
 let timer;
 let busy = false;
 let selected = null;
-const siteNames = {web:"Sitio 1", "web-2":"Sitio 2"};
+const siteNames = {web:"Sitio 1", "web-2":"Sitio 2", kuma:"Uptime Kuma"};
 const endpoint = (site, action) => "/api/services/" + site + "/" + action;
 
 function signIn() {
@@ -13,13 +13,13 @@ function signIn() {
   el("sites").replaceChildren();
   sessionStorage.removeItem("token");
   el("workspace").hidden = true;
-  el("directory").hidden = true;
+  showAccounts(false);
+  el("access").append(el("error"));
   el("access").hidden = false;
-  el("connection").textContent = "Acceso local";
-  el("access-title").textContent = link ? "Crear administrador" : "Iniciar sesión";
-  el("access-hint").textContent = link
-    ? "Elige un usuario de 3 a 32 caracteres que empiece por una letra minúscula. Usa letras a–z, números, guion o guion bajo y una contraseña de 15 a 128 caracteres."
-    : "En el primer acceso utiliza el enlace privado de la terminal.";
+  el("connection").textContent = "";
+  el("access-title").textContent = link ? "Primer acceso" : "Iniciar sesión";
+  el("access-hint").hidden = !link;
+  el("access-hint").textContent = "Usuario de 3 a 32 caracteres. Empieza por una letra y usa a–z, 0–9, guion o guion bajo. Contraseña de 15 a 128.";
   const password = el("credentials").elements.password;
   password.autocomplete = link ? "new-password" : "current-password";
   password.minLength = link ? 15 : 1;
@@ -88,11 +88,21 @@ function submitAccount(event, action) {
 el("credentials").onsubmit = event => submitAccount(event, link ? "register" : "login");
 el("new-viewer").onsubmit = event => submitAccount(event, "viewer");
 el("logout").onclick = () => accountAction("logout");
-el("accounts").onclick = () => { el("directory").hidden = !el("directory").hidden; };
+function showAccounts(open) {
+  el("directory").hidden = !open;
+  el("detail").hidden = open;
+  el("accounts").setAttribute("aria-pressed", String(open));
+  el("current-site").textContent = open ? "Accesos" : siteNames[selected] || "";
+  for (const button of el("sites").children)
+    button.setAttribute("aria-pressed", String(!open && button.id === "site-" + selected));
+  if (!open) el("new-viewer").reset();
+}
+el("accounts").onclick = () => showAccounts(el("directory").hidden);
 
 function displayIdentity(d) {
   const admin = d.role === "admin";
-  el("who").textContent = d.name+" · "+(admin ? "Administrador" : "Solo lectura");
+  el("who").textContent = d.name + (admin ? "" : " · Solo lectura");
+  el("who").title = admin ? "Administrador" : "Solo lectura";
   el("accounts").hidden = !admin;
   el("empty-viewer").hidden = admin || d.installed;
   el("workspace").classList.toggle("readonly",!admin);
@@ -120,9 +130,6 @@ function showPlan(review) {
   el("choose").hidden = review;
   el("plan").hidden = !review;
   el("choice").textContent = automatic() ? "Un arranque automático" : "Solo observar";
-  const steps = document.querySelectorAll("#setup li");
-  steps.forEach(step => step.removeAttribute("aria-current"));
-  steps[Number(review)].setAttribute("aria-current", "step");
   el(review ? "plan-title" : "setup-title").focus();
 }
 
@@ -145,19 +152,42 @@ function displaySites(d) {
     if (!button) {
       button = el("site-button").content.firstElementChild.cloneNode(true);
       button.id = "site-" + site.id;
-      button.querySelector("b").textContent = siteNames[site.id];
+      button.querySelector("span").textContent = siteNames[site.id];
+      if (site.id === "kuma") button.querySelector("use").setAttribute("href","#i-radar");
       button.onclick = () => {
+        if (busy) return;
         if (site.id !== selected) request("state", site.id);
+        else showAccounts(false);
       };
       el("sites").append(button);
     }
     const policy = site.auto ? (site.attempted ? "Intento agotado" : "Un arranque") : "Observación";
     const detail = site.status === "Sin instalar" ? "" : " · " + policy;
-    button.querySelector("small").textContent = "Nginx · " + site.status + detail;
-    button.setAttribute("aria-pressed", String(site.id === d.site));
+    button.title = site.status + detail;
+    button.setAttribute("aria-label", siteNames[site.id] + " · " + button.title);
+    button.dataset.status = site.status;
+    button.setAttribute("aria-pressed", String(el("directory").hidden && site.id === d.site));
   }
-  el("current-site").textContent = siteNames[d.site];
-  el("setup-site").textContent = siteNames[d.site].toUpperCase() + " / DESPLIEGUE";
+  if (el("directory").hidden) el("current-site").textContent = siteNames[d.site];
+}
+
+function displayPlan(d) {
+  const plan = d.plan;
+  el("setup-title").textContent = plan.persistent
+    ? (d.retained ? "Reinstalación" : "Instalación") : "Configura " + plan.name;
+  el("description").hidden = !plan.persistent;
+  el("description").textContent = d.retained ? "Volumen conservado · SQLite" : "SQLite · Almacenamiento local";
+  el("image").textContent = plan.image;
+  el("limits").textContent = plan.memory + " MiB · " + plan.processes + " procesos";
+  el("data-plan").textContent = d.retained ? "Reutilizar volumen conservado"
+    : plan.persistent ? "Nuevo volumen local · SQLite" : "Sin volumen persistente";
+  el("verification").textContent = d.retained ? "Accede con la cuenta anterior de Kuma."
+    : plan.persistent ? "Crea el administrador de Kuma al terminar. Retirar el servicio conserva sus datos."
+    : "La política se activa tras verificar la respuesta HTTP.";
+  el("install-label").textContent = (d.retained ? "Reinstalar " : "Instalar ") + plan.name;
+  el("application").textContent = plan.name;
+  el("application").hidden = siteNames[d.site] === plan.name;
+  el("open-label").textContent = plan.persistent ? "Abrir Kuma" : "Abrir sitio";
 }
 
 function render(d) {
@@ -167,17 +197,17 @@ function render(d) {
     el("error").hidden = true;
     el("events").scrollTop = 0;
     selected = d.site;
+    el("content").prepend(el("error"));
+    showAccounts(false);
   }
   displaySites(d);
   displayIdentity(d);
+  displayPlan(d);
   const blocked = d.status === "Identidad sin verificar";
   if (!d.installed && (changed || el("setup").hidden)) {
     document.querySelector('input[value="observe"]').checked = true;
     el("choose").hidden = false;
     el("plan").hidden = true;
-    const steps = document.querySelectorAll("#setup li");
-    steps[0].setAttribute("aria-current", "step");
-    steps[1].removeAttribute("aria-current");
   }
   el("setup").hidden = d.installed || d.role !== "admin";
   el("project").textContent = d.project;
@@ -185,14 +215,15 @@ function render(d) {
   el("ai").hidden = !d.model || !d.installed;
   el("model").textContent = d.model + " · Solo lectura · Últimos 8 eventos";
   el("workspace").hidden = false;
-  el("connection").textContent = "● Panel conectado";
+  el("connection").textContent = "";
   el("status").textContent = d.status;
   el("status").className = d.status === "Operativo" ? "ok" : "";
   el("info").textContent = blocked
-    ? d.project + " · Comprueba el contenedor y la red desde el servidor."
+    ? d.project + " · Revisa los recursos en Docker."
+    : d.role === "viewer" && d.plan.persistent ? d.project
     : d.installed
     ? d.project + " · " + (d.port ? "127.0.0.1:" + d.port : "Sin puerto activo")
-    : "nginx:1.27-alpine · Sitio aislado en un puerto local libre. Sin volúmenes externos.";
+    : "";
   el("open").hidden = !d.port;
   el("open").href = "http://127.0.0.1:" + d.port;
   for (const b of buttons) {
@@ -206,12 +237,12 @@ function render(d) {
         start: d.status === "Detenido", remove: d.installed, auto: d.attempted})[a];
     }
   }
-  el("policy").textContent = blocked ? "Intervención bloqueada. Para una instalación anterior, consulta la vinculación en el manual."
+  el("policy").textContent = blocked ? "Intervención bloqueada."
     : !d.installed ? "Instala el servicio para configurar la recuperación."
-    : !d.auto ? "Se registran los cambios sin intervenir."
-    : d.attempted ? "Intento consumido. Revisa el historial antes de rearmar."
-    : "Si el contenedor se detiene, se iniciará una vez y se comprobará el contenido HTTP.";
-  el("count").textContent = d.events.length + " registros";
+    : !d.auto ? "Sin arranque automático."
+    : d.attempted ? "Intento consumido."
+    : "Un intento disponible.";
+  el("log").hidden = !d.events.length;
   const rows = d.events.map(([ts, message]) => {
     const row = document.createElement("div");
     const time = document.createElement("time");
@@ -220,7 +251,7 @@ function render(d) {
     row.append(time, message);
     return row;
   });
-  el("events").replaceChildren(...(rows.length ? rows : ["La primera instalación aparecerá aquí."]));
+  el("events").replaceChildren(...rows);
 }
 
 async function request(action = "state", site = selected) {
@@ -260,13 +291,15 @@ async function request(action = "state", site = selected) {
 }
 
 const prompts = {
-  fault: "Se detendrá el Nginx de prueba. ¿Continuar?",
-  remove: "¿Eliminar el proyecto Nginx y su red de prueba?",
-  auto: "¿Autorizar un arranque automático si Nginx está detenido?"
+  fault: "Se detendrá el servicio. ¿Continuar?",
+  remove: "¿Retirar el contenedor y su red?",
+  auto: "¿Autorizar un arranque automático si el servicio está detenido?"
 };
 buttons.forEach(b => b.onclick = () => {
   const action = b.dataset.action;
-  if (!prompts[action] || confirm(siteNames[selected] + " · " + prompts[action])) request(action);
+  const prompt = selected === "kuma" && action === "remove"
+    ? "Se conservará el volumen con los datos. ¿Retirar el contenedor y su red?" : prompts[action];
+  if (!prompt || confirm(siteNames[selected] + " · " + prompt)) request(action);
 });
 connect();
 

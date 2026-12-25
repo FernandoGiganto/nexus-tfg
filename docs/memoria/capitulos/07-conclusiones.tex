@@ -1,12 +1,12 @@
 \chapter{Conclusiones y trabajo futuro}
 
-Las conclusiones de este borrador se limitan a la versión 0.5. Las pruebas de instalación y de autorización permiten valorar parte del objetivo general. La pregunta sobre la utilidad de los agentes sigue abierta.
+Las conclusiones de este borrador se limitan a la versión 0.6. Las pruebas de instalación y de autorización permiten valorar parte del objetivo general. La pregunta sobre la utilidad de los agentes sigue abierta.
 
 \section{Conclusiones del trabajo}
 
 \textbf{OE1. Instalación guiada.} El ensayo en Ubuntu permitió completar la preparación de una máquina sin Docker. El recorrido en Chromium comprobó el alta del sitio desde el panel. Ambos ensayos cubren partes complementarias del recorrido. Queda por medir el esfuerzo de una persona que usa la plataforma por primera vez.
 
-\textbf{OE2. Autorización.} En los dos proyectos de Nginx se pudo limitar la recuperación a un intento por permiso y restringir la consulta al sitio asignado. Retirar el primero conservó el historial del segundo. En Ubuntu, reiniciar el panel después de una segunda caída no permitió reutilizar el permiso anterior. El fallo simulado de persistencia muestra el coste de priorizar el límite de intentos. El servicio puede quedar detenido hasta que intervenga el administrador. La evidencia se limita a las operaciones y estados ensayados.
+\textbf{OE2. Autorización.} En los dos proyectos de Nginx se pudo limitar la recuperación a un intento por permiso y restringir la consulta al sitio asignado. Retirar el primero conservó el historial del segundo. En Ubuntu, reiniciar el panel después de una segunda caída no permitió reutilizar el permiso anterior. El fallo simulado de persistencia muestra el coste de priorizar el límite de intentos. El servicio puede quedar detenido hasta que intervenga el administrador. En Kuma, la cuenta de prueba siguió siendo válida tras cambiar de contenedor y la presencia de otro usuario del volumen bloqueó la retirada. La evidencia se limita a las operaciones y estados ensayados.
 
 \textbf{OE3. Agentes.} La prueba con una recomendación simulada comprobó que el texto de diagnóstico carece de efecto operativo directo. Faltan la coordinación de perfiles, la conversación desde el panel y la validación con modelos reales.
 
@@ -14,6 +14,6 @@ Las conclusiones de este borrador se limitan a la versión 0.5. Las pruebas de i
 
 \section{Líneas de trabajo futuro}
 
-La siguiente etapa consiste en ampliar el catálogo con una aplicación que tenga dependencias y otra que necesite conservar datos. Cada incorporación requerirá una comprobación funcional y una prueba de retirada segura. Después se podrá evaluar si el plan obtenido por chat conserva los permisos de la operación seleccionada desde el catálogo.
+La siguiente etapa consiste en ampliar el catálogo con Gitea y Jellyfin y estudiar las dependencias entre servicios. Para Kuma queda comprobar la restauración de las mediciones a partir de una copia de seguridad. Cada incorporación requerirá una comprobación funcional y una prueba de retirada segura. Después se podrá evaluar si el plan obtenido por chat conserva los permisos de la operación seleccionada desde el catálogo.
 
 El piloto deberá verificar que el controlador puede reconstruir el resultado sin consultar el diagnóstico del agente. Una vez fijados los límites y las condiciones de éxito, se podrán ejecutar las series comparativas y examinar en qué escenarios una intervención automática aporta una mejora medible.

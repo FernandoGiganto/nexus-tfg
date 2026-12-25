@@ -11,7 +11,11 @@ from pathlib import Path
 
 from .domain import Resources, Site, State, Status
 
-STATE_FILES = {Site.FIRST: "state.json", Site.SECOND: "state-web-2.json"}
+STATE_FILES = {
+    Site.FIRST: "state.json",
+    Site.SECOND: "state-web-2.json",
+    Site.KUMA: "state-kuma.json",
+}
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -58,6 +62,7 @@ def validate_directory(directory: Path) -> None:
 
 class JsonStore:
     def __init__(self, directory: Path, site: Site = Site.FIRST):
+        self.site = site
         self.file = directory / STATE_FILES[site]
 
     def load(self, *, create: bool = True) -> State:
@@ -79,13 +84,18 @@ class JsonStore:
             if (
                 not data["installed"]
                 or not isinstance(resources, dict)
-                or set(resources) != {"container", "network", "instance"}
+                or set(resources) - {"volume"} != {"container", "network", "instance"}
+                or (resources.get("volume") is not None) != (self.site is Site.KUMA)
             ):
                 raise ValueError("Registro de recursos inválido")
             data["resources"] = Resources(**resources)
+        elif data["installed"] and self.site is Site.KUMA:
+            raise ValueError("Falta la identidad de Uptime Kuma")
         elif data["installed"]:
             # Una instalación anterior no autoriza a adoptar recursos por su nombre.
             data.update(auto=False, port=None, status=Status.UNVERIFIED)
+        if self.site is not Site.KUMA and data.get("retained") is not None:
+            raise ValueError("El sitio estático no admite volúmenes")
         data["events"] = tuple((float(t), str(msg)) for t, msg in data["events"])
         return State(**data)
 

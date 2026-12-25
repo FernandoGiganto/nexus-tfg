@@ -1,4 +1,4 @@
-# Manual de NEXUS 0.5
+# Manual de NEXUS 0.6
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
@@ -34,7 +34,9 @@ Conserva la terminal abierta. En el primer inicio, el enlace privado permite cre
 
 En los siguientes arranques abre la dirección local sin fragmento y usa esas credenciales. La sesión dura hasta ocho horas y se conserva al recargar la pestaña. **Salir** la invalida en el servidor. Un nuevo inicio de sesión con la misma cuenta sustituye la sesión previa. Si actualizas desde 0.3 y conservas el directorio de estado, la primera alta mantiene el proyecto y su política.
 
-Desde **Accesos**, el administrador puede crear cuentas de consulta. Elige el sitio al crear cada cuenta. Los lectores ven el estado y el historial de ese sitio, sin controles de despliegue, diagnóstico o recuperación. **Revocar acceso** elimina la cuenta de consulta e invalida su sesión. El cambio se refleja en su próximo sondeo.
+![Inicio de sesión de NEXUS](capturas/inicio.png)
+
+Desde **Accesos**, el administrador puede crear cuentas de consulta. Elige el servicio al crear cada cuenta. Los lectores ven el estado y el historial de ese servicio, sin controles de despliegue, diagnóstico o recuperación. **Revocar acceso** elimina la cuenta de consulta e invalida su sesión. El cambio se refleja en su próximo sondeo.
 
 ![Administración de lectores](capturas/accesos.png)
 
@@ -69,14 +71,14 @@ Si aparece «El estado está en uso», comprueba qué instancia de NEXUS sigue a
 
 ## 3. Instalar el primer servicio
 
-Selecciona **Sitio 1**. Al actualizar desde 0.4 encontrarás aquí el proyecto anterior y sus lectores. El **Sitio 2** empieza vacío. Conserva ambos archivos de estado junto con las cuentas. Antes de actualizar, detén el panel y haz una copia privada de todo el directorio de estado. Una vez guardadas las cuentas en formato 2, la versión anterior ya no podrá abrirlas.
+Selecciona **Sitio 1**. Al actualizar desde 0.4 encontrarás aquí el proyecto anterior y sus lectores. El **Sitio 2** empieza vacío. Conserva los archivos de estado junto con las cuentas. Antes de actualizar, detén el panel y haz una copia privada de todo el directorio de estado. Una vez guardadas las cuentas en formato 2, la versión anterior ya no podrá abrirlas.
 
 ![Primera pantalla del asistente](capturas/asistente.png)
 
-1. Mantén **Solo observar** para el primer ensayo. Si eliges **Autorizar un arranque**, el permiso se activará únicamente tras una primera comprobación satisfactoria.
+1. Mantén **Solo observar** para el primer ensayo. Si eliges **Autorizar un arranque automático**, el permiso se activará únicamente tras una primera comprobación satisfactoria.
 2. Pulsa **Revisar plan**. Comprueba el identificador del proyecto, la imagen, los límites y la política. **Volver** permite cambiar la elección sin desplegar nada.
 3. Pulsa **Instalar Nginx**. La descarga inicial puede tardar. Espera al estado **Operativo** y comprueba el historial.
-4. Si el navegador está en el servidor, usa **Abrir sitio**. Debe aparecer el identificador del proyecto. Si usas un túnel, el sitio tiene su propio puerto local. Reenvíalo por separado con el número que muestra la tarjeta.
+4. Si el navegador está en el servidor, usa **Abrir sitio**. Debe aparecer el identificador del proyecto. Si usas un túnel, el sitio tiene su propio puerto local. Reenvíalo por separado con el número que muestra el panel.
 
 <details>
 <summary>Ver la revisión del plan en pantalla móvil</summary>
@@ -89,11 +91,25 @@ Selecciona **Sitio 1**. Al actualizar desde 0.4 encontrarás aquí el proyecto a
 
 Instala **Sitio 2** en **Solo observar**. Comprueba que cada sitio tiene su propio proyecto y puerto. Si cambias de sitio durante la revisión, el asistente descarta el plan y vuelve a la observación. Al volver a entrar en el panel como administrador se abre **Sitio 1**.
 
-Simula una caída en el segundo sitio y selecciona el primero. Las dos tarjetas muestran el estado y la política. El historial, las acciones y el diagnóstico corresponden al sitio seleccionado. Antes de confirmar una parada o retirada comprueba su nombre.
+Simula una caída en el segundo sitio y selecciona el primero. Los indicadores de la barra lateral muestran el estado de cada servicio. En móvil se muestran en las pestañas. Selecciona un servicio para consultar la política. El historial, las acciones y el diagnóstico corresponden al sitio seleccionado. Antes de confirmar una parada o retirada comprueba su nombre.
 
 ![Sitio 1 operativo con el intento agotado y Sitio 2 detenido en observación](capturas/servicios.png)
 
 **Retirar** elimina los recursos de un solo sitio. Conserva su historial y sus lectores para la próxima instalación. Revoca las cuentas de consulta antes de reutilizar el sitio si sus titulares ya no deben tener acceso.
+
+### Uptime Kuma
+
+1. En una VM privada, selecciona **Uptime Kuma** y deja **Solo observar**. Pulsa **Revisar plan**. Comprueba la imagen, el puerto local dinámico y el volumen nuevo para SQLite.
+2. Pulsa **Instalar Uptime Kuma**. Cuando aparezca **Operativo**, pulsa **Abrir Kuma** y crea de inmediato su administrador. Usa una contraseña distinta de la de NEXUS. Si utilizas SSH, reenvía también el puerto de Kuma indicado por el panel.
+3. Comprueba que puedes acceder a Kuma. **Operativo** indica que su API responde. Cada monitor de Kuma tiene su propio estado. Para ensayar una caída usa **Simular caída** y después **Arrancar**, o concede un único intento de recuperación.
+4. Pulsa **Retirar**. Se eliminan el contenedor y la red. NEXUS conserva el volumen del proyecto con sus cuentas y configuración. Conserva también el archivo `state-kuma.json`.
+5. Revisa el nuevo plan. Debe indicar **Reutilizar volumen conservado**. Pulsa **Reinstalar Uptime Kuma** y abre una ventana privada con el puerto actual. Comprueba el acceso con la cuenta anterior. Si aparece el alta inicial de nuevo, detente y revisa los datos.
+
+![Plan inicial de Kuma en móvil](capturas/kuma-movil.png)
+
+![Reinstalación de Uptime Kuma con el volumen anterior](capturas/kuma.png)
+
+Si el volumen se ha perdido, ha cambiado o está conectado a otro contenedor, NEXUS bloquea la operación. Revisa el volumen local cuyo nombre es el identificador de proyecto seguido de `_data`. Evita cambiar etiquetas, borrar el estado o ejecutar limpiezas de volúmenes. La conservación al retirar no cubre la pérdida del disco. Para esta versión usa únicamente datos de prueba.
 
 ## 4. Comprobar la recuperación
 
@@ -152,4 +168,4 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.
+Antes de activar systemd se prueba también un ciclo de recuperación y reinstalación de Kuma con datos temporales. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

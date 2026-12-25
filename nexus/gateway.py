@@ -7,6 +7,7 @@ from typing import IO
 from .access import Access, Throttled
 from .accounts import Role
 from .application import Conflict, Lab, OwnershipError, Unavailable
+from .catalog import CATALOG
 from .domain import Action, Site
 from .ollama import diagnose
 
@@ -106,12 +107,14 @@ class Gateway:
                 return 404, {}
         if role is Role.VIEWER and (site != scope or action != "state"):
             return 403, {}
+        if site not in self.labs:
+            return 404, {}
         lab = self.labs[site]
         try:
             if action == "diagnose":
                 if not self.model:
                     return 409, {}
-                return 200, dict(diagnose(lab.state, self.model))
+                return 200, dict(diagnose(lab.state, self.model, CATALOG[site].name))
             if action != "state":
                 try:
                     command = Action(action)
@@ -130,10 +133,27 @@ class Gateway:
         }
         data = asdict(states[site])
         data.pop("resources")
+        data["retained"] = data["retained"] is not None
+        recipe = CATALOG[site]
+        if role is Role.VIEWER and recipe.persistent:
+            data["port"] = None
+        data["plan"] = dict(
+            name=recipe.name,
+            image=recipe.image.split("@")[0],
+            memory=recipe.memory_mb,
+            processes=recipe.processes,
+            persistent=recipe.persistent,
+        )
         data.update(
             site=site.value,
             sites=[
-                dict(id=key.value, status=state.status, auto=state.auto, attempted=state.attempted)
+                dict(
+                    id=key.value,
+                    name=CATALOG[key].name,
+                    status=state.status,
+                    auto=state.auto,
+                    attempted=state.attempted,
+                )
                 for key, state in states.items()
             ],
             model=self.model if role is Role.ADMIN else None,

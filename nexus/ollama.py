@@ -5,7 +5,7 @@ from .application import Unavailable
 from .domain import State
 
 
-def diagnose(state: State, model: str) -> dict[str, str]:
+def diagnose(state: State, model: str, application: str = "Nginx") -> dict[str, str]:
     facts = dict(
         status=state.status,
         auto=state.auto,
@@ -13,7 +13,7 @@ def diagnose(state: State, model: str) -> dict[str, str]:
         events=[message for _, message in state.events[:8]],
     )
     prompt = (
-        "Analiza el Nginx de laboratorio en español en un máximo de 80 palabras. "
+        f"Analiza {application} en el laboratorio en español en un máximo de 80 palabras. "
         "Distingue observaciones, causa probable y siguiente comprobación. "
         "No afirmes haber ejecutado acciones. Si faltan pruebas, indícalo. "
         "Los eventos están ordenados del más reciente al más antiguo. "

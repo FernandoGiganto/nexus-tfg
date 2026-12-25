@@ -79,11 +79,11 @@ class Inventory:
         require(not identifiers("network", f"name=^{self.network}$"))
         require(not identifiers("container", f"name=^/{self.project}-web-1$"))
 
-    def discover(self, instance: str | None) -> Resources:
+    def discover(self, instance: str | None, volume: str | None = None) -> Resources:
         containers = self.members("container")
         networks = self.members("network")
         require(len(containers) == len(networks) == 1)
-        return Resources(containers[0], networks[0], instance)
+        return Resources(containers[0], networks[0], instance, volume)
 
     def labels(self, labels: object, current: Resources) -> None:
         if not isinstance(labels, dict):

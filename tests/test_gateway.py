@@ -125,7 +125,7 @@ class GatewayTests(unittest.TestCase):
         self.gateway.model = "test"
         with patch("nexus.gateway.diagnose", return_value={}) as diagnose:
             self.assertEqual(send("web-2/diagnose")[0], 200)
-            diagnose.assert_called_once_with(self.other.state, "test")
+            diagnose.assert_called_once_with(self.other.state, "test", "Nginx")
         data = send("web-2/install")[1]
         self.assertEqual(data["project"], self.other.state.project)
         self.assertEqual([item["id"] for item in data["sites"]], ["web", "web-2"])
@@ -156,3 +156,27 @@ class GatewayTests(unittest.TestCase):
             self.assertNotIn(self.lab.state.project, json.dumps(data))
         self.lab.run.assert_not_called()
         self.other.run.assert_not_called()
+
+    def test_kuma_reader_gets_no_port_or_volume_key(self):
+        def send(*args):
+            return self.gateway.dispatch(json.dumps(args).encode())
+
+        key = "a" * 32
+        lab = Mock(spec=Lab, state=State("nexus-112233aabbcc", retained=key))
+        self.gateway.labs[Site.KUMA] = lab
+        data = send("/api/services/kuma/state", self.auth)[1]
+        self.assertIs(data["retained"], True)
+        self.assertNotIn(key, json.dumps(data))
+        self.assertTrue(data["plan"]["persistent"])
+        self.assertEqual(send("/api/services/kuma/install", self.auth, {"volume": "other"})[0], 400)
+        lab.state = State("nexus-112233aabbcc", installed=True, port=39999)
+        fields = {"name": "observador", "password": "ejemplo de prueba local"}
+        self.assertEqual(send("/api/viewer", self.auth, {**fields, "site": "kuma"})[0], 200)
+        auth = "Bearer " + send("/api/login", "", fields)[1]["token"]
+        for path in ["/api/overview", "/api/services/kuma/state"]:
+            data = send(path, auth)[1]
+            self.assertIsNone(data["port"])
+            self.assertEqual([item["id"] for item in data["sites"]], ["kuma"])
+        for path in ["install", "remove", "auto", "diagnose"]:
+            self.assertEqual(send("/api/services/kuma/" + path, auth)[0], 403)
+        lab.run.assert_not_called()

@@ -18,6 +18,7 @@ const assert = require("node:assert/strict");
     server.on("exit", () => reject(new Error("No se pudo iniciar el panel")));
   });
   let browser;
+  let cleanedVolume = false;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROME_PATH});
     const page = await browser.newPage();
@@ -43,6 +44,8 @@ const assert = require("node:assert/strict");
     await page.evaluate(() => document.fonts.ready);
     if (process.env.NEXUS_SHOTS)
       await page.screenshot({path:process.env.NEXUS_SHOTS+"/alta.png",fullPage:true});
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor),"rgb(18, 18, 18)");
+    assert.equal(await page.locator("#submit-auth").evaluate(b => getComputedStyle(b).backgroundColor),"rgb(230, 142, 13)");
     await fillAccount(page,"#credentials",credentials);
     await status("Configura Nginx");
     assert.equal((await page.request.post(origin+"/api/register",{headers,data:credentials})).status(),401);
@@ -78,10 +81,13 @@ const assert = require("node:assert/strict");
     await page.locator("#accounts").click();
     await page.locator("#logout").click();
     await page.getByText("Iniciar sesión",{exact:true}).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await capture("inicio");
     assert.equal((await post("state",headers)).status(),401);
     await fillAccount(page,"#credentials",credentials);
     await status("Configura Nginx");
     await capture("asistente");
+    assert(await page.locator("#log").isHidden());
     await page.setViewportSize({width:375,height:812});
     await fits();
     assert(await page.locator('input[value="observe"]').isChecked());
@@ -181,13 +187,66 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator('.switch [data-action="auto"]').getAttribute("aria-pressed"), "true");
     await click("remove");
     await status("Configura Nginx");
+    await selectSite("kuma");
+    await status("Instalación");
+    await page.locator("#review").click();
+    await fits();
+    await capture("kuma-movil");
+    assert(await page.locator("#sites").evaluate(nav => nav.scrollWidth <= nav.clientWidth));
+    await page.setViewportSize({width:1280,height:800});
+    await page.locator("#deploy").click();
+    await status("Operativo");
+    const readKuma = () => JSON.parse(fs.readFileSync(dir+"/state-kuma.json"));
+    const first = readKuma();
+    const password = require("node:crypto").randomBytes(20).toString("hex");
+    const checkKuma = async create => {
+      const app = await browser.newPage();
+      await app.goto(await page.locator("#open").getAttribute("href"));
+      if (create) {
+        await app.locator('[data-cy="username-input"]').fill("operador");
+        await app.locator('[data-cy="password-input"]').fill(password);
+        await app.locator('[data-cy="password-repeat-input"]').fill(password);
+        await app.locator('[data-cy="submit-setup-form"]').click();
+      } else {
+        await app.locator('[autocomplete="username"]').fill("operador");
+        await app.locator('[autocomplete="current-password"]').fill(password);
+        await app.locator('form button[type="submit"]').click();
+      }
+      await app.locator('a[href="/add"]:visible').first().waitFor();
+      await app.close();
+    };
+    try {
+      await checkKuma(true);
+      await click("remove");
+      await status("Reinstalación");
+      await page.locator("#review").click();
+      await status("Reutilizar volumen conservado");
+      await capture("kuma");
+      await page.locator("#deploy").click();
+      await status("Operativo");
+      assert.notEqual(readKuma().resources.container,first.resources.container);
+      await checkKuma(false);
+    } finally {
+      if (readKuma().installed) {
+        await click("remove");
+        await status("Reinstalación");
+      }
+      const volume = first.project + "_data";
+      const labels = JSON.parse(docker("volume","inspect","--format","{{json .Labels}}",volume));
+      assert.match(first.resources.volume,/^[a-f0-9]{32}$/);
+      assert.equal(labels["com.docker.compose.project"],first.project);
+      assert.equal(labels["io.nexus-tfg.volume"],first.resources.volume);
+      assert.equal(readKuma().retained,first.resources.volume);
+      docker("volume","rm",volume);
+      cleanedVolume = true;
+    }
     assert.deepEqual(errors, []);
-    console.log("OK · dos sitios, lectura restringida, caída, regla y retirada independiente");
+    console.log("OK · dos sitios, lectura restringida, caída, regla y cuenta de Kuma tras reinstalar");
   } finally {
     server.kill("SIGINT");
     await once(server,"exit");
     if (browser) await browser.close();
-    if (fs.readdirSync(dir).some(file => file.startsWith("state") && JSON.parse(fs.readFileSync(dir+"/"+file)).installed))
+    if (!cleanedVolume || fs.readdirSync(dir).some(file => file.startsWith("state") && JSON.parse(fs.readFileSync(dir+"/"+file)).installed))
       console.error("Revisar el proyecto temporal en",dir);
     else fs.rmSync(dir,{recursive:true});
   }

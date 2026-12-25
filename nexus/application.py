@@ -26,7 +26,7 @@ class Store(Protocol):
 
 
 class Runtime(Protocol):
-    def create(self) -> Resources: ...
+    def create(self, retained: str | None) -> Resources: ...
     def stop(self, resources: Resources) -> None: ...
     def start(self, resources: Resources) -> None: ...
     def remove(self, resources: Resources) -> None: ...
@@ -103,7 +103,7 @@ class Lab:
         state = self.state
         if action in (Action.INSTALL, Action.INSTALL_ARMED) and not state.installed:
             self._commit(state, "Instalación solicitada")
-            resources = self._runtime.create()
+            resources = self._runtime.create(state.retained)
             self._commit(
                 replace(
                     self.state,
@@ -112,6 +112,7 @@ class Lab:
                     attempted=False,
                     status=Status.VERIFYING,
                     resources=resources,
+                    retained=None,
                 ),
                 "Recursos registrados · verificando instalación",
             )
@@ -147,7 +148,15 @@ class Lab:
             self._runtime.start(self._resources())
             self._check(wait=True)
         elif action is Action.REMOVE:
-            self._runtime.remove(self._resources())
-            self._commit(State(state.project, events=state.events), "Proyecto de prueba retirado")
+            resources = self._resources()
+            self._runtime.remove(resources)
+            message = (
+                "Servicio retirado · datos conservados"
+                if resources.volume
+                else "Proyecto de prueba retirado"
+            )
+            self._commit(
+                State(state.project, events=state.events, retained=resources.volume), message
+            )
         else:
             raise Conflict

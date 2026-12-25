@@ -122,7 +122,7 @@ class TestLab(unittest.TestCase):
         self.assertTrue(self.store.load().auto)
         with self.assertRaises(Conflict):
             self.lab.run(Action.INSTALL_ARMED)
-        self.runtime.create.assert_called_once_with()
+        self.runtime.create.assert_called_once_with(None)
 
     def test_failed_first_probe_keeps_observation(self):
         self.runtime.probe.return_value = Observation(Status.FAILED)

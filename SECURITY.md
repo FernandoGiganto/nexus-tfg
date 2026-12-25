@@ -68,3 +68,13 @@ El ejecutor admite dos identificadores, `web` y `web-2`. Se resuelven mediante u
 El alcance de lectura se conserva al retirar y reinstalar Nginx en el mismo sitio, igual que el historial. Revoca los lectores antes de reutilizarlo para otro destinatario. Al actualizar, los lectores antiguos quedan adscritos al primer sitio. Guarda una copia privada del directorio completo con el panel detenido antes de cambiar de versión. Las versiones anteriores no admiten el formato 2 de cuentas.
 
 Ambos sitios comparten anfitrión, ejecutor y motor Docker. Una cuenta administrativa comprometida puede intervenir en los dos. Una identidad duplicada en disco bloquea el arranque completo. Si falta el archivo secundario se inicializa un sitio vacío en observación para admitir instalaciones anteriores. Los recursos que hayan quedado huérfanos requieren revisión manual. Conserva los dos archivos y evita restaurarlos por separado.
+
+## Datos de Uptime Kuma en 0.6
+
+La cuenta de Kuma es independiente de las de NEXUS. El primer cliente que complete el alta controla la aplicación. Usa una VM privada de un único operador, termina el alta de inmediato y reenvía el puerto solo por un túnel de confianza. Una cuenta de lectura de NEXUS recibe el historial y el estado de Kuma sin el puerto. Cualquier proceso con acceso a la interfaz local de la VM podría descubrirlo. El cierre de sesión en NEXUS no revoca sesiones de Kuma.
+
+El contenedor se ejecuta con UID y GID 1000, sin capacidades adicionales ni socket Docker. La raíz es de solo lectura y los datos se montan en `/app/data`. Se rechazan controladores distintos de local, opciones de montaje, etiquetas distintas, volúmenes compartidos y rutas imprevistas. El administrador del motor puede falsificar etiquetas o cambiar recursos entre dos comprobaciones. Se presupone su confianza.
+
+El servicio puede realizar conexiones salientes. Limita la conectividad de la VM y usa únicamente destinos de prueba autorizados. La variante slim y los permisos reducidos limitan los tipos de monitor disponibles. NEXUS solo comprueba la API de entrada de Kuma. El diagnóstico local no recibe la base de datos, contraseñas ni destinos de los monitores.
+
+La retirada conserva el volumen, los lectores y el historial. No existe una operación de purga desde el panel. Protege el volumen y el directorio de estado, también al hacer copias. Si falta el volumen registrado o si está ocupado, la intervención se bloquea. Revisa el inventario en el servidor antes de seguir. Las pruebas automatizadas eliminan exclusivamente sus volúmenes desechables tras verificar las etiquetas.

@@ -5,29 +5,44 @@ import time
 from typing import Any
 
 from .application import OwnershipError
+from .catalog import KUMA, NGINX, Recipe, matches
 from .docker_resources import INSTANCE, Inventory, docker, require
 from .domain import Observation, Resources, Status
+from .volume import DataVolume
 
-IMAGE = "nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10"
+IMAGE = NGINX.image
 
 
 class Compose:
-    def __init__(self, project: str):
+    def __init__(self, project: str, recipe: Recipe = NGINX):
         self.inventory = Inventory(project)
         self.project = project
+        self.recipe = recipe
+        self.volume = DataVolume(project) if recipe.persistent else None
+        self.binding = f"{recipe.port}/tcp"
 
     def _service(self) -> dict[str, Any]:
-        service = dict(
-            image=IMAGE,
-            ports=["127.0.0.1::8080"],
+        service: dict[str, Any] = dict(
+            image=self.recipe.image,
+            ports=[f"127.0.0.1::{self.recipe.port}"],
             restart="no",
-            user="101:101",
+            user=self.recipe.user,
             read_only=True,
             cap_drop=["ALL"],
             security_opt=["no-new-privileges:true"],
-            mem_limit="64m",
-            pids_limit=32,
+            mem_limit=f"{self.recipe.memory_mb}m",
+            pids_limit=self.recipe.processes,
             tmpfs=["/tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777"],
+        )
+        if self.recipe == KUMA:
+            service.update(
+                entrypoint=["/usr/bin/dumb-init", "--"],
+                command=["node", "server/server.js"],
+                environment={"UPTIME_KUMA_DB_TYPE": "sqlite"},
+                volumes=[{"type": "volume", "source": "data", "target": "/app/data"}],
+            )
+            return service
+        service.update(
             entrypoint=["sh", "-ec"],
             command=[
                 """printf '%s' "$0" > /tmp/index.html
@@ -55,14 +70,33 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
     def template(self, instance: str | None) -> str:
         service = self._service()
         config: dict[str, Any] = {"services": {"web": service}}
+        if self.volume:
+            config["volumes"] = {"data": {"external": True, "name": self.volume.name}}
         if instance is not None:
             service["labels"] = {INSTANCE: instance}
             config["networks"] = {"default": {"labels": {INSTANCE: instance}}}
         return json.dumps(config)
 
-    def create(self) -> Resources:
+    def create(self, retained: str | None = None) -> Resources:
         self.inventory.check_empty()
+        require(not retained or self.volume is not None)
         instance = secrets.token_hex(16)
+        template = self.template(instance)
+        if self.volume and retained is None:
+            # Una descarga fallida no debe dejar un volumen nuevo sin registrar.
+            docker(
+                "compose",
+                "-p",
+                self.project,
+                "-f",
+                "-",
+                "pull",
+                "--policy",
+                "missing",
+                "web",
+                template=template,
+            )
+        volume_key = self.volume.prepare(retained) if self.volume else None
         docker(
             "compose",
             "-p",
@@ -72,23 +106,30 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
             "create",
             "--no-recreate",
             "web",
-            template=self.template(instance),
+            template=template,
         )
-        resources = self.inventory.discover(instance)
+        resources = self.inventory.discover(instance, volume_key)
         require(self._verified(resources) is not None)
         return resources
 
     def legacy_candidate(self) -> Resources:
+        require(self.recipe == NGINX)
         candidate = self.inventory.discover(None)
         require(self._verified(candidate) is not None)
         return candidate
 
     def _verified(self, resources: Resources) -> dict[str, Any] | None:
         record = self.inventory.container(resources)
+        if self.volume:
+            self.volume.verify(
+                resources.volume, resources.container if record is not None else None
+            )
+        else:
+            require(resources.volume is None)
         if record is None:
             return None
         service = self._service()
-        require(record.get("Config.Image") == IMAGE)
+        require(record.get("Config.Image") == self.recipe.image)
         require(record.get("Config.User") == service["user"])
         require(record.get("Config.Cmd") == service["command"])
         require(record.get("Config.Entrypoint") == service["entrypoint"])
@@ -97,11 +138,15 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
         require(record.get("HostConfig.CapDrop") == ["ALL"])
         require(record.get("HostConfig.RestartPolicy.Name") == "no")
         require(record.get("HostConfig.SecurityOpt") == service["security_opt"])
-        for field in ("HostConfig.Binds", "HostConfig.CapAdd", "Mounts"):
-            require(field in record and record[field] in (None, []))
+        require("HostConfig.CapAdd" in record and record["HostConfig.CapAdd"] in (None, []))
+        require("Mounts" in record and "HostConfig.Binds" in record)
+        if self.volume:
+            self.volume.check_mount(record["Mounts"], record["HostConfig.Binds"])
+        else:
+            require(record["Mounts"] in (None, []) and record["HostConfig.Binds"] in (None, []))
         require(
             record.get("HostConfig.PortBindings")
-            == {"8080/tcp": [{"HostIp": "127.0.0.1", "HostPort": ""}]}
+            == {self.binding: [{"HostIp": "127.0.0.1", "HostPort": ""}]}
         )
         return record
 
@@ -131,7 +176,7 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
 
     def probe(self, resources: Resources, *, wait: bool) -> Observation:
         result = self._observe(resources)
-        for _ in range(6 if wait else 0):
+        for _ in range(self.recipe.retries if wait else 0):
             if result.status is Status.HEALTHY:
                 break
             time.sleep(0.5)
@@ -148,8 +193,8 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
         try:
             bindings = record["NetworkSettings.Ports"]
             published = [key for key, value in bindings.items() if value]
-            require(published == ["8080/tcp"])
-            [endpoint] = bindings["8080/tcp"]
+            require(published == [self.binding])
+            [endpoint] = bindings[self.binding]
             require(endpoint["HostIp"] == "127.0.0.1")
             port = int(endpoint["HostPort"])
             require(1024 <= port <= 65535)
@@ -157,9 +202,9 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
             raise OwnershipError from error
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
         try:
-            conn.request("GET", "/")
+            conn.request("GET", self.recipe.path)
             response = conn.getresponse()
-            if response.status == 200 and response.read(128).strip() == self.project.encode():
+            if response.status == 200 and matches(self.recipe, self.project, response.read(1025)):
                 return Observation(Status.HEALTHY, port)
         except (OSError, http.client.HTTPException):
             return Observation(Status.FAILED, port)

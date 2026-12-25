@@ -26,7 +26,7 @@ El orden de estas operaciones determina qué ocurre si el ejecutor se interrumpe
 
 El requisito RF05 limita el número de intentos por permiso. Por ese motivo, el ejecutor registra primero el consumo. Si la escritura falla, cancela la operación. Si el proceso se interrumpe entre la escritura y la llamada a Docker, el administrador puede encontrar el servicio detenido y el permiso agotado. El historial acredita que se reservó el intento. Para saber si la aplicación volvió a funcionar hace falta consultar la comprobación posterior.
 
-Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.5 deja el rearme en manos del administrador.
+Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.6 deja el rearme en manos del administrador.
 
 \section{Alta guiada y principio de mínimo privilegio}
 
@@ -38,7 +38,7 @@ El proceso del anfitrión conserva la capacidad de controlar Docker. El panel ca
 
 \section{Identidad, sesión y autorización}
 
-En la versión 0.5 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
+En la versión 0.6 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
 
 La contraseña se transforma mediante la función scrypt de la biblioteca estándar de Python. Se utiliza una sal aleatoria de 16 bytes por cuenta y los parámetros $N=2^{17}$, $r=8$ y $p=1$, conforme a la alternativa para scrypt de la guía de OWASP \parencite{owasp}. Se guarda el verificador junto con la sal y el rol en un archivo privado del anfitrión. La sesión se conserva en memoria, caduca a las ocho horas y se invalida si el usuario vuelve a iniciar sesión.
 
@@ -60,9 +60,9 @@ La tabla recoge las diferencias de autorización que comprueba el ejecutor. Un i
 \toprule
 Operación & Administrador & Lector \\
 \midrule
-Consultar el estado y el historial & Ambos sitios & Sitio asignado \\
+Consultar estado e historial & Todos & Servicio asignado \\
 Cerrar la propia sesión & Sí & Sí \\
-Instalar o retirar Nginx & Sí & No \\
+Instalar o retirar servicios & Sí & No \\
 Autorizar una recuperación & Sí & No \\
 Solicitar un diagnóstico & Sí & No \\
 Crear o revocar lectores & Sí & No \\
@@ -89,7 +89,25 @@ Durante el alta se comprueba que el proyecto esté libre y se genera una etiquet
 
 Una operación colectiva de retirada simplificaría la limpieza, aunque su alcance dependería de los miembros del proyecto en el momento de ejecutarla. La alternativa implementada verifica los miembros y dirige las órdenes a los identificadores registrados. Una conexión ajena a la red del sitio suspende las intervenciones automáticas. Tras retirar el contenedor se comprueba de nuevo que la red corresponda al proyecto y esté vacía antes de eliminarla.
 
-El procedimiento requiere más consultas al motor y conserva un intervalo entre la comprobación y la ejecución. Se asume que el administrador controla el acceso al motor local. En una aplicación con base de datos habría que describir qué conexiones entre componentes son legítimas. La regla de un único contenedor conectado a la red corresponde al sitio estático del laboratorio.
+El procedimiento requiere más consultas al motor y conserva un intervalo entre la comprobación y la ejecución. Se asume que el administrador controla el acceso al motor local. Las dos plantillas actuales utilizan un contenedor por red. Una aplicación con una base de datos en otro contenedor exigiría definir qué conexiones adicionales son legítimas.
+
+\section{Catálogo y persistencia de Uptime Kuma}
+
+Un sitio estático puede reconstruirse a partir de la plantilla y del identificador del proyecto. En una aplicación de monitorización, reconstruir el contenedor con una base de datos vacía puede devolver un código HTTP satisfactorio aunque el usuario haya perdido sus cuentas y sus monitores. El requisito RF12 separa la comprobación de disponibilidad de la comprobación de persistencia.
+
+El catálogo asocia cada servicio con una imagen fijada por su resumen criptográfico, el usuario del proceso, el puerto interno, los límites de recursos y la prueba funcional. El panel muestra los parámetros del plan y devuelve la operación seleccionada. El ejecutor obtiene la configuración del catálogo local. Esta separación permite añadir una aplicación sin aceptar desde el navegador la ruta de un montaje o un comando de arranque.
+
+Para Uptime Kuma se utiliza la variante reducida de la versión 2.5.13, ejecutada sin privilegios de administrador y con SQLite en el directorio \texttt{/app/data} \parencite{kuma}. Una carpeta del servidor permitiría acceder directamente a los archivos, pero obligaría a coordinar rutas y permisos en cada instalación. El volumen local de Docker permite fijar un único punto de montaje y mantener los datos al sustituir el contenedor. A cambio, el administrador debe considerar dos ubicaciones al hacer una copia de la instalación, el directorio de NEXUS y el volumen de la aplicación.
+
+\textbf{Identidad de los datos.} Cada instalación crea una red y un contenedor con una etiqueta nueva. El volumen conserva una etiqueta independiente que se genera una sola vez. Antes de intervenir, se comprueban el proyecto, la etiqueta del volumen, el controlador local, la ausencia de opciones de montaje y los contenedores que lo usan. El único montaje persistente permitido es el del volumen previsto en la ruta de datos de Kuma.
+
+Al retirar el servicio se conserva la referencia al volumen. En la siguiente instalación se exige que corresponda a los datos registrados y esté libre. Si la comprobación falla, el operador debe revisar el inventario. Esta restricción evita crear una base vacía que oculte la pérdida de la anterior. Las etiquetas permiten detectar errores de identificación accidentales. Un administrador del motor puede modificarlas o recrear el volumen y queda dentro del ámbito de confianza.
+
+\captura{kuma}{Reinstalación de Uptime Kuma con el volumen conservado}
+
+\textbf{Comprobación de disponibilidad.} El monitor consulta \texttt{/api/entry-page} y comprueba el código HTTP y la estructura de la respuesta. En una instalación nueva se observó que el campo de página de entrada podía estar presente con valor nulo. La sonda acepta ese caso y rechaza una respuesta que omita el campo requerido. Esto permite comprobar la API sin entregar al monitor credenciales de la aplicación. La autenticación y el funcionamiento de los monitores configurados requieren verificaciones distintas.
+
+\textbf{Presentación del plan.} La interfaz adopta la paleta Matte Black del panel NEXUS de referencia, con la tipografía OpenMono Nerd y los símbolos incluidos en el repositorio. La navegación se sitúa en una barra lateral en escritorio y en pestañas en móvil. El historial aparece a partir del primer evento. En el paso de revisión se muestran los recursos, la política y el destino de los datos antes de solicitar la confirmación.
 
 \section{Informe técnico del código fuente}
 

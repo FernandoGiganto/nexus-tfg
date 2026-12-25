@@ -119,3 +119,19 @@ El panel consulta `/api/overview` para entrar en un sitio autorizado. Después u
 Conservar `state.json` para el sitio original y añadir `state-web-2.json` permite actualizar instalaciones existentes y guardar un intento sin reescribir los eventos vecinos. El coste es que una lectura conjunta puede reflejar instantes distintos. Para operaciones que abarquen varios servicios habría que definir cómo confirmar o deshacer cambios parciales.
 
 La cuenta de administración es global. Cada lector recibe acceso a un sitio. Los registros antiguos se interpretan con alcance limitado al primero. La siguiente escritura de cuentas guarda el formato 2 para impedir que una versión anterior ignore el alcance. Una lista arbitraria de proyectos exigiría gestionar altas y bajas de identificadores y la vigencia de los permisos cuando se reutilicen.
+
+# Decisión 009 · Catálogo y ciclo de vida de los datos
+
+**Estado** — Adoptada en 0.6.
+
+El catálogo asocia los identificadores existentes a Nginx y añade `kuma`. Define la imagen fijada por digest, el puerto interno, el usuario, los límites y la prueba HTTP. La pasarela entrega al navegador los valores del plan. El ejecutor reconstruye el despliegue a partir del catálogo local y solo admite las operaciones enumeradas. La política de un intento y el bloqueo por proyecto se reutilizan sin añadir condiciones específicas de Kuma al dominio.
+
+Uptime Kuma utiliza SQLite y un volumen local externo a Compose. Una ruta del anfitrión permitiría inspeccionar los archivos directamente, pero exigiría gestionar permisos y rutas distintas en cada servidor. El volumen reduce esa configuración y exige un procedimiento específico para copiar o restaurar datos. La primera descarga precede a la creación del volumen.
+
+El contenedor y la red cambian al reinstalar. El volumen conserva una etiqueta aleatoria propia y el nombre del proyecto. El archivo `state-kuma.json` guarda la referencia en los recursos mientras está instalado y en `retained` mientras está retirado. Una reinstalación exige encontrar el volumen anterior libre y con las etiquetas correctas. El panel solo recibe un indicador booleano. Una interrupción entre la creación y la primera escritura puede dejar recursos sin registrar. Se requiere revisión local antes de reutilizarlos.
+
+La sonda de Nginx compara el marcador del proyecto. La de Kuma comprueba el tipo y el campo correspondiente de la respuesta de `/api/entry-page`. El valor inicial de `entryPage` puede ser nulo. La prueba de disponibilidad evita iniciar sesión en cada sondeo. La persistencia se verifica por separado en un navegador con una cuenta desechable.
+
+## Interfaz
+
+Se sigue la variante Matte Black de NEXUS, con OpenMono Nerd y símbolos locales. Los servicios se seleccionan en la barra lateral o en pestañas en móvil. El estado se resume mediante un indicador con nombre accesible. Las acciones muestran el destino al confirmar. El historial aparece desde el primer evento. Las instrucciones extensas se mantienen en el manual.

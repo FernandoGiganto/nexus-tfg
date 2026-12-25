@@ -8,6 +8,7 @@ from enum import Enum
 class Site(str, Enum):
     FIRST = "web"
     SECOND = "web-2"
+    KUMA = "kuma"
 
 
 class Status(str, Enum):
@@ -42,15 +43,22 @@ class Resources:
     container: str
     network: str
     instance: str | None
+    volume: str | None = None
 
     def __post_init__(self) -> None:
         for value in (self.container, self.network):
             if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value):
                 raise ValueError("Identificador de recurso inválido")
+        if self.volume is not None and (not self.instance or not valid_volume(self.volume)):
+            raise ValueError("Identidad del volumen inválida")
         if self.instance is not None and (
             not isinstance(self.instance, str) or not re.fullmatch(r"[a-f0-9]{32}", self.instance)
         ):
             raise ValueError("Identificador de instalación inválido")
+
+
+def valid_volume(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{32}", value) is not None
 
 
 @dataclass(frozen=True)
@@ -63,6 +71,11 @@ class State:
     port: int | None = None
     events: tuple[tuple[float, str], ...] = ()
     resources: Resources | None = None
+    retained: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.retained is not None and (self.installed or not valid_volume(self.retained)):
+            raise ValueError("Registro de datos conservados inválido")
 
     def permits_recovery(self) -> bool:
         return self.installed and self.auto and not self.attempted and self.status is Status.STOPPED

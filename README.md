@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.5 permite gestionar dos sitios Nginx en paralelo. Cada uno tiene su propio proyecto, historial, lectores y permiso de recuperación. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.6 permite gestionar dos sitios Nginx y una instancia de Uptime Kuma con SQLite. Cada servicio tiene su propio proyecto, historial, lectores y permiso de recuperación. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
@@ -30,6 +30,10 @@ ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 
 El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
 
+## Uptime Kuma
+
+Selecciona **Uptime Kuma** y revisa el plan. Tras instalar, pulsa **Abrir Kuma** y crea su administrador de inmediato desde una VM privada. **Retirar** conserva los datos y la reinstalación comprueba el volumen anterior. Consulta el [procedimiento de instalación y persistencia](docs/manual/README.md#uptime-kuma) antes del ensayo.
+
 ## Identidad de los recursos Docker
 
 NEXUS guarda los identificadores del contenedor y de su red al desplegar el sitio. Si se sustituyen los recursos o aparece otro contenedor conectado a la red, NEXUS bloquea las intervenciones y pasa a observación. Consulta el [procedimiento de revisión y vinculación](docs/manual/README.md#identidad-sin-verificar).
@@ -55,8 +59,8 @@ Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, ini
 ## Estado y límites
 
 - `.state/` guarda la identidad del proyecto, la política, el intento y los últimos 100 eventos de cada sitio. Conserva el directorio completo. Se pueden cambiar la ruta y el puerto mediante `NEXUS_STATE` y `NEXUS_PORT`.
-- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla los dos sitios de laboratorio. No se descubren instalaciones existentes.
-- Nginx se fija por digest. Consulta los [controles y límites de seguridad](SECURITY.md) antes de usar el laboratorio.
+- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla los tres servicios del laboratorio. No se descubren instalaciones existentes.
+- Las imágenes se fijan por digest. Consulta los [controles y límites de seguridad](SECURITY.md) antes de usar el laboratorio.
 - Se han reutilizado la fuente y los símbolos SVG de NEXUS del homelab. Las atribuciones y licencias se incluyen en [web/fonts](web/fonts/README.txt). El resto del código de esta primera versión se desarrolla en este repositorio.
 
 ## Validación
@@ -66,11 +70,11 @@ python3 -m unittest discover -s tests -v
 NEXUS_LIVE=1 python3 -m unittest discover -s tests -v
 ```
 
-La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y dos proyectos Compose temporales.
+La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y tres proyectos Compose temporales. El recorrido crea una cuenta de prueba en Kuma y verifica que puede iniciar sesión después de reinstalar.
 
 ## Próximos hitos
 
-1. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
+1. Ampliar el catálogo con Gitea y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
 2. Incorporar tres perfiles de agente y reversión verificada para Nginx.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 

@@ -18,7 +18,13 @@ class IsolationTests(unittest.TestCase):
     def test_no_symlinks_for_control_files(self):
         with tempfile.TemporaryDirectory() as root:
             directory = Path(root)
-            for name in ("lock", "state.json", "state-web-2.json", "accounts.json"):
+            for name in (
+                "lock",
+                "state.json",
+                "state-web-2.json",
+                "state-kuma.json",
+                "accounts.json",
+            ):
                 with self.subTest(name=name):
                     path = directory / name
                     path.symlink_to(directory / "elsewhere")

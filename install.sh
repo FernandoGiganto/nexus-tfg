@@ -2,19 +2,48 @@
 set -eu
 cd "$(dirname "$0")"
 umask 077
-python3 -c 'import sys; assert sys.version_info >= (3,10)' || { echo "Se necesita Python 3.10 o posterior"; exit 1; }
-# El ejecutor y el panel dependen de rutas y puertos de esta máquina.
-if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "${DOCKER_HOST:-}" ]; then
-  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
-else
-  endpoint=$DOCKER_HOST
-fi
-case "$endpoint" in
-  unix:///*) ;;
-  *) echo "NEXUS requiere un socket Unix de Docker local" >&2; exit 1 ;;
+. ./scripts/bootstrap.sh
+
+mode=${1:-run}
+case "$mode" in
+    --help) echo "Uso: ./install.sh [--check | --help]"; exit 0 ;;
+    run|--check) ;;
+    *) fail "Opción desconocida. Consulta ./install.sh --help." ;;
 esac
+[ "$#" -le 1 ] || fail "Demasiados argumentos."
+[ "$(uname -s)" = Linux ] || fail "Se requiere Linux."
+[ "$(id -u)" != 0 ] || fail "Usa una cuenta sin privilegios de root."
+[ -z "${DOCKER_HOST:-}" ] || require_local_endpoint "$DOCKER_HOST"
+if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "${DOCKER_HOST:-}" ]; then
+    if command -v docker >/dev/null; then
+        endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+    else
+        [ -z "${DOCKER_CONTEXT:-}" ] || fail "No se puede validar el contexto Docker."
+        endpoint=unix:///var/run/docker.sock
+    fi
+else
+    endpoint=$DOCKER_HOST
+fi
+require_local_endpoint "$endpoint"
 unset DOCKER_CONTEXT
 export DOCKER_HOST="$endpoint"
+. /etc/os-release
+printf 'NEXUS · %s\n' "$PRETTY_NAME"
+prepare_packages "$ID:${VERSION_ID:-}" "$mode"
+python3 --version
 docker compose version
-docker info >/dev/null || { echo "Comprueba el acceso del usuario al motor Docker local"; exit 1; }
-exec python3 -m nexus
+python3 -B -m nexus.preflight
+if ! docker info >/dev/null 2>&1; then
+    [ "$mode" != "--check" ] || fail "El usuario no tiene acceso al motor Docker o el servicio está detenido."
+    [ "$endpoint" = unix:///var/run/docker.sock ] && [ -S /var/run/docker.sock ] &&
+        [ ! -w /var/run/docker.sock ] && command -v sudo >/dev/null ||
+        fail "Comprueba el servicio Docker y el acceso al socket local."
+    printf '%s\n' "El grupo docker permite controlar el anfitrión. Solo se usará en este proceso, sin cambiar tu cuenta."
+    confirm_change "¿Arrancar NEXUS con el grupo docker mediante sudo?" || fail "Inicio cancelado."
+    exec sudo -g docker -- /usr/bin/env DOCKER_HOST="$endpoint" NEXUS_PORT="${NEXUS_PORT:-8787}" \
+        NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" \
+        /usr/bin/python3 -B -m nexus
+fi
+printf '%s\n' "Motor Docker local accesible."
+[ "$mode" != "--check" ] || exit 0
+exec python3 -B -m nexus

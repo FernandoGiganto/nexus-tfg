@@ -16,6 +16,7 @@ class Status(str, Enum):
 
 class Action(str, Enum):
     INSTALL = "install"
+    INSTALL_ARMED = "install-armed"
     OBSERVE = "observe"
     ARM = "auto"
     FAULT = "fault"

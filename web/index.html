@@ -14,19 +14,58 @@
     <symbol id="i-layers" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.029321 0 0 -0.029321 3.2055 21.9691)" d="M300 266Q286 266 274 274L26 422Q12 430 7 441Q2 452 2 465Q2 478 7 490Q12 502 26 508L274 658Q288 664 301 664Q314 664 326 658L573 508Q587 502 592 490Q597 478 597 465Q597 452 592 441Q587 430 573 422L326 274Q314 266 300 266ZM300 616 50 466 300 316 549 466ZM7 366 300 190 592 366Q600 352 598 339Q597 326 592 316Q587 306 573 298L326 148Q312 140 299 140Q287 140 274 148L26 298Q12 306 6 316Q-1 326 0 339Q1 352 7 366ZM7 242 300 66 592 242Q600 232 600.0 218.0Q600 204 593 192Q587 180 573 172L326 24Q312 16 299 16Q287 16 274 24L26 172Q12 180 6 192Q-1 204 0 218Q1 232 7 242Z"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.031667 0 0 -0.031667 2.5000 22.7667)" d="M492 640H108Q62 640 31.0 609.0Q0 578 0 532V148Q0 102 31.0 71.0Q62 40 108 40H492Q538 40 569.0 71.0Q600 102 600 148V532Q600 578 569.0 609.0Q538 640 492 640ZM558 148Q558 121 538.5 102.5Q519 84 492 84H108Q81 84 62.5 102.5Q44 121 44 148V532Q44 559 62.0 579.0Q80 599 108 599H492Q519 599 538.5 579.5Q558 560 558 532ZM252 304 122 175Q117 168 108.0 168.5Q99 169 92.0 174.5Q85 180 85.0 189.0Q85 198 92 205L206 320L92 432Q85 439 85.0 448.0Q85 457 92.0 463.0Q99 469 108.0 469.0Q117 469 122 462L250 333Q257 326 257.0 318.5Q257 311 250 304ZM492 169H279Q270 169 263.5 174.5Q257 180 257.0 189.0Q257 198 263.5 205.0Q270 212 279 212H492Q501 212 508.0 205.0Q515 198 515.0 189.0Q515 180 508.0 174.5Q501 169 492 169Z"/></symbol>
 </svg>
-<header><strong><svg><use href="#i-layers"/></svg> NEXUS</strong><small>LAB / 01</small><span id="connection">Conectando…</span></header>
+<header><strong><svg><use href="#i-layers"/></svg> NEXUS</strong><small>LAB / 03</small><span id="connection">Conectando…</span></header>
 <main>
 <div class="intro"><small>DOCKER COMPOSE &nbsp; / &nbsp; NODO LOCAL</small>
 <h1>Laboratorio de servicios</h1></div>
 <p role="alert" id="error" hidden></p>
 <div id="workspace" hidden>
-<div class="grid">
+<section id="setup" aria-labelledby="setup-title" hidden>
+  <div class="guide">
+    <small>PRIMER DESPLIEGUE</small>
+    <h2 id="setup-title" tabindex="-1">Configura Nginx</h2>
+    <p>Comprueba el ciclo de recuperación con un sitio de prueba aislado.</p>
+    <ol aria-label="Pasos">
+      <li aria-current="step">01　Elegir política</li>
+      <li>02　Revisar e instalar</li>
+    </ol>
+  </div>
+  <div class="steps">
+    <fieldset id="choose">
+      <legend>¿Qué puede hacer NEXUS si el servicio se detiene?</legend>
+      <label><input type="radio" name="policy" value="observe" checked>
+        <span><b>Solo observar</b>Registra la caída. Tú decides cuándo arrancar el servicio.</span>
+      </label>
+      <label><input type="radio" name="policy" value="auto">
+        <span><b>Autorizar un arranque</b>Permite un intento automático. Después tendrás que renovar el permiso.</span>
+      </label>
+      <button id="review">Revisar plan <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </fieldset>
+    <div id="plan" hidden>
+      <h3 tabindex="-1" id="plan-title">Plan de instalación</h3>
+      <dl>
+        <dt>Proyecto</dt><dd id="project"></dd>
+        <dt>Imagen</dt><dd>nginx:1.27-alpine</dd>
+        <dt>Red</dt><dd>Puerto local dinámico</dd>
+        <dt>Límites</dt><dd>64 MiB · 32 procesos</dd>
+        <dt>Política</dt><dd id="choice"></dd>
+      </dl>
+      <p>Se creará un contenedor sin volúmenes externos. Se verificarán el código HTTP y el contenido del sitio antes de activar la política elegida.</p>
+      <div class="actions">
+        <button id="back" class="sub">Volver</button>
+        <button id="deploy"><svg aria-hidden="true"><use href="#i-plus"/></svg>Instalar Nginx</button>
+      </div>
+    </div>
+    <p id="progress" role="status" hidden>Desplegando y verificando Nginx…</p>
+  </div>
+</section>
+<div class="grid" id="managed" hidden>
 <section class="service">
 <h2><svg><use href="#i-server"/></svg> Servicio de prueba</h2>
 <div class="name"><b>NGINX</b><span id="status"></span></div>
 <p id="info"></p>
 <div class="actions">
-<button data-action="install"><svg><use href="#i-plus"/></svg>Instalar Nginx</button>
+
 <button data-action="start"><svg><use href="#i-play"/></svg>Arrancar</button>
 <a id="open" target="_blank" rel="noopener">Abrir sitio ↗</a>
 <button class="sub" data-action="fault">Simular caída</button>
@@ -44,6 +83,6 @@
 <p aria-live="polite" id="report"></p></section>
 <section class="log"><h2><svg><use href="#i-terminal"/></svg>Historial de actividad <small id="count"></small></h2>
 <div id="events"></div></section>
-<footer> NEXUS / 0.1 &nbsp; · &nbsp; Motor de reglas <span>Comprobación cada 8 s</span></footer>
+<footer> NEXUS / 0.3 &nbsp; · &nbsp; Motor de reglas <span>Comprobación cada 8 s</span></footer>
 </div></main>
 </body></html>

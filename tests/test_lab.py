@@ -79,3 +79,18 @@ class TestLab(unittest.TestCase):
         response.status = 404
         with self.assertRaises(Unavailable):
             diagnose(self.lab.state, "missing")
+
+    def test_first_install_only_arms_after_health_check(self):
+        self.lab.run(Action.INSTALL_ARMED)
+        self.assertTrue(self.store.load().auto)
+        with self.assertRaises(Conflict):
+            self.lab.run(Action.INSTALL_ARMED)
+        self.runtime.install.assert_called_once_with()
+
+    def test_failed_first_probe_keeps_observation(self):
+        self.runtime.probe.return_value = Observation(Status.FAILED)
+        self.lab.run(Action.INSTALL_ARMED)
+        self.assertFalse(self.store.load().auto)
+        self.runtime.probe.return_value = Observation(Status.STOPPED)
+        self.lab.monitor()
+        self.runtime.start.assert_not_called()

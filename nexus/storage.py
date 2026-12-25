@@ -11,8 +11,16 @@ from .domain import State, Status
 
 def private_directory(directory: Path) -> None:
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    validate_directory(directory)
+
+
+def validate_directory(directory: Path) -> None:
+    if directory.is_symlink():
+        raise PermissionError("El directorio de estado no puede ser un enlace simbólico")
+    if not directory.exists():
+        return
     metadata = directory.lstat()
-    if directory.is_symlink() or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077:
+    if not directory.is_dir() or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077:
         raise PermissionError("El estado requiere un directorio propio con permisos 0700")
     for name in ("lock", "state.json"):
         path = directory / name

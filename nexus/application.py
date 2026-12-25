@@ -86,14 +86,25 @@ class Lab:
 
     def _command(self, action: Action) -> None:
         state = self.state
-        if action is Action.INSTALL and not state.installed:
+        if action in (Action.INSTALL, Action.INSTALL_ARMED) and not state.installed:
             self._commit(state, "Instalación solicitada")
             self._runtime.install()
             self._commit(
-                replace(self.state, installed=True, status=Status.VERIFYING),
+                replace(
+                    self.state, installed=True, auto=False, attempted=False, status=Status.VERIFYING
+                ),
                 "Verificando instalación",
             )
-            self._check(wait=True)
+            status = self._check(wait=True)
+            if action is Action.INSTALL_ARMED:
+                if status is Status.HEALTHY:
+                    self._commit(
+                        replace(self.state, auto=True), "Política inicial · Un arranque automático"
+                    )
+                else:
+                    self._commit(
+                        self.state, "Instalación sin verificar · Se mantiene la observación"
+                    )
         elif not state.installed:
             raise Conflict
         elif action in (Action.OBSERVE, Action.ARM):

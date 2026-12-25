@@ -16,10 +16,46 @@ async function connect() {
   if (sessionStorage.token) timer = setInterval(() => request(), 2500);
 }
 let timer;
-const buttons = [...document.querySelectorAll("button")];
+const buttons = [...document.querySelectorAll("button[data-action]")];
+const automatic = () => document.querySelector('input[name="policy"]:checked').value === "auto";
+
+function showPlan(review) {
+  el("choose").hidden = review;
+  el("plan").hidden = !review;
+  el("choice").textContent = automatic() ? "Un arranque automático" : "Solo observar";
+  const steps = document.querySelectorAll("#setup li");
+  steps.forEach(step => step.removeAttribute("aria-current"));
+  steps[Number(review)].setAttribute("aria-current", "step");
+  el(review ? "plan-title" : "setup-title").focus();
+}
+
+el("review").onclick = () => showPlan(true);
+el("back").onclick = () => showPlan(false);
+el("deploy").onclick = async () => {
+  if (busy) return;
+  el("deploy").disabled = el("back").disabled = true;
+  el("progress").hidden = false;
+  try {
+    await request(automatic() ? "install-armed" : "install");
+  } finally {
+    el("deploy").disabled = el("back").disabled = false;
+    el("progress").hidden = true;
+  }
+};
 let busy = false;
 
 function render(d) {
+  if (!d.installed && el("setup").hidden) {
+    document.querySelector('input[value="observe"]').checked = true;
+    el("choose").hidden = false;
+    el("plan").hidden = true;
+    const steps = document.querySelectorAll("#setup li");
+    steps[0].setAttribute("aria-current", "step");
+    steps[1].removeAttribute("aria-current");
+  }
+  el("setup").hidden = d.installed;
+  el("project").textContent = d.project;
+  el("managed").hidden = !d.installed;
   el("ai").hidden = !d.model || !d.installed;
   el("model").textContent = d.model + " · Solo lectura · Últimos 8 eventos";
   el("workspace").hidden = false;
@@ -38,7 +74,7 @@ function render(d) {
       b.disabled = !d.installed || b.getAttribute("aria-pressed") === "true";
     } else {
       b.disabled = false;
-      b.hidden = !({install: !d.installed, fault: d.status === "Operativo",
+      b.hidden = !({fault: d.status === "Operativo",
         start: d.status === "Detenido", remove: d.installed, auto: d.attempted})[a];
     }
   }

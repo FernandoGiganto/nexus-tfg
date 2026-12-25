@@ -10,13 +10,25 @@ from pathlib import Path
 
 from .access import Access
 from .accounts import Accounts
-from .application import Lab, Unavailable
-from .catalog import CATALOG
+from .application import Lab, Runtime, SecurityPatch, Unavailable
+from .catalog import CATALOG, Recipe
 from .compose import Compose
 from .domain import Site, Status
 from .gateway import Gateway
 from .panel_process import serve_panel
+from .security import Component, SecurityAgent, component
 from .storage import JsonStore, locked_directory, state_directory
+
+
+def security_patch(recipe: Recipe) -> SecurityPatch | None:
+    if recipe.persistent or not recipe.previous:
+        return None
+
+    def candidate() -> tuple[str, Runtime]:
+        project = "nexus-" + secrets.token_hex(6)
+        return project, Compose(project, recipe)
+
+    return SecurityPatch(recipe.previous, recipe.image, candidate)
 
 
 def open_labs(directory: Path, *, create: bool) -> dict[Site, Lab]:
@@ -36,7 +48,8 @@ def open_labs(directory: Path, *, create: bool) -> dict[Site, Lab]:
         if seen.intersection(identifiers):
             raise ValueError("Dos servicios comparten un proyecto o recurso")
         seen.update(identifiers)
-        labs[site] = Lab(store, Compose(state.project, CATALOG[site]), state)
+        recipe = CATALOG[site]
+        labs[site] = Lab(store, Compose(state.project, recipe), state, security_patch(recipe))
     return labs
 
 
@@ -73,17 +86,29 @@ def main(*, service: bool = False) -> None:
             threading.Thread(target=watch, args=(site, lab, stop)) for site, lab in labs.items()
         ]
 
+        security = SecurityAgent()
+
+        def inventory() -> set[Component]:
+            items = set()
+            for site, lab in labs.items():
+                state = lab.state
+                item = component(CATALOG[site], state.image)
+                if state.installed and item:
+                    items.add(item)
+            return items
+
         def ready() -> Gateway:
             token = None if accounts.users else secrets.token_urlsafe(32)
             fragment = f"#{token}" if token else ""
             for worker in workers:
                 worker.start()
+            threading.Thread(target=security.watch, args=(inventory, stop), daemon=True).start()
             if service and notify:
                 notify_ready(notify)
             else:
                 print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
 
-            return Gateway(labs, Access(accounts, token), os.getenv("NEXUS_MODEL"))
+            return Gateway(labs, Access(accounts, token), os.getenv("NEXUS_MODEL"), security)
 
         try:
             serve_panel(port, ready)

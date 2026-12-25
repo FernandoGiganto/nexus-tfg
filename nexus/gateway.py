@@ -11,16 +11,24 @@ from .assistant import answer, recovery_summary
 from .catalog import CATALOG, label
 from .domain import Action, Site
 from .ollama import diagnose
+from .security import SecurityAgent, component
 
 MAX_FRAME = 4096
 Reply = tuple[int, dict[str, object]]
 
 
 class Gateway:
-    def __init__(self, labs: dict[Site, Lab], access: Access, model: str | None):
+    def __init__(
+        self,
+        labs: dict[Site, Lab],
+        access: Access,
+        model: str | None,
+        security: SecurityAgent | None = None,
+    ):
         self.labs = labs
         self.access = access
         self.model = model
+        self.security = security
 
     def dispatch(self, frame: bytes) -> Reply:
         if len(frame) > MAX_FRAME:
@@ -185,6 +193,8 @@ class Gateway:
         }
         data = asdict(states[site])
         data.pop("resources")
+        data.pop("image")
+        data.pop("patch_auto")
         data["retained"] = data["retained"] is not None
         recipe = CATALOG[site]
         if role is Role.VIEWER and recipe.persistent:
@@ -217,6 +227,16 @@ class Gateway:
             role=role.value,
         )
         if role is Role.ADMIN:
+            current = component(recipe, states[site].image)
+            if self.security is not None:
+                data["security"] = self.security.reports(current)
+            if states[site].installed:
+                data["patch"] = dict(
+                    supported=bool(recipe.previous and not recipe.persistent),
+                    automatic=states[site].patch_auto,
+                    available=bool(recipe.previous and states[site].image == recipe.previous),
+                    target=recipe.version,
+                )
             data["viewers"] = [
                 dict(name=n, site=a.site)
                 for n, a in self.access.accounts.users.items()

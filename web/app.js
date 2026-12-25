@@ -2,6 +2,7 @@ const el = id => document.getElementById(id);
 let link = location.hash.slice(1);
 history.replaceState(null, "", "/");
 let timer;
+let refresh;
 let busy = false;
 let selected = null;
 let siteNames = {};
@@ -39,6 +40,8 @@ function signIn() {
   el("credentials").reset();
   el("new-viewer").reset();
   clearChat();
+  el("bulletins").replaceChildren();
+  delete el("bulletins").dataset.key;
   siteNames = {};
   el("new-viewer").elements.site.replaceChildren();
   el("viewers").replaceChildren();
@@ -48,10 +51,13 @@ function signIn() {
 async function connect() {
   if (link || !sessionStorage.token) return signIn();
   await request();
-  if (sessionStorage.token) timer = setInterval(() => request(), 2500);
+  if (sessionStorage.token) timer = setInterval(() => {
+    if (!busy) refresh = request().finally(() => { refresh = null; });
+  }, 2500);
 }
 
 async function accountAction(action, fields) {
+  if (refresh) await refresh;
   if (busy) return;
   busy = true;
   el("error").hidden = true;
@@ -111,7 +117,10 @@ function showAccounts(open) {
     button.setAttribute("aria-pressed", String(!open && button.id === "site-" + selected));
   if (!open) el("new-viewer").reset();
 }
-el("accounts").onclick = () => { if (!busy) showAccounts(el("directory").hidden); };
+el("accounts").onclick = async () => {
+  if (refresh) await refresh;
+  if (!busy && !el("accounts").hidden && selected) showAccounts(el("directory").hidden);
+};
 
 function displayIdentity(d) {
   const admin = d.role === "admin";
@@ -150,7 +159,9 @@ function showPlan(review) {
 el("review").onclick = () => showPlan(true);
 el("back").onclick = () => showPlan(false);
 el("deploy").onclick = async () => {
-  if (busy) return;
+  const site = selected;
+  if (refresh) await refresh;
+  if (busy || !site || selected !== site || el("setup").hidden || el("plan").hidden) return;
   el("deploy").disabled = el("back").disabled = true;
   el("progress").hidden = false;
   try {
@@ -170,8 +181,9 @@ function displaySites(d) {
       button.querySelector("span").textContent = siteNames[site.id];
       button.querySelector("use").setAttribute("href","#i-" + site.icon);
       if (d.role === "admin") el("new-viewer").elements.site.add(new Option(site.label,site.id));
-      button.onclick = () => {
-        if (busy) return;
+      button.onclick = async () => {
+        if (refresh) await refresh;
+        if (busy || !button.isConnected) return;
         if (site.id !== selected) request("state", site.id);
         else showAccounts(false);
       };
@@ -205,6 +217,59 @@ function displayPlan(d) {
   el("open-label").textContent = plan.persistent ? "Abrir " + plan.name : "Abrir sitio";
 }
 
+function displaySecurity(d, changed) {
+  const panel = el("security");
+  panel.hidden = !d.security;
+  if (changed) panel.open = false;
+  if (panel.hidden) return;
+  const patch = d.patch;
+  const available = patch?.available;
+  el("updates").hidden = !patch;
+  el("patch-state").textContent = available ? "Parche disponible · " + patch.target
+    : !patch?.supported ? "Actualización manual · Datos persistentes"
+    : patch.automatic ? "Parches automáticos del catálogo activados" : "Parches automáticos desactivados";
+  const issues = d.security.flatMap(item => item.notices);
+  const hits = issues.filter(n => !n.uncertain).length;
+  const labels = [];
+  if (available) labels.push("Parche disponible");
+  if (hits) labels.push(hits + (hits === 1 ? " coincidencia" : " coincidencias"));
+  if (issues.length > hits) labels.push((issues.length - hits) + " por revisar");
+  if (d.security.some(item => item.failed)) labels.push("Datos incompletos");
+  el("risk").textContent = labels.join(" · ");
+  const list = el("bulletins");
+  const key = JSON.stringify(d.security);
+  if (list.dataset.key === key) return;
+  list.dataset.key = key;
+  const levels = {high:"Alta", critical:"Crítica", medium:"Media", low:"Baja", unknown:""};
+  list.replaceChildren(...d.security.map(item => {
+    const row = document.createElement("details");
+    const title = document.createElement("summary");
+    const when = item.checked ? new Date(item.checked * 1000).toLocaleString("es-ES") : "";
+    const status = !item.version ? "Versión sin verificar"
+      : item.failed ? "Fuente no disponible" : !item.checked ? "Pendiente"
+      : item.notices.length ? item.notices.length + " por revisar" : "Sin coincidencias";
+    title.textContent = [item.name, item.version, "·", status].join(" ");
+    row.append(title);
+    const date = document.createElement("p");
+    date.textContent = when ? "Última consulta · " + when : "Sin datos recientes";
+    row.append(date);
+    for (const notice of item.notices) {
+      const line = document.createElement("p");
+      const link = document.createElement("a");
+      link.href = notice.url;
+      link.textContent = notice.identifier;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      line.append(link);
+      if (notice.uncertain) line.append(" · Verificar versión");
+      if (levels[notice.severity]) line.append(" · " + levels[notice.severity]);
+      if (notice.fixed) line.append(" · Corrección publicada en " + notice.fixed);
+      row.append(line);
+    }
+    return row;
+  }));
+}
+
 function render(d) {
   const changed = selected !== d.site;
   if (changed || installed !== d.installed) clearChat();
@@ -219,6 +284,7 @@ function render(d) {
   displaySites(d);
   displayIdentity(d);
   displayPlan(d);
+  displaySecurity(d, changed);
   const blocked = d.status === "Identidad sin verificar";
   if (!d.installed && (changed || el("setup").hidden)) {
     document.querySelector('input[value="observe"]').checked = true;
@@ -245,7 +311,11 @@ function render(d) {
   el("open").href = "http://127.0.0.1:" + d.port;
   for (const b of buttons) {
     const a = b.dataset.action;
-    if (b.closest(".switch")) {
+    if (b.closest("#security")) {
+      b.disabled = a !== "patch-off" && d.status !== "Operativo";
+      b.hidden = !d.patch?.supported || !(a === "patch" ? d.patch.available
+        : a === "patch-off" ? d.patch.automatic : !d.patch.automatic);
+    } else if (b.closest(".switch")) {
       b.setAttribute("aria-pressed", String((a === "auto") === d.auto));
       b.disabled = blocked || !d.installed || b.getAttribute("aria-pressed") === "true";
     } else {
@@ -314,11 +384,16 @@ async function request(action = "state", site = selected) {
 }
 
 const prompts = {
+  patch: "Se verificará la nueva versión y se retirará la anterior. Cambiarán el proyecto y el puerto. ¿Aplicar el parche?",
+  "patch-on": "¿Autorizar parches del catálogo para este servicio? Se sustituirá el proyecto y cambiará el puerto tras cada parche.",
   fault: "Se detendrá el servicio. ¿Continuar?",
   remove: "¿Retirar el contenedor y su red?",
   auto: "¿Autorizar un arranque automático si el servicio está detenido?"
 };
-buttons.forEach(b => b.onclick = () => {
+buttons.forEach(b => b.onclick = async () => {
+  const site = selected;
+  if (refresh) await refresh;
+  if (busy || !site || selected !== site || b.disabled || b.closest("[hidden]")) return;
   const action = b.dataset.action;
   const prompt = persistent && action === "remove"
     ? "Se conservará el volumen con los datos. ¿Retirar el contenedor y su red?" : prompts[action];
@@ -359,8 +434,9 @@ window.addEventListener("pagehide", clearChat);
 el("use-model").onchange = setChatMode;
 el("chat").onsubmit = async event => {
   event.preventDefault();
+  if (refresh) await refresh;
   const message = el("question").value.trim();
-  if (busy || !message) return;
+  if (busy || !message || !selected) return;
   const site = selected;
   const mode = el("use-model").checked ? "model" : "local";
   busy = true;

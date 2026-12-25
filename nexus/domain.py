@@ -31,12 +31,16 @@ class Action(str, Enum):
     FAULT = "fault"
     START = "start"
     REMOVE = "remove"
+    PATCH_ON = "patch-on"
+    PATCH_OFF = "patch-off"
+    PATCH = "patch"
 
 
 @dataclass(frozen=True)
 class Observation:
     status: Status
     port: int | None = None
+    image: str | None = None
 
 
 @dataclass(frozen=True)
@@ -73,6 +77,8 @@ class State:
     events: tuple[tuple[float, str], ...] = ()
     resources: Resources | None = None
     retained: str | None = None
+    image: str | None = None
+    patch_auto: bool = False
 
     def __post_init__(self) -> None:
         if self.retained is not None and (self.installed or not valid_volume(self.retained)):

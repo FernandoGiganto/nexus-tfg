@@ -70,7 +70,9 @@ def exercise(stage):
     if stage == "install":
         before = api(SECOND + "state", token)
         result = api(SECOND + "chat", token, {"mode": "local", "message": "Instalar"})
-        assert result["review"] == before == api(SECOND + "state", token)
+        after = api(SECOND + "state", token)
+        for key in ("plan", "installed", "events", "project", "auto"):
+            assert result["review"][key] == before[key] == after[key]
         print("Plan por chat idéntico al del panel. Sin cambios antes de confirmar.")
         state = api("install-armed", token)
         assert state["status"] == "Operativo" and state["auto"] and not state["attempted"]

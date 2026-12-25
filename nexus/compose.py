@@ -134,7 +134,8 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
         if record is None:
             return None
         service = self._service()
-        require(record.get("Config.Image") == self.recipe.image)
+        image = record.get("Config.Image")
+        require(isinstance(image, str) and image in (self.recipe.image, self.recipe.previous))
         require(record.get("Config.User") == service["user"])
         require("Config.Cmd" in record and record["Config.Cmd"] == service["command"])
         require(record.get("Config.Entrypoint") == service["entrypoint"])
@@ -200,7 +201,7 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
         if record is None:
             return Observation(Status.MISSING)
         if record.get("State.Status") in ("created", "exited"):
-            return Observation(Status.STOPPED)
+            return Observation(Status.STOPPED, image=record["Config.Image"])
         require(record.get("State.Status") == "running")
         try:
             bindings = record["NetworkSettings.Ports"]
@@ -217,9 +218,11 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
             conn.request("GET", self.recipe.path)
             response = conn.getresponse()
             if response.status == 200 and matches(self.recipe, self.project, response.read(1025)):
-                return Observation(Status.HEALTHY, port)
+                return Observation(Status.HEALTHY, port, record["Config.Image"])
         except (OSError, http.client.HTTPException):
             pass
         finally:
             conn.close()
-        return Observation(Status.FAILED, None if self.recipe.persistent else port)
+        return Observation(
+            Status.FAILED, None if self.recipe.persistent else port, record["Config.Image"]
+        )

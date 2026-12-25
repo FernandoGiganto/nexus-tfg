@@ -80,6 +80,14 @@ class JsonStore:
         for field in ("installed", "auto", "attempted"):
             if type(data[field]) is not bool:
                 raise ValueError(f"Política inválida en {field}")
+        recipe = CATALOG[self.site]
+        if data.get("image") not in (None, recipe.previous, recipe.image):
+            raise ValueError("Imagen de estado no reconocida")
+        if type(data.get("patch_auto", False)) is not bool or (
+            data.get("patch_auto")
+            and (not data["installed"] or recipe.persistent or not recipe.previous)
+        ):
+            raise ValueError("Permiso de parcheo no válido")
         data["status"] = Status(data["status"])
         resources = data.get("resources")
         if resources is not None:
@@ -95,7 +103,7 @@ class JsonStore:
             raise ValueError("Falta la identidad del servicio persistente")
         elif data["installed"]:
             # Una instalación anterior no autoriza a adoptar recursos por su nombre.
-            data.update(auto=False, port=None, status=Status.UNVERIFIED)
+            data.update(auto=False, patch_auto=False, port=None, status=Status.UNVERIFIED)
         if not CATALOG[self.site].persistent and data.get("retained") is not None:
             raise ValueError("El sitio estático no admite volúmenes")
         data["events"] = tuple((float(t), str(msg)) for t, msg in data["events"])

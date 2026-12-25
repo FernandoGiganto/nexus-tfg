@@ -16,6 +16,9 @@ class Recipe:
     processes: int
     path: str
     retries: int
+    version: str
+    upstream: str
+    previous: str | None = None
     data_path: str | None = None
     storage: str = ""
     icon: str = "server"
@@ -26,15 +29,21 @@ class Recipe:
         return self.data_path is not None
 
 
+PREVIOUS_NGINX = (
+    "nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10"
+)
 NGINX = Recipe(
     "Nginx",
-    "nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+    "nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
     8080,
     "101:101",
     64,
     32,
     "/",
     6,
+    "1.30.9",
+    "nginx",
+    previous=PREVIOUS_NGINX,
 )
 KUMA = Recipe(
     "Uptime Kuma",
@@ -45,6 +54,8 @@ KUMA = Recipe(
     128,
     "/api/entry-page",
     35,
+    "2.5.13",
+    "louislam/uptime-kuma",
     data_path="/app/data",
     storage="SQLite",
     icon="radar",
@@ -59,6 +70,8 @@ GITEA = Recipe(
     192,
     "/api/healthz",
     45,
+    "28.5.0",
+    "go-gitea/gitea",
     data_path="/var/lib/gitea",
     storage="SQLite",
     icon="layers",

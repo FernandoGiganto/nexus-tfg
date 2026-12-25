@@ -2,6 +2,7 @@
 
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
@@ -40,8 +41,18 @@ class Runtime(Protocol):
     def probe(self, resources: Resources, *, wait: bool) -> Observation: ...
 
 
+@dataclass(frozen=True)
+class SecurityPatch:
+    previous: str
+    target: str
+    candidate: Callable[[], tuple[str, Runtime]]
+
+
 class Lab:
-    def __init__(self, store: Store, runtime: Runtime, state: State):
+    def __init__(
+        self, store: Store, runtime: Runtime, state: State, patch: SecurityPatch | None = None
+    ):
+        self._patch = patch
         self._store = store
         self._runtime = runtime
         self._state = state
@@ -64,7 +75,9 @@ class Lab:
 
     def _check(self, *, wait: bool = False) -> Status:
         observation = self._runtime.probe(self._resources(), wait=wait)
-        state = replace(self.state, status=observation.status, port=observation.port)
+        state = replace(
+            self.state, status=observation.status, port=observation.port, image=observation.image
+        )
         if state != self.state:
             self._commit(state, "Prueba funcional · " + state.status.value)
         return state.status
@@ -83,7 +96,9 @@ class Lab:
                 else:
                     return self._command(action)
             except OwnershipError:
-                blocked = replace(self.state, status=Status.UNVERIFIED, auto=False, port=None)
+                blocked = replace(
+                    self.state, status=Status.UNVERIFIED, auto=False, patch_auto=False, port=None
+                )
                 if self.state != blocked:
                     self._commit(blocked, "Identidad sin verificar · intervención bloqueada")
                 if action is not None:
@@ -102,11 +117,84 @@ class Lab:
         if not self.state.installed:
             return
         self._check()
-        if self.state.permits_recovery():
+        if (
+            self._patch
+            and self.state.patch_auto
+            and self.state.status is Status.HEALTHY
+            and self.state.image == self._patch.previous
+        ):
+            try:
+                self._apply_patch(self._patch)
+            except OwnershipError:
+                raise
+            except Conflict:
+                # El fallo ya está registrado y el reintento automático desarmado.
+                return
+        elif self.state.permits_recovery():
             # Persistir antes de actuar evita duplicar el intento tras un fallo.
             self._commit(replace(self.state, attempted=True), "Regla · intento único de arranque")
             self._runtime.start(self._resources())
             self._check(wait=True)
+
+    def _apply_patch(self, patch: SecurityPatch) -> None:
+        # El original sigue disponible hasta validar y persistir la sustitución.
+        old = self.state
+        original = self._resources()
+        if (
+            original.volume
+            or old.status is not Status.HEALTHY
+            or old.image != patch.previous
+            or patch.previous == patch.target
+        ):
+            raise Conflict
+        project, candidate = patch.candidate()
+        if project == old.project:
+            raise Conflict
+        self._commit(replace(old, patch_auto=False), f"Parche · preparando {project}")
+        created = None
+        try:
+            created = candidate.create(None)
+            candidate.start(created)
+            result = candidate.probe(created, wait=True)
+            if (
+                result.status is not Status.HEALTHY
+                or result.image != patch.target
+                or not result.port
+            ):
+                raise Unavailable
+            if self._check() is not Status.HEALTHY or self.state.image != patch.previous:
+                raise Unavailable
+            self._commit(
+                replace(
+                    self.state,
+                    project=project,
+                    resources=created,
+                    image=result.image,
+                    port=result.port,
+                    patch_auto=old.patch_auto,
+                ),
+                f"Parche verificado · {patch.target.split('@')[0]} · anterior {old.project}",
+            )
+        except (Unavailable, Conflict, OSError) as error:
+            if created:
+                try:
+                    candidate.remove(created)
+                except (Unavailable, Conflict, OSError):
+                    self._commit(self.state, f"Parche cancelado · revisar candidato {project}")
+                    raise Conflict from error
+            self._commit(self.state, f"Parche cancelado · se conserva {old.project}")
+            if isinstance(error, OwnershipError):
+                raise
+            raise Conflict from error
+        previous = self._runtime
+        self._runtime = candidate
+        try:
+            previous.remove(original)
+        except (Unavailable, Conflict, OSError):
+            self._commit(
+                replace(self.state, patch_auto=False),
+                f"Parche activo · revisar anterior {old.project}",
+            )
 
     def _command(self, action: Action) -> FirstLogin | None:
         state = self.state
@@ -142,6 +230,19 @@ class Lab:
             return login
         elif not state.installed:
             raise Conflict
+        elif action in (Action.PATCH_ON, Action.PATCH_OFF, Action.PATCH):
+            if not self._patch or self._resources().volume:
+                raise Conflict
+            if action is Action.PATCH_OFF:
+                self._commit(replace(state, patch_auto=False), "Parches automáticos desactivados")
+            elif self._check() is not Status.HEALTHY:
+                raise Conflict
+            elif action is Action.PATCH_ON:
+                self._commit(
+                    replace(self.state, patch_auto=True), "Parches del catálogo autorizados"
+                )
+            else:
+                self._apply_patch(self._patch)
         elif action in (Action.OBSERVE, Action.ARM):
             auto = action is Action.ARM
             if auto:

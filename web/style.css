@@ -101,10 +101,10 @@ legend,#plan-title {width:fit-content;padding:0;font-size:19px;letter-spacing:-.
 .switch [aria-pressed=true] {color:var(--accent);background:var(--selected);border-color:var(--accent)}
 #reset {margin-top:12px}
 #assistant,#log {margin-top:36px;border-top:1px solid var(--line);padding-top:24px}
-#assistant {max-width:650px;padding-top:0}
-#assistant summary {padding:16px 0;color:var(--muted);font-size:14px;cursor:pointer;width:fit-content}
-#assistant summary:hover,#assistant[open] summary {color:var(--text)}
-#assistant summary::marker {color:var(--accent)}
+#security,#assistant {max-width:650px;padding-top:0}
+#security summary,#assistant summary {padding:16px 0;color:var(--muted);font-size:14px;cursor:pointer;width:fit-content}
+#security summary:hover,#security[open]>summary,#assistant summary:hover,#assistant[open] summary {color:var(--text)}
+#security summary::marker,#assistant summary::marker {color:var(--accent)}
 #thread {max-height:34vh;overflow:auto;scrollbar-color:var(--line-strong) transparent}
 #thread p {white-space:pre-wrap;color:var(--text);margin:0 0 15px}
 #thread b {font-weight:400;color:var(--muted);display:block;margin-bottom:4px}
@@ -153,3 +153,14 @@ time {color:var(--muted);flex:none}
   #sites {display:grid;grid-template-columns:repeat(2,1fr)}
   #sites button:only-child {grid-column:1/-1}
 }
+
+#security {margin-top:0;border-top:1px solid var(--line)}
+#assistant[open]+#security {margin-top:20px}
+#risk {color:var(--warn);font-size:12px;overflow-wrap:anywhere}
+#risk:not(:empty)::before {content:" · "}
+#bulletins details {border-top:1px solid var(--raised)}
+#bulletins summary {font-size:13px;padding:12px 0}
+#bulletins p,#updates {margin-bottom:12px}
+#bulletins a {min-height:0;background:transparent;color:var(--text);font-size:13px;padding:0;text-decoration:underline;text-underline-offset:3px}
+#bulletins a:hover {color:var(--accent)}
+#updates .actions {margin-top:10px}

@@ -1,4 +1,4 @@
-# Manual de NEXUS 0.8
+# Manual de NEXUS 0.9
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
@@ -108,6 +108,22 @@ Prueba **Sitio 2** con el mensaje `Quiero instalar Nginx`. Compara el proyecto, 
 
 El asistente muestra hasta seis intercambios. Cada pregunta es independiente. Cambiar de servicio, instalar, retirar, recargar la página o cerrar sesión borra la conversación de la vista. Los eventos del servicio se conservan por separado.
 
+### Agente de seguridad
+
+1. Entra como administrador y despliega **Seguridad**. El servicio seleccionado se identifica por su imagen verificada. También se consulta la versión de Docker Engine y Compose. La vigilancia sigue funcionando con el navegador cerrado mientras NEXUS esté en ejecución. Usa systemd para mantenerla después de reiniciar la VM.
+2. Despliega cada componente para revisar la hora de consulta, los identificadores y los enlaces a la fuente. Las coincidencias indican que la versión entra en el intervalo publicado. **Verificar versión** significa que el formato o las correcciones publicadas requieren revisión manual. Comprueba los módulos activos y los posibles parches de tu distribución antes de concluir que el aviso te afecta.
+3. En una instancia anterior de Nginx, pulsa **Aplicar parche** para una sola sustitución o **Activar parches automáticos** para permitir las transiciones revisadas del catálogo. Este permiso es independiente de **Un arranque**. Solo se actúa con el servicio operativo. Tras la autorización, el monitor comprueba el cambio pendiente en su próximo ciclo.
+4. Comprueba el historial y abre el nuevo puerto local. Si usas un túnel SSH, actualízalo. El parche conserva la instancia lógica y sus permisos, pero crea un proyecto nuevo. Si falla la comprobación del candidato se conserva el anterior y se desactiva el reintento automático. Si el historial pide revisar un proyecto, comprueba los identificadores en Docker antes de retirar cualquier recurso.
+5. Pulsa **Desactivar parches automáticos** para revocar el permiso. Retirar el servicio descarta también esa autorización. Las aplicaciones con volumen y los componentes del anfitrión requieren mantenimiento manual.
+
+![Control de parches de la instancia de laboratorio](capturas/seguridad.png)
+
+[Ver el control de parches en móvil](capturas/seguridad-movil.png)
+
+El agente consulta hasta 30 boletines por fuente cada 15 minutos y vuelve a intentarlo a los 5 minutos si falla la consulta. Conserva en memoria el último resultado correcto del proceso. **Sin coincidencias** se limita a esa muestra. Si la fuente falla, revisa la fecha del último resultado. Con systemd puedes consultar los avisos locales mediante `journalctl -u nexus-tfg.service`.
+
+La versión 0.9 incluye un único cambio de imagen aprobado. Para incorporar otros parches hace falta actualizar el catálogo desde una revisión de confianza y reiniciar NEXUS. No se descargan instrucciones de las noticias. El inventario aún no incluye paquetes internos de las imágenes, Python, Ollama ni servicios ajenos a NEXUS.
+
 ### Comparar dos sitios
 
 Instala **Sitio 2** en **Solo observar**. Comprueba que cada sitio tiene su propio proyecto y puerto. Si cambias de sitio durante la revisión, el asistente descarta el plan y vuelve a la observación. Al volver a entrar en el panel como administrador se abre **Sitio 1**.
@@ -197,6 +213,7 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 - [ ] Reiniciar el panel y comprobar que conserva el identificador y la política sin reinstalar paquetes.
 - [ ] Comprobar el segundo sitio tras retirar el primero y verificar que se conserva su historial. Retirar el segundo sitio.
 - [ ] Comparar el plan solicitado por chat con el formulario y comprobar que el servicio sigue sin instalar antes de confirmar.
+- [ ] Comprobar la consulta de boletines y activar y revocar el permiso de parcheo sin alterar la política de recuperación.
 - [ ] En Kuma, crear una cuenta y acceder con ella en una sesión nueva tras reinstalar.
 - [ ] En Gitea, cambiar la contraseña inicial y comparar el contenido y el historial de un repositorio privado tras recuperar y reinstalar.
 
@@ -206,4 +223,4 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-Antes de activar systemd se prueba también la recuperación y reinstalación de Kuma y de Gitea con datos temporales. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.
+Antes de activar systemd se prueban la recuperación y reinstalación de Kuma y de Gitea con datos temporales y la sustitución del proyecto estático por la versión corregida de Nginx. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

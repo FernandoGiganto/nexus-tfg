@@ -1,6 +1,6 @@
 \chapter{Conclusiones y trabajo futuro}
 
-La versión 0.8 permite evaluar la instalación y la autorización. La utilidad de los agentes sigue abierta.
+La versión 0.9 permite evaluar la instalación y la autorización. La utilidad de los agentes sigue abierta.
 
 \section{Conclusiones del trabajo}
 
@@ -8,12 +8,12 @@ La versión 0.8 permite evaluar la instalación y la autorización. La utilidad 
 
 \textbf{OE2. Autorización.} En Nginx se limitó la consulta al sitio asignado y la recuperación a un intento por permiso. Retirar un sitio conservó el historial del otro. En Ubuntu, reiniciar el panel después de una segunda caída no permitió reutilizar el permiso anterior. Si falla la escritura del estado, el servicio puede quedar detenido hasta que intervenga el administrador. En Kuma, la cuenta siguió siendo válida al cambiar de contenedor y el uso compartido del volumen bloqueó la retirada. En Gitea se conservaron el archivo y los dos cambios del repositorio privado tras la recuperación y la reinstalación.
 
-\textbf{OE3. Agentes.} El chat y el formulario mostraron el mismo plan en observación. Qwen3 identificó el permiso al recibirlo ya calculado, aunque confundió el estado con la causa de la parada. Queda evaluar la coordinación de agentes.
+\textbf{OE3. Agentes.} El chat y el formulario mostraron el mismo plan en observación. Qwen3 identificó el permiso al recibirlo ya calculado, aunque confundió el estado con la causa de la parada. La vigilancia de avisos y la autorización del parche se verificaron por separado.
 
 \textbf{OE4. Comparación.} Se ha definido un protocolo inicial y se han separado los casos recuperables de los que requieren abstención. Aún se desconocen la diferencia de eficacia, el coste temporal y la frecuencia de propuestas inadecuadas.
 
 \section{Líneas de trabajo futuro}
 
-La siguiente etapa permitirá definir perfiles de servicio con límites, datos persistentes, pruebas funcionales y permisos de intervención. Se estudiará cómo registrar cada propuesta y la decisión del ejecutor. También queda comprobar la restauración desde copias independientes.
+La siguiente etapa permitirá definir perfiles de servicio con límites, datos persistentes, pruebas funcionales y permisos de intervención. Se estudiará cómo registrar cada propuesta y la decisión del ejecutor. Quedan pendientes la distribución autenticada de parches y la restauración desde copias independientes.
 
 El piloto deberá verificar que el controlador puede reconstruir el resultado sin consultar el diagnóstico del agente. Una vez fijados los límites y las condiciones de éxito, se podrán ejecutar las series comparativas y examinar en qué escenarios una intervención automática aporta una mejora medible.

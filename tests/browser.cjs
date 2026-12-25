@@ -30,6 +30,20 @@ const assert = require("node:assert/strict");
     const post = (action, h) => page.request.post(origin+"/api/"+action, {headers:h});
     assert.equal((await post("install", headers)).status(), 401);
     assert.equal((await post("register", {...headers, Origin:"https://example.org"})).status(), 403);
+    if (process.env.NEXUS_SHOTS) {
+      // Las capturas del manual excluyen el inventario de software del anfitrión.
+      await page.addInitScript(() => {
+        const read = Response.prototype.json;
+        Response.prototype.json = async function() {
+          const data = await read.call(this);
+          for (const snapshot of [data,data?.review]) {
+            if (snapshot?.security) snapshot.security = snapshot.security.filter(row =>
+              row.name === snapshot.plan.name);
+          }
+          return data;
+        };
+      });
+    }
     await page.goto(url);
     const click = action => page.locator('[data-action="'+action+'"]:visible').first().click();
     const status = label => page.getByText(label, {exact:true}).first().waitFor();
@@ -73,6 +87,7 @@ const assert = require("node:assert/strict");
     assert.equal(await observer.locator("#sites button").count(),1);
     assert(await observer.locator("#site-web-2").isVisible());
     assert(await observer.locator("#assistant").isHidden());
+    assert(await observer.locator("#security").isHidden());
     const viewerToken = await observer.evaluate(() => sessionStorage.token);
     assert.equal((await post("install",{Origin:origin,Authorization:"Bearer "+viewerToken})).status(),403);
     assert.equal((await post("state",{Origin:origin,Authorization:"Bearer "+viewerToken})).status(),403);
@@ -163,6 +178,20 @@ const assert = require("node:assert/strict");
     await page.locator("#reset").waitFor();
     await page.setViewportSize({width:1280,height:800});
     await capture("recuperacion");
+    await page.locator("#security > summary").click();
+    await click("patch-on");
+    await page.locator('[data-action="patch-off"]').waitFor();
+    assert((await (await post("state",headers)).json()).patch.automatic);
+    assert(await page.locator('[data-action="patch"]').isHidden());
+    await capture("seguridad");
+    await page.setViewportSize({width:375,height:812});
+    await fits();
+    await capture("seguridad-movil");
+    await page.setViewportSize({width:1280,height:800});
+    await click("patch-off");
+    await page.locator('[data-action="patch-on"]').waitFor();
+    assert(!(await (await post("state",headers)).json()).patch.automatic);
+    await page.locator("#security > summary").click();
     assert.equal(await page.locator("#thread p").count(),0);
     // El navegador recibe texto hostil simulado sin consultar ningún modelo del anfitrión.
     await page.locator("#assistant summary").click();
@@ -218,7 +247,19 @@ const assert = require("node:assert/strict");
     await selectSite("web-2");
     await click("start");
     await status("Operativo");
+    // Una pulsación durante un sondeo lento no se pierde ni cambia de servicio.
+    let releasePoll;
+    const holdPoll = new Promise(resolve => { releasePoll = resolve; });
+    const polling = new Promise(resolve => {
+      page.route("**/api/services/web-2/state", async route => {
+        resolve();
+        await holdPoll;
+        await route.continue();
+      }, {times:1});
+    });
+    await polling;
     await click("remove");
+    releasePoll();
     await status("Configura Nginx");
     assert(await page.locator('input[value="observe"]').isChecked());
     await page.locator('input[value="auto"]').check();
@@ -252,6 +293,8 @@ const assert = require("node:assert/strict");
     };
     const readKuma = () => JSON.parse(fs.readFileSync(dir+"/state-kuma.json"));
     const first = readKuma();
+    assert((await post("services/kuma/patch-on",headers)).status()===409);
+    assert(await page.locator('[data-action="patch-on"]').isHidden());
     const password = require("node:crypto").randomBytes(20).toString("hex");
     const checkKuma = async create => {
       const app = await browser.newPage();

@@ -33,9 +33,7 @@ El prototipo se limita a un administrador y cuentas de lectura por instancia, un
 
 \textbf{CU-02. Aplicar dos políticas tras reiniciar el servidor.} El administrador prepara dos proyectos con la misma imagen. Autoriza un arranque para el primero y mantiene el segundo en observación porque está en mantenimiento. Antes de reiniciar la máquina comprueba que ambos responden e identifica cada uno por el contenido que devuelve.
 
-Al comprobar si cada sitio responde tras el reinicio se distinguen cuatro combinaciones. Si responden los dos, debe investigarse qué inició el segundo sin el permiso previsto. Si ambos permanecen detenidos, la recuperación del primero sigue pendiente. Si solo responde el segundo, hay que investigar tanto el destino de la intervención como la falta de respuesta del primero. El resultado esperado exige que responda el primero con su propio identificador, que el intento figure consumido en su historial y que el segundo siga detenido.
-
-La comprobación de los puertos abiertos por sí sola sería insuficiente, ya que el motor puede asignar un puerto distinto después de una parada. Tampoco basta una captura final para descartar que el segundo contenedor haya arrancado y se haya detenido entre dos consultas. La evaluación comparativa deberá recoger los eventos del motor durante todo el intervalo de observación.
+Tras el reinicio, el primero debe devolver su identificador y registrar el consumo del permiso. El segundo debe permanecer detenido. El puerto puede cambiar y una captura final podría ocultar arranques transitorios. La comparación deberá recoger los eventos del motor durante todo el intervalo.
 
 \textbf{CU-03. Delegar la consulta de un sitio.} El administrador crea un lector para el segundo sitio. Al iniciar sesión, el lector debe poder reconocer su proyecto y consultar su historial sin recibir el estado del primero. La comprobación incluye una petición directa a la ruta del primer sitio. Al revocar la cuenta se exige que la siguiente consulta al segundo sitio también falle.
 
@@ -43,14 +41,16 @@ La comprobación de los puertos abiertos por sí sola sería insuficiente, ya qu
 
 \textbf{CU-05. Recuperar un repositorio privado.} El administrador instala Gitea y cambia la contraseña inicial. Un usuario crea un repositorio privado y modifica su contenido. Tras una parada y tras sustituir el contenedor, el usuario debe poder consultar los mismos cambios y recuperar el archivo. La consulta anónima del historial debe seguir bloqueada.
 
-\textbf{CU-06. Revisar una instalación por chat.} El administrador selecciona una instancia y solicita la instalación desde el asistente. El plan debe coincidir con el del formulario en observación. Antes de confirmar se puede volver al formulario sin crear recursos. El texto de una pregunta o de una respuesta del modelo carece de autoridad para cambiar el destino o conceder un arranque.
+\textbf{CU-06. Revisar una instalación por chat.} Al solicitar la instalación de una instancia, el plan debe coincidir con el del formulario en observación. Volver al formulario antes de confirmar no debe crear recursos. El chat carece de autoridad para cambiar el destino o conceder un arranque.
 
-\section{Matriz de trazabilidad de la versión 0.8}
+\textbf{CU-07. Revisar avisos y autorizar un parche.} El administrador consulta los avisos de la versión desplegada y distingue los datos pendientes de revisión. Para un sitio sin datos persistentes puede autorizar una transición del catálogo. Si el candidato falla, el sitio original debe permanecer registrado y la autorización automática debe quedar revocada.
 
-{\singlespacing\fontsize{10}{12}\selectfont
-\renewcommand{\arraystretch}{1.2}
+\section{Matriz de trazabilidad de la versión 0.9}
+
+{\singlespacing\fontsize{9.5}{10.8}\selectfont
+\renewcommand{\arraystretch}{1.04}
 \begin{longtable}{@{}L{1.4cm}L{1.7cm}L{5.7cm}L{5cm}@{}}
-\caption{Requisitos y comprobaciones de la versión 0.8}\\
+\caption{Requisitos y comprobaciones de la versión 0.9}\\
 \toprule
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
@@ -59,23 +59,25 @@ La comprobación de los puertos abiertos por sí sola sería insuficiente, ya qu
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
 \endhead
-RF01 & OE1 & Diagnosticar el entorno sin instalar paquetes ni crear estado & Pruebas del instalador y comprobación en Debian\\ \addlinespace
-RF02 & OE1 & Solicitar confirmación antes de usar APT en Ubuntu 24.04 & Pruebas con dobles y VM Ubuntu 24.04.5\\ \addlinespace
-RF03 & OE1 & Revisar el plan, volver y desplegar con la política elegida & Recorrido en Chromium con ambas políticas\\ \addlinespace
-RF04 & OE2 & Conservar la observación si la primera verificación falla & Prueba de sonda fallida con motor simulado\\ \addlinespace
-RF05 & OE2 & Arrancar como máximo una vez por permiso y verificar el servicio & Ciclo Docker, fallo de escritura e interrupción simulada\\ \addlinespace
-RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada y consulta a un modelo local\\ \addlinespace
-RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace
-RF08 & OE2 & Restablecer el acceso del administrador sin modificar lectores ni permisos de servicio & Terminal, bloqueo y persistencia\\ \addlinespace
-RF09 & OE1, OE2 & Reiniciar el panel con Linux sin reabrir el alta ni renovar permisos consumidos & Unidad de systemd y reinicio en VM\\ \addlinespace
-RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de intervenir & Colisiones, red compartida y vinculación\\ \addlinespace
-RF11 & OE2 & Separar por sitio el estado, la recuperación, los eventos y los lectores & Pasarela, dos sitios en Chromium y reinicio en VM\\ \addlinespace
-RF12 & OE1, OE2 & Conservar los datos al reinstalar Kuma y bloquear volúmenes ajenos o compartidos & Cuenta en Chromium, marcador en Docker y pruebas de identidad\\ \addlinespace
-RF13 & OE1, OE2 & Restringir el alta de Gitea y conservar un repositorio privado tras reinstalar & Primer acceso en Chromium, historial, contenido y consulta anónima en Docker\\ \addlinespace
-RF14 & OE2, OE3 & Revisar por chat el mismo plan en observación sin ejecutar cambios & Pasarela, comparación en Chromium y denegación a lectores\\ \addlinespace
-RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace
-RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace
-RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace
+RF01 & OE1 & Diagnosticar el entorno sin instalar paquetes ni crear estado & Pruebas del instalador y comprobación en Debian\\ \addlinespace[3pt]
+RF02 & OE1 & Solicitar confirmación antes de usar APT en Ubuntu 24.04 & Pruebas con dobles y VM Ubuntu 24.04.5\\ \addlinespace[3pt]
+RF03 & OE1 & Revisar el plan, volver y desplegar con la política elegida & Recorrido en Chromium con ambas políticas\\ \addlinespace[3pt]
+RF04 & OE2 & Conservar la observación si la primera verificación falla & Prueba de sonda fallida con motor simulado\\ \addlinespace[3pt]
+RF05 & OE2 & Arrancar como máximo una vez por permiso y verificar el servicio & Ciclo Docker, fallo de escritura e interrupción simulada\\ \addlinespace[3pt]
+RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada y consulta a un modelo local\\ \addlinespace[3pt]
+RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace[3pt]
+RF08 & OE2 & Restablecer el acceso del administrador sin modificar lectores ni permisos de servicio & Terminal, bloqueo y persistencia\\ \addlinespace[3pt]
+RF09 & OE1, OE2 & Reiniciar el panel con Linux sin reabrir el alta ni renovar permisos consumidos & Unidad de systemd y reinicio en VM\\ \addlinespace[3pt]
+RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de intervenir & Colisiones, red compartida y vinculación\\ \addlinespace[3pt]
+RF11 & OE2 & Separar por sitio el estado, la recuperación, los eventos y los lectores & Pasarela, dos sitios en Chromium y reinicio en VM\\ \addlinespace[3pt]
+RF12 & OE1, OE2 & Conservar los datos al reinstalar Kuma y bloquear volúmenes ajenos o compartidos & Cuenta en Chromium, marcador en Docker y pruebas de identidad\\ \addlinespace[3pt]
+RF13 & OE1, OE2 & Restringir el alta de Gitea y conservar un repositorio privado tras reinstalar & Primer acceso en Chromium, historial, contenido y consulta anónima en Docker\\ \addlinespace[3pt]
+RF14 & OE2, OE3 & Revisar por chat el mismo plan en observación sin ejecutar cambios & Pasarela, comparación en Chromium y denegación a lectores\\ \addlinespace[3pt]
+RF15 & OE2, OE3 & Consultar avisos por versión e identificar datos inciertos o caducados & Intervalos, errores de red y reintentos\\ \addlinespace[3pt]
+RF16 & OE1, OE2 & Aplicar solo parches autorizados y conservar el original ante un candidato fallido & Sustitución en Docker y fallos simulados\\ \addlinespace[3pt]
+RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[3pt]
+RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace[3pt]
+RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace[3pt]
 \bottomrule
 \end{longtable}}
 \fuente

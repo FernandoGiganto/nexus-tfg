@@ -122,6 +122,18 @@
   <p id="privacy" hidden>Se enviarán la pregunta y hasta 8 eventos a Ollama. Evita incluir secretos.</p>
   <p id="chat-status" role="status"></p>
 </details>
+<details id="security" hidden>
+  <summary>Seguridad<span id="risk"></span></summary>
+  <div id="updates" hidden>
+    <p id="patch-state"></p>
+    <div class="actions">
+      <button data-action="patch" hidden>Aplicar parche</button>
+      <button class="sub" data-action="patch-on" hidden>Activar parches automáticos</button>
+      <button class="sub" data-action="patch-off" hidden>Desactivar parches automáticos</button>
+    </div>
+  </div>
+  <div id="bulletins"></div>
+</details>
 <section id="log" hidden><h2><svg><use href="#i-terminal"/></svg>Historial</h2>
 <div id="events"></div></section>
 </div>

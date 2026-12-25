@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.8 incorpora un asistente por servicio. El administrador puede consultar el estado, preparar un plan de instalación y pedir un diagnóstico opcional a un modelo local. Los dos sitios Nginx, Uptime Kuma y Gitea son casos de prueba para evaluar políticas, permisos y persistencia. El objetivo es que cada usuario elija los servicios de su servidor.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.9 incorpora vigilancia de seguridad y un asistente por servicio. El administrador puede consultar el estado, preparar un plan de instalación y pedir un diagnóstico opcional a un modelo local. Los dos sitios Nginx, Uptime Kuma y Gitea son casos de prueba para evaluar políticas, permisos y persistencia. El objetivo es que cada usuario elija los servicios de su servidor.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
@@ -56,6 +56,12 @@ Detén NEXUS con Ctrl+C o con `sudo systemctl stop nexus-tfg.service`. Desde una
 
 La operación funciona sin Docker ni sudo. Durante la parada se interrumpe la vigilancia. Se conservan el proyecto, la política y los lectores. Consulta el [procedimiento y sus límites](docs/manual/README.md#recuperar-el-acceso-de-administración).
 
+## Agente de seguridad
+
+Abre **Seguridad** en el servicio seleccionado. Mientras NEXUS está en marcha consulta cada 15 minutos los [boletines de Nginx](https://nginx.org/en/security_advisories.html) y los [avisos de los repositorios en GitHub](https://docs.github.com/en/rest/security-advisories/repository-advisories). Cruza las versiones localmente. Las coincidencias requieren comprobar el alcance del aviso. Para mantener la vigilancia tras cerrar la terminal, usa el [arranque persistente](#arranque-persistente-opcional).
+
+El permiso de parcheo se concede por instancia. El primer cambio admitido sustituye el sitio estático de laboratorio Nginx 1.27.5 por 1.30.9. La imagen de destino está fijada por digest en el catálogo. Las instalaciones nuevas usan directamente 1.30.9. La actualización cambia el proyecto y el puerto. Los avisos de red no autorizan imágenes nuevas. Revisa el [procedimiento y sus límites](docs/manual/README.md#agente-de-seguridad).
+
 ## Asistente por servicio
 
 Selecciona el servicio y abre **Asistente**. Escribe `estado`, `historial`, `recuperación` o `plan`. Para preparar una instalación también puedes escribir `instalar`. Revisa la propuesta en **Solo observar** y confirma con el botón de instalación. El [manual](docs/manual/README.md#asistente-por-servicio) incluye capturas y las condiciones para cambiar la política.
@@ -83,7 +89,7 @@ Para probar la conexión con Ollama de forma independiente, ejecuta `NEXUS_MODEL
 ## Próximos hitos
 
 1. Permitir que cada usuario defina sus servicios mediante perfiles validados, con recursos, datos, comprobaciones y permisos explícitos. Las nuevas aplicaciones concretas quedan aplazadas.
-2. Separar las propuestas de los agentes de las decisiones del ejecutor y verificar la reversión de cambios.
+2. Distribuir un catálogo de parches autenticado y probar las restauraciones antes de automatizar migraciones de servicios con datos.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 
 ## Desarrollo y calidad

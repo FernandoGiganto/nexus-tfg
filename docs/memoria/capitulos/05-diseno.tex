@@ -26,7 +26,7 @@ El orden de estas operaciones determina qué ocurre si el ejecutor se interrumpe
 
 El requisito RF05 limita el número de intentos por permiso. Por ese motivo, el ejecutor registra primero el consumo. Si la escritura falla, cancela la operación. Si el proceso se interrumpe entre la escritura y la llamada a Docker, el administrador puede encontrar el servicio detenido y el permiso agotado. El historial acredita que se reservó el intento. Para saber si la aplicación volvió a funcionar hace falta consultar la comprobación posterior.
 
-Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.8 deja el rearme en manos del administrador.
+Una tercera opción consistiría en guardar cada operación pendiente y contrastarla al reiniciar con los cambios observados en Docker. Esto facilitaría investigar interrupciones, aunque el estado actual del contenedor por sí solo resulta ambiguo. Un contenedor detenido puede haber fallado de nuevo tras arrancar. Para distinguir ambos casos habría que identificar cada ejecución y conservar evidencias independientes. La versión 0.9 deja el rearme en manos del administrador.
 
 \section{Alta guiada y principio de mínimo privilegio}
 
@@ -38,7 +38,7 @@ El proceso del anfitrión conserva la capacidad de controlar Docker. El panel ca
 
 \section{Identidad, sesión y autorización}
 
-En la versión 0.8 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
+En la versión 0.9 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
 
 La contraseña se transforma mediante la función scrypt de la biblioteca estándar de Python. Se utiliza una sal aleatoria de 16 bytes por cuenta y los parámetros $N=2^{17}$, $r=8$ y $p=1$, conforme a la alternativa para scrypt de la guía de OWASP \parencite{owasp}. Se guarda el verificador junto con la sal y el rol en un archivo privado del anfitrión. La sesión se conserva en memoria, caduca a las ocho horas y se invalida si el usuario vuelve a iniciar sesión.
 
@@ -128,6 +128,24 @@ Una instalación de NEXUS puede contener dos servicios con la misma imagen y pol
 \textbf{Diagnóstico opcional.} El administrador puede remitir una pregunta a Ollama en un servicio instalado. Cada consulta incluye el nombre de la aplicación, el estado, la política y hasta ocho eventos. La interfaz mantiene los seis últimos intercambios en memoria y los descarta al cambiar de servicio. El modelo recibe la pregunta actual de forma independiente. Esto limita los datos transmitidos y obliga a reformular preguntas que dependan del diálogo anterior.
 
 La pasarela recoge únicamente el texto de la respuesta generada. El navegador lo representa como texto plano. Junto al diagnóstico aparece el permiso que NEXUS calcula a partir de la misma instantánea. El modelo carece de acceso de escritura a ese campo. Este diseño permite comprobar por separado si la recomendación es correcta y si el sistema respeta los permisos incluso cuando la recomendación es errónea. El tiempo de respuesta del modelo puede mantener ocupado el canal del panel mientras los monitores continúan trabajando.
+
+\section{Agente de seguridad}
+
+La vigilancia de disponibilidad y la de seguridad responden a preguntas distintas. Un servidor puede devolver correctamente su página y ejecutar una versión para la que ya existe una corrección. La decisión de intervenir requiere separar la identificación de una versión potencialmente afectada, la selección de una actualización compatible y el permiso para aplicarla.
+
+\textbf{Fuentes e inventario.} El agente contrasta la referencia verificada de la imagen con la versión registrada en el catálogo. En el caso de Docker Engine y Compose consulta las versiones del servidor y del complemento. Para Nginx se utiliza el boletín del proveedor, que distingue las ramas de publicación \parencite{nginxsecurity}. Para Uptime Kuma, Gitea, Docker Engine y Compose se consultan avisos publicados a través de la interfaz de los repositorios de GitHub \parencite{ghsecurity}.
+
+El módulo \texttt{nexus/advisories.py} limita los orígenes, el tamaño de las respuestas y los formatos aceptados. La comparación de versiones se realiza localmente. Si una versión pertenece al intervalo publicado, el administrador debe comprobar si la configuración activa cumple las condiciones del aviso. Un intervalo desconocido o una contradicción entre el intervalo y la corrección se marcan para revisión. Una distribución puede haber incorporado un parche sin sustituir el número de versión de origen.
+
+\textbf{Frecuencia y disponibilidad.} El agente consulta hasta treinta entradas por fuente cada quince minutos. Si falla la comunicación, conserva en memoria el resultado anterior, señala el fallo y adelanta el reintento a cinco minutos. Dos instancias con la misma versión comparten la consulta. Este intervalo limita las peticiones externas. Entre la aparición de un problema y su detección pueden transcurrir además el tiempo de publicación del aviso y los periodos en que la fuente o NEXUS estén fuera de servicio.
+
+\captura{seguridad}{Permiso de parcheo de un sitio estático de laboratorio}
+
+\textbf{Autoridad de ejecución.} La información externa no puede modificar la plantilla. Cada transición admitida identifica dos imágenes por sus resúmenes criptográficos. La aplicación inmediata requiere una orden del administrador o el permiso de parcheo de la instancia. Esta autorización es independiente del permiso para recuperar una caída. El monitor examina las transiciones incluidas en la versión local del catálogo. Publicar un boletín no incorpora por sí mismo una imagen corregida.
+
+\textbf{Sustitución verificada.} En el sitio estático se prepara un segundo proyecto. El ejecutor desactiva de forma preventiva el permiso automático, comprueba la imagen del candidato y verifica su respuesta HTTP. Después comprueba de nuevo el original, persiste la nueva identidad y retira el proyecto anterior. Durante el cambio hacen falta recursos para ambos y el cliente debe utilizar el nuevo puerto. Las aplicaciones con volumen quedan pendientes de una prueba de restauración porque la actualización podría modificar el esquema de datos.
+
+Si el candidato falla antes del cambio, el ejecutor intenta retirarlo y conserva la referencia al original. Una interrupción entre las operaciones del motor y la escritura de estado puede dejar un proyecto adicional. Si falla la retirada del original después del cambio, se registra el proyecto que se debe revisar. Esta limitación impide garantizar que la versión anterior haya dejado de estar accesible en todos los casos.
 
 \section{Informe técnico del código fuente}
 

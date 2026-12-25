@@ -2,7 +2,7 @@
 
 La evidencia disponible permite examinar la instalación, los permisos y una recuperación basada en reglas. Para valorar el efecto de los agentes se propone un experimento separado con un controlador externo.
 
-\section{Evidencia disponible en la versión 0.8}
+\section{Evidencia disponible en la versión 0.9}
 
 Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.13.5 y Docker Compose 5.7.0. El diagnóstico detectó ocupado el puerto 8787 y finalizó antes de iniciar el panel. Con el puerto 18787 se verificó el acceso a Docker. Las pruebas usaron un directorio temporal, proyectos de laboratorio y un navegador Chromium automatizado.
 
@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 86 pruebas superadas, incluidas cinco con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 101 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -41,6 +41,8 @@ En Chromium se verificó la entrega inicial de la contraseña al administrador, 
 
 \textbf{Equivalencia del plan.} Para RF14 se comparó la vista de instalación solicitada por chat con la del formulario en los cuatro proyectos mediante dobles del laboratorio. En Chromium se registró el texto del plan en observación y se volvió al formulario para seleccionar un arranque automático. Al solicitar la instalación por chat, el plan coincidió con el registrado inicialmente. El servicio permaneció sin instalar hasta confirmar la operación.
 
+La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51859798316}{ejecución de la revisión 1f5637f} comprobó también en Ubuntu que solicitar el plan del segundo sitio dejaba intacto el estado previo a la confirmación.
+
 \textbf{Respuesta simulada del modelo.} En la prueba del navegador se sustituyó una respuesta por otra con una etiqueta de botón, una ruta de retirada y un campo de revisión. El mensaje apareció como texto. El panel mantuvo el servicio instalado y la revisión cerrada. La prueba de la pasarela verificó por separado que un lector careciera de acceso al chat y que el adaptador del modelo recibiera únicamente el contexto de la instancia elegida.
 
 \textbf{Prueba de integración con un modelo local.} Se utilizó Ollama con el modelo \texttt{qwen3:8b} (identificador local \texttt{500a1f067a9f}), temperatura cero y un límite de 256 tokens de generación. La pasarela recibió el estado de un servicio simulado con cuatro eventos. Se había observado una parada, se había consumido el único intento, el servicio había vuelto a estar operativo y se había detectado otra parada. La pregunta solicitaba explicar por qué seguía detenido y qué permiso quedaba. Los eventos permitían determinar el permiso disponible, pero carecían de información sobre el origen de la segunda parada.
@@ -48,6 +50,12 @@ En Chromium se verificó la entrega inicial de la contraseña al administrador, 
 En la primera ejecución la pasarela devolvió el código 503. Al reproducir la petición, Ollama respondió con el código 200, indicó que había alcanzado el límite de generación y devolvió el campo de respuesta vacío. Al desactivar la opción \texttt{think} se obtuvo texto. El modelo atribuyó la parada a posibles problemas de configuración o permisos sin pruebas que sustentaran esa explicación. Tampoco identificó el intento consumido a partir de los dos indicadores lógicos de la política.
 
 Se modificó el adaptador para expresar el permiso en lenguaje natural y pedir que se distinguiera entre la causa de la caída y la ausencia de otro arranque. En la repetición el modelo identificó que el intento se había consumido, aunque describió el propio estado detenido como causa de la parada. La pasarela devolvió el permiso calculado por separado. En ningún caso se invocaron operaciones del laboratorio. El ensayo se puede repetir mediante el ensayo de chat descrito en el repositorio. Se cambiaron tanto el contexto como las instrucciones, por lo que esta observación aislada no permite atribuir el resultado a un único factor ni estimar la precisión del modelo.
+
+\textbf{Vigilancia de boletines.} En la consulta de desarrollo de RF15 se revisaron las primeras treinta entradas de Nginx. Se observaron 26 coincidencias por intervalo para la versión 1.27.5 y ninguna para la 1.30.9. El resultado depende del contenido y del orden del boletín en la fecha de consulta. No equivale al número de fallos que se puedan reproducir en la configuración de prueba. Los ensayos con respuestas simuladas comprobaron además el rechazo de redirecciones, el tratamiento de rangos ambiguos y la conservación del último resultado al perder la conexión.
+
+\textbf{Parche de un sitio estático.} Para RF16 se creó en Docker un sitio con la imagen anterior de Nginx y se autorizó el parche. Se reconstruyó el supervisor desde el estado persistido y se ejecutó un ciclo de vigilancia. Tras verificar la nueva imagen y el marcador HTTP, cambiaron el proyecto y el identificador de contenedor. Se comprobó que el inventario anterior estuviera vacío y que el servicio continuara operativo después de recargar el estado. El permiso de recuperación permaneció desactivado.
+
+Con dobles del motor se provocaron fallos de descarga, de respuesta HTTP, de identidad, de escritura del estado y de retirada del original. Se comprobó la diferencia entre descartar un candidato fallido y conservar una sustitución ya registrada cuando solo queda pendiente retirar el proyecto anterior. Estos ensayos cubren la transición incluida en el catálogo. La aplicación automática a servicios con bases de datos queda fuera de su alcance.
 
 \textbf{Volumen compartido.} Se creó un segundo contenedor con el volumen de prueba montado en modo de lectura. El monitor desactivó el permiso automático y el ejecutor rechazó la retirada. La consulta a Docker confirmó que Kuma seguía en ejecución. Al eliminar el segundo contenedor se mantuvo el modo de observación hasta que se autorizó otro intento. La ausencia del volumen, el cambio de etiquetas y los montajes inesperados se comprobaron por separado con dobles o datos de inspección simulados.
 

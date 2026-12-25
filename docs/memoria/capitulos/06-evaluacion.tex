@@ -63,6 +63,10 @@ La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51848633621}{
 
 \textbf{Comprobación tras incorporar RF10.} La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51850523805}{ejecución de la revisión 66418af} repitió en Ubuntu los ensayos de identidad, incluida la red compartida y la vinculación de la plantilla anterior. También completó el reinicio del sistema y la recuperación del sitio. El ejecutor pudo reconocer los recursos registrados antes del reinicio y mantuvo el límite de un arranque autorizado.
 
+\textbf{Recuperación selectiva tras el reinicio.} En la \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51852798101}{ejecución de la revisión 23b18e3} se desplegaron dos sitios operativos en la misma máquina virtual. Tras reiniciar Ubuntu, el primero respondió con su identificador y constaba un intento consumido. El segundo figuraba detenido y sin intentos. Después de provocar otra parada del primero y reiniciar el panel, ambos figuraban detenidos. Se retiró el primero, se comprobó que el historial del segundo permanecía intacto y se arrancó el segundo manualmente. El cliente recibió el identificador de este último.
+
+La prueba de RF11 comprueba los estados en los puntos de observación. Para detectar posibles arranques transitorios entre consultas haría falta un registro independiente del motor.
+
 Este ensayo verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
 
 \section{Diseño comparativo previsto}

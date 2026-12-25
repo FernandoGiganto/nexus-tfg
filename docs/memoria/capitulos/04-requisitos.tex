@@ -8,7 +8,7 @@ El administrador inicia NEXUS, elige una política y puede detener el ensayo o r
 
 El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y dos proyectos de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
 
-\section{Caso de uso principal}
+\section{Casos de uso}
 
 \textbf{CU-01. Desplegar y supervisar un sitio web.} El usuario dispone de acceso al servidor y ha clonado el repositorio. Al finalizar, debe poder identificar qué se ha instalado, si funciona y qué puede hacer el sistema ante una caída.
 
@@ -31,6 +31,14 @@ El prototipo se limita a un administrador y cuentas de lectura por instancia, un
 
 \textbf{Excepciones relevantes.} Si el puerto del panel está ocupado, el arranque se interrumpe. Si la primera verificación falla, el servicio queda en observación. Si falla la persistencia del permiso, el arranque automático se cancela. Si el contenedor sigue activo y falla HTTP, la regla de arranque no es aplicable.
 
+\textbf{CU-02. Aplicar dos políticas tras reiniciar el servidor.} El administrador prepara dos proyectos con la misma imagen. Autoriza un arranque para el primero y mantiene el segundo en observación porque está en mantenimiento. Antes de reiniciar la máquina comprueba que ambos responden e identifica cada uno por el contenido que devuelve.
+
+Al comprobar si cada sitio responde tras el reinicio se distinguen cuatro combinaciones. Si responden los dos, debe investigarse qué inició el segundo sin el permiso previsto. Si ambos permanecen detenidos, la recuperación del primero sigue pendiente. Si solo responde el segundo, hay que investigar tanto el destino de la intervención como la falta de respuesta del primero. El resultado esperado exige que responda el primero con su propio identificador, que el intento figure consumido en su historial y que el segundo siga detenido.
+
+La comprobación de los puertos abiertos por sí sola sería insuficiente, ya que el motor puede asignar un puerto distinto después de una parada. Tampoco basta una captura final para descartar que el segundo contenedor haya arrancado y se haya detenido entre dos consultas. La evaluación comparativa deberá recoger los eventos del motor durante todo el intervalo de observación.
+
+\textbf{CU-03. Delegar la consulta de un sitio.} El administrador crea un lector para el segundo sitio. Al iniciar sesión, el lector debe poder reconocer su proyecto y consultar su historial sin recibir el estado del primero. La comprobación incluye una petición directa a la ruta del primer sitio. Al revocar la cuenta se exige que la siguiente consulta al segundo sitio también falle.
+
 \section{Matriz de trazabilidad de la versión 0.5}
 
 {\singlespacing\fontsize{10}{12}\selectfont
@@ -51,14 +59,14 @@ RF03 & OE1 & Revisar el plan, volver y desplegar con la política elegida & Reco
 RF04 & OE2 & Conservar la observación si la primera verificación falla & Prueba de sonda fallida con motor simulado\\ \addlinespace
 RF05 & OE2 & Arrancar como máximo una vez por permiso y verificar el servicio & Ciclo Docker, fallo de escritura e interrupción simulada\\ \addlinespace
 RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada. Pendiente el modelo real\\ \addlinespace
-RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace
-RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace
-RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace
 RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace
 RF08 & OE2 & Restablecer el acceso del administrador sin modificar lectores ni permisos de servicio & Terminal, bloqueo y persistencia\\ \addlinespace
 RF09 & OE1, OE2 & Reiniciar el panel con Linux sin reabrir el alta ni renovar permisos consumidos & Unidad de systemd y reinicio en VM\\ \addlinespace
 RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de intervenir & Colisiones, red compartida y vinculación\\ \addlinespace
-RF11 & OE2 & Separar el estado, la recuperación, el historial y el acceso de lectura de dos sitios & Pasarela, migración de cuentas y dos despliegues en Chromium\\ \addlinespace
+RF11 & OE2 & Separar por sitio el estado, la recuperación, los eventos y los lectores & Pasarela, dos sitios en Chromium y reinicio en VM\\ \addlinespace
+RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace
+RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace
+RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace
 \bottomrule
 \end{longtable}}
 \fuente

@@ -4,7 +4,7 @@
 
 ## 1. Preparar una máquina de laboratorio
 
-Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. El primer destino de instalación automática es Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El camino con dependencias ya presentes se ha probado en Debian 13. La [instalación en VM limpia](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51852798101) verificó el arranque persistente del panel y la recuperación de un sitio mientras el otro seguía detenido tras reiniciar Ubuntu.
+Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. El primer destino de instalación automática es Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El camino con dependencias ya presentes se ha probado en Debian 13. La [instalación en VM limpia](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51855494884) verificó la persistencia de Kuma al reinstalar, el arranque del panel y la recuperación de un sitio Nginx mientras el otro seguía detenido tras reiniciar Ubuntu.
 
 El repositorio es privado y requiere una cuenta autorizada. No escribas credenciales en la URL.
 

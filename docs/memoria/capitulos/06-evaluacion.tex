@@ -73,7 +73,9 @@ La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51848633621}{
 
 La prueba de RF11 comprueba los estados en los puntos de observación. Para detectar posibles arranques transitorios entre consultas haría falta un registro independiente del motor.
 
-Este ensayo verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
+\textbf{Persistencia en Ubuntu.} La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51855494884}{ejecución de la revisión 4f16dfb} incorporó el ensayo de RF12 en una VM limpia. Antes de activar la unidad de sistema se verificaron el bloqueo ante un volumen compartido, la recuperación autorizada y la lectura del marcador tras reinstalar Kuma. La prueba de reinicio de la máquina se realizó después con los dos sitios Nginx. El acceso a la cuenta de Kuma desde un segundo contexto de navegador se comprobó en Debian.
+
+El ensayo de la VM verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
 
 \section{Diseño comparativo previsto}
 

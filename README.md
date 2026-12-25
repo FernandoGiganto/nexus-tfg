@@ -1,10 +1,14 @@
 # NEXUS · Laboratorio de servicios
 
-Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.2 implementa la referencia por reglas y un diagnóstico opcional de solo lectura.
+Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.3 incorpora preparación del entorno y un asistente para configurar y verificar Nginx. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
+
+[Manual con capturas](docs/manual/README.md) · [Memoria del TFG](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
 ## Primera prueba en una VM Linux
 
-Se necesitan Git, Python 3.10 o posterior, Docker Engine local en ejecución con acceso para el usuario y el complemento Docker Compose. Usa una VM desechable y el contexto Docker local predeterminado. El instalador comprueba los requisitos y arranca el panel en primer plano. Todavía no instala paquetes del sistema. El primer arranque descarga la imagen oficial de Python fijada por digest. El ejecutor necesita un socket Unix local de Docker. El panel se inicia en un contenedor desechable y solo recibe el código HTTP y los recursos web en modo de lectura. Mantén el estado fuera de web/ y conserva permisos de lectura para el UID 65532 en esos recursos.
+Usa una VM privada, Git y una cuenta sin privilegios de root. En Ubuntu 24.04 el instalador ofrece preparar con APT las dependencias ausentes tras tu confirmación. Esta ruta está probada con comandos simulados. En otros Linux aporta Python 3.10 o posterior, Docker Engine local y el complemento Compose. Ejecuta `./install.sh --check` si quieres revisar requisitos sin instalar ni arrancar el panel.
+
+El primer arranque descarga la imagen oficial de Python fijada por digest. El ejecutor necesita un socket Unix local de Docker. El panel se inicia en un contenedor desechable y solo recibe el código HTTP y los recursos web en modo de lectura. Mantén el estado fuera de web/ y conserva permisos de lectura para el UID 65532 en esos recursos.
 
 ```sh
 git clone https://github.com/FernandoGiganto/nexus-tfg.git
@@ -18,7 +22,7 @@ Abre la URL privada impresa en la terminal. El enlace se utiliza una sola vez en
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 ```
 
-1. Pulsa **Instalar Nginx**. Compose levantará un proyecto con identificador aleatorio, imagen de laboratorio `nginx:1.27-alpine` y puerto dinámico de bucle local. La primera descarga requiere acceso al registro. El panel comprueba HTTP 200 y un marcador único del proyecto.
+1. Elige **Solo observar**, pulsa **Revisar plan** y confirma con **Instalar Nginx**. Compose levantará un proyecto con identificador aleatorio, imagen de laboratorio `nginx:1.27-alpine` y puerto dinámico de bucle local. La primera descarga requiere acceso al registro. El panel comprueba HTTP 200 y un marcador único del proyecto.
 2. En **Observar**, pulsa **Simular caída**. Se detiene el contenedor. Comprueba en el historial que permanece detenido. Puedes arrancarlo manualmente.
 3. Con el servicio detenido, selecciona **Un arranque** y confirma. El monitor examina el estado cada ocho segundos más el tiempo de las comprobaciones. Solo si está detenido consumirá el permiso antes de arrancar y repetir la prueba HTTP.
 4. Simula otra caída. El permiso sigue consumido, incluso si reinicias el panel. **Rearmar regla** habilita otro intento. Un contenido HTTP incorrecto por sí solo no autoriza reiniciar.
@@ -48,7 +52,7 @@ La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de u
 
 ## Próximos hitos
 
-1. Instalación de dependencias en una VM limpia, alta inicial del administrador y persistencia del panel como servicio.
+1. Validación de la preparación de paquetes en una VM limpia, alta inicial del administrador y persistencia del panel como servicio.
 2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
 3. Verificar la propiedad de cada recurso antes de actuar, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
 4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
@@ -65,3 +69,5 @@ python3 -m pip install -r requirements-dev.txt
 ```
 
 GitHub Actions ejecuta este control con Python 3.10 y 3.13 en cada envío y solicitud de cambios. Incluye Ruff, mypy en modo estricto para el paquete Python, sintaxis de Shell y JavaScript y pruebas sin servicios externos. La integración con Docker y Chromium se valida por separado según el apartado de validación.
+
+Los controles incluyen la verificación de enlaces locales de la documentación. Un trabajo separado ejecuta `./install.sh --check` en Ubuntu 24.04 con las herramientas del entorno de GitHub y comprueba que no se crea `.state`. Para actualizar las capturas del manual durante un ensayo de laboratorio, añade `NEXUS_SHOTS=docs/manual/capturas` a la orden del navegador y revisa las imágenes antes de publicarlas.

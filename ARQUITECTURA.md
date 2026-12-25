@@ -53,3 +53,13 @@ Cada petición admite hasta 1024 bytes contando el salto de línea. Una trama tr
 ## Costes y límites
 
 Hay una solicitud en curso por canal. Las operaciones largas pueden dejar la interfaz ocupada, mientras el monitor sigue en su hilo. Si se pierde el canal, el supervisor finaliza y detiene la vigilancia. El reinicio genera un nuevo enlace y recupera el estado persistido. La separación reduce los permisos del servidor HTTP, pero el frontal sigue viendo las credenciales de las sesiones que transmite. Véase [el modelo de amenazas](SECURITY.md).
+
+# Decisión 003 · Preparación del entorno y alta guiada
+
+**Estado** — Implementada en 0.3. La instalación de paquetes en una VM limpia está pendiente de verificación.
+
+El arranque se divide en una parte POSIX que puede ejecutarse antes de disponer de Python y una comprobación local en Python que valida puerto y estado. Se restringe la instalación automática a los paquetes de Ubuntu 24.04. En otros sistemas compatibles se reutiliza el entorno existente. Esta elección reduce las combinaciones de gestores de paquetes que hay que mantener y probar.
+
+El asistente de alta presenta dos planes cerrados. Ambas órdenes comienzan en observación. En la variante con autorización se persiste el permiso únicamente tras verificar la primera respuesta funcional. Si la verificación falla, el usuario conserva la posibilidad de revisar el servicio desde el panel. El contrato de comunicación mantiene la prohibición de enviar argumentos libres al ejecutor.
+
+La configuración persiste al volver a ejecutar el instalador. El proceso de gestión sigue en primer plano. La ejecución como servicio del sistema requerirá resolver por separado la entrega de credenciales de inicio y la recuperación tras apagar la máquina.

@@ -18,3 +18,14 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python3 -m pip install -r requirements-dev.txt
       - run: ./check.sh
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar el anfitrión sin instalar ni arrancar NEXUS
+        run: |
+          ./install.sh --check
+          test ! -e .state

@@ -12,3 +12,7 @@ Prioriza la corrección, la claridad del diseño y las pruebas antes de ampliar 
 ## Seguridad como criterio de aceptación
 
 En cada cambio identifica qué datos, permisos y fronteras de confianza modifica. Documenta el riesgo residual en SECURITY.md. Prioriza corregir fallos de autorización o exposición de datos antes de ampliar funcionalidades. Prueba tanto el camino autorizado como la denegación sin efectos. Mantén el acceso local por defecto, las imágenes fijadas por digest y las capacidades mínimas. Nunca delegues al modelo la autorización de operaciones ni pases secretos o comandos generados al ejecutor.
+
+## Documentación del TFG
+
+Mantén la memoria de docs/memoria, la matriz de requisitos y el manual de docs/manual en la misma revisión que los cambios que describen. Actualiza las evidencias del recorrido cuando cambie la interfaz. Usa datos de laboratorio y evita capturar credenciales. Diferencia resultados observados, simulaciones y planes pendientes. Los ensayos de comparación requieren un protocolo y un registro independientes de las pruebas de desarrollo.

@@ -106,6 +106,10 @@ legend,#plan-title {padding:0;font-size:19px;letter-spacing:-.02em}
 #events div {display:flex;gap:22px;padding:9px 0;border-bottom:1px solid var(--raised)}
 time {color:var(--muted);flex:none}
 .readonly .actions,.readonly .switch,.readonly #reset {display:none}
+#first-login {background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:24px;width:min(410px,94vw)}
+#first-login::backdrop {background:#000a}
+#first-login p {margin:10px 0 20px}
+#git-password {display:block;background:var(--surface);padding:10px;margin:6px 0 20px;font:inherit;overflow-wrap:anywhere;user-select:all}
 @media(max-width:980px) {
   .grid {grid-template-columns:1fr;gap:28px}
 }
@@ -130,4 +134,8 @@ time {color:var(--muted);flex:none}
   #events div {gap:14px}
   #new-viewer {display:grid;grid-template-columns:1fr}
   #connection:not(:empty) {order:2;width:100%}
+}
+@media(max-width:400px) {
+  #sites {display:grid;grid-template-columns:repeat(2,1fr)}
+  #sites button:only-child {grid-column:1/-1}
 }

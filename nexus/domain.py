@@ -9,6 +9,7 @@ class Site(str, Enum):
     FIRST = "web"
     SECOND = "web-2"
     KUMA = "kuma"
+    GITEA = "gitea"
 
 
 class Status(str, Enum):

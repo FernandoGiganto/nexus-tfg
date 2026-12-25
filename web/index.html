@@ -53,7 +53,7 @@
 <form id="new-viewer" method="post">
   <label>Usuario<input name="name" required autocomplete="off" pattern="[a-z][a-z0-9_\-]{2,31}" maxlength="32" placeholder="lector"></label>
   <label>Contraseña<input name="password" type="password" required autocomplete="new-password" minlength="15" maxlength="128" placeholder="Mínimo 15 caracteres"></label>
-  <label>Servicio<select name="site"><option value="web">Sitio 1</option><option value="web-2">Sitio 2</option><option value="kuma">Uptime Kuma</option></select></label>
+  <label>Servicio<select name="site"><option value="web">Sitio 1</option><option value="web-2">Sitio 2</option><option value="kuma">Uptime Kuma</option><option value="gitea">Gitea</option></select></label>
   <button>Crear lector</button>
 </form>
 <div id="viewers"></div>
@@ -119,4 +119,11 @@
 </div>
 </main>
 </div>
+<dialog id="first-login" aria-labelledby="login-title" aria-describedby="login-note">
+  <h2 id="login-title">Primer acceso a Gitea</h2>
+  <p id="login-note">Cambia la contraseña al entrar. NEXUS solo la muestra una vez.</p>
+  <strong id="git-user"></strong>
+  <code id="git-password"></code>
+  <button id="dismiss-login">Cerrar</button>
+</dialog>
 </body></html>

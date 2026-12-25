@@ -4,8 +4,9 @@ import secrets
 import time
 from typing import Any
 
-from .application import OwnershipError
-from .catalog import KUMA, NGINX, Recipe, matches
+from . import gitea
+from .application import FirstLogin, OwnershipError
+from .catalog import GITEA, KUMA, NGINX, Recipe, matches
 from .docker_resources import INSTANCE, Inventory, docker, require
 from .domain import Observation, Resources, Status
 from .volume import DataVolume
@@ -18,7 +19,7 @@ class Compose:
         self.inventory = Inventory(project)
         self.project = project
         self.recipe = recipe
-        self.volume = DataVolume(project) if recipe.persistent else None
+        self.volume = DataVolume(project, recipe.data_path) if recipe.data_path else None
         self.binding = f"{recipe.port}/tcp"
 
     def _service(self) -> dict[str, Any]:
@@ -34,12 +35,16 @@ class Compose:
             pids_limit=self.recipe.processes,
             tmpfs=["/tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777"],
         )
+        if self.volume:
+            service["volumes"] = [dict(type="volume", source="data", target=self.volume.target)]
+        if self.recipe == GITEA:
+            service.update(gitea.settings())
+            return service
         if self.recipe == KUMA:
             service.update(
                 entrypoint=["/usr/bin/dumb-init", "--"],
                 command=["node", "server/server.js"],
                 environment={"UPTIME_KUMA_DB_TYPE": "sqlite"},
-                volumes=[{"type": "volume", "source": "data", "target": "/app/data"}],
             )
             return service
         service.update(
@@ -131,7 +136,7 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
         service = self._service()
         require(record.get("Config.Image") == self.recipe.image)
         require(record.get("Config.User") == service["user"])
-        require(record.get("Config.Cmd") == service["command"])
+        require("Config.Cmd" in record and record["Config.Cmd"] == service["command"])
         require(record.get("Config.Entrypoint") == service["entrypoint"])
         require(record.get("HostConfig.ReadonlyRootfs") is True)
         require(record.get("HostConfig.Privileged") is False)
@@ -149,6 +154,13 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
             == {self.binding: [{"HostIp": "127.0.0.1", "HostPort": ""}]}
         )
         return record
+
+    def provision(self, resources: Resources) -> FirstLogin | None:
+        if self.recipe != GITEA:
+            return None
+        record = self._verified(resources)
+        require(record is not None and record.get("State.Status") == "running")
+        return gitea.provision(resources.container)
 
     def start(self, resources: Resources) -> None:
         record = self._verified(resources)
@@ -207,7 +219,7 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
             if response.status == 200 and matches(self.recipe, self.project, response.read(1025)):
                 return Observation(Status.HEALTHY, port)
         except (OSError, http.client.HTTPException):
-            return Observation(Status.FAILED, port)
+            pass
         finally:
             conn.close()
-        return Observation(Status.FAILED, port)
+        return Observation(Status.FAILED, None if self.recipe.persistent else port)

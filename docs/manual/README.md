@@ -1,4 +1,4 @@
-# Manual de NEXUS 0.6
+# Manual de NEXUS 0.7
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
@@ -100,7 +100,7 @@ Simula una caída en el segundo sitio y selecciona el primero. Los indicadores d
 ### Uptime Kuma
 
 1. En una VM privada, selecciona **Uptime Kuma** y deja **Solo observar**. Pulsa **Revisar plan**. Comprueba la imagen, el puerto local dinámico y el volumen nuevo para SQLite.
-2. Pulsa **Instalar Uptime Kuma**. Cuando aparezca **Operativo**, pulsa **Abrir Kuma** y crea de inmediato su administrador. Usa una contraseña distinta de la de NEXUS. Si utilizas SSH, reenvía también el puerto de Kuma indicado por el panel.
+2. Pulsa **Instalar Uptime Kuma**. Cuando aparezca **Operativo**, pulsa **Abrir Uptime Kuma** y crea de inmediato su administrador. Usa una contraseña distinta de la de NEXUS. Si utilizas SSH, reenvía también el puerto de Kuma indicado por el panel.
 3. Comprueba que puedes acceder a Kuma. **Operativo** indica que su API responde. Cada monitor de Kuma tiene su propio estado. Para ensayar una caída usa **Simular caída** y después **Arrancar**, o concede un único intento de recuperación.
 4. Pulsa **Retirar**. Se eliminan el contenedor y la red. NEXUS conserva el volumen del proyecto con sus cuentas y configuración. Conserva también el archivo `state-kuma.json`.
 5. Revisa el nuevo plan. Debe indicar **Reutilizar volumen conservado**. Pulsa **Reinstalar Uptime Kuma** y abre una ventana privada con el puerto actual. Comprueba el acceso con la cuenta anterior. Si aparece el alta inicial de nuevo, detente y revisa los datos.
@@ -110,6 +110,20 @@ Simula una caída en el segundo sitio y selecciona el primero. Los indicadores d
 ![Reinstalación de Uptime Kuma con el volumen anterior](capturas/kuma.png)
 
 Si el volumen se ha perdido, ha cambiado o está conectado a otro contenedor, NEXUS bloquea la operación. Revisa el volumen local cuyo nombre es el identificador de proyecto seguido de `_data`. Evita cambiar etiquetas, borrar el estado o ejecutar limpiezas de volúmenes. La conservación al retirar no cubre la pérdida del disco. Para esta versión usa únicamente datos de prueba.
+
+### Gitea
+
+1. Selecciona **Gitea**, marca **Un arranque automático** si quieres ensayar la recuperación y pulsa **Revisar plan**. El servicio publica un puerto HTTP local. El registro, SSH y la ejecución de acciones están desactivados.
+2. Pulsa **Instalar Gitea**. Guarda en un gestor de contraseñas las credenciales de `nexus-admin` antes de cerrar el diálogo. El panel solo muestra la contraseña en esta respuesta. No la incluyas en las evidencias del ensayo.
+3. Pulsa **Abrir Gitea** e inicia sesión. Gitea pedirá una contraseña nueva. Si usas un túnel SSH al servidor, reenvía también el puerto de Gitea que muestra NEXUS y revísalo después de cada arranque.
+4. Crea un repositorio privado de prueba con un README. Añade un archivo desde Gitea y anota su contenido y los identificadores de ambos commits. Provoca una parada desde NEXUS. Al volver a **Operativo**, comprueba el archivo y el historial.
+5. Pulsa **Retirar** y conserva el volumen y el archivo `state-gitea.json`. Comprueba **Reutilizar volumen conservado** antes de reinstalar. Accede con la contraseña que elegiste en el paso 3 y repite la comprobación. El panel no genera otra cuenta.
+
+![Plan de instalación de Gitea](capturas/gitea.png)
+
+[Ver el plan en móvil](capturas/gitea-movil.png)
+
+**Si se interrumpe el alta o pierdes la contraseña**, la reinstalación conserva el estado anterior. Desde la consola privada de la VM, verifica el proyecto y el identificador completo del contenedor antes de usar las herramientas de administración de Gitea. Consulta las cuentas con `docker exec ID gitea -c /var/lib/gitea/custom/conf/app.ini admin user list`, sustituyendo `ID` por el identificador verificado. Si falta el administrador, utiliza `admin user create` con contraseña aleatoria y cambio obligatorio. Si ya existe, sigue el procedimiento de recuperación de Gitea. El restablecimiento de NEXUS solo afecta al panel.
 
 ## 4. Comprobar la recuperación
 
@@ -168,4 +182,4 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-Antes de activar systemd se prueba también un ciclo de recuperación y reinstalación de Kuma con datos temporales. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.
+Antes de activar systemd se prueba también la recuperación y reinstalación de Kuma y de Gitea con datos temporales. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

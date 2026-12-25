@@ -23,6 +23,7 @@ class IsolationTests(unittest.TestCase):
                 "state.json",
                 "state-web-2.json",
                 "state-kuma.json",
+                "state-gitea.json",
                 "accounts.json",
             ):
                 with self.subTest(name=name):

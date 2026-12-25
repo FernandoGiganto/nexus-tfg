@@ -135,3 +135,13 @@ La sonda de Nginx compara el marcador del proyecto. La de Kuma comprueba el tipo
 ## Interfaz
 
 Se sigue la variante Matte Black de NEXUS, con OpenMono Nerd y símbolos locales. Los servicios se seleccionan en la barra lateral o en pestañas en móvil. El estado se resume mediante un indicador con nombre accesible. Las acciones muestran el destino al confirmar. El historial aparece desde el primer evento. Las instrucciones extensas se mantienen en el manual.
+
+# Decisión 010 · Primer acceso y persistencia de Gitea
+
+**Estado** — Adoptada en 0.7.
+
+La receta fija el destino del volumen. En Gitea el mismo volumen contiene la configuración, el secreto de aplicación, SQLite y los repositorios. El directorio alternativo de configuración de la imagen se monta en memoria. Se simplifica así la comprobación de propiedad y se evita un volumen anónimo. Este diseño acopla el crecimiento de los repositorios al espacio disponible para la base de datos. Retirar conserva el volumen. Su pérdida exige una copia independiente.
+
+La sonda de Gitea exige una respuesta satisfactoria de la base de datos y de la caché en `/api/healthz`. La prueba de integración verifica por separado el contenido y el historial Git. El supervisor puede así trabajar sin una cuenta de la aplicación.
+
+Permitir que el primer visitante se registrase expondría el alta a otros procesos locales. La plantilla bloquea la instalación interactiva y el registro. Tras verificar la disponibilidad de una instalación nueva, el adaptador comprueba de nuevo el contenedor e invoca la utilidad de Gitea con argumentos fijos. La contraseña aleatoria viaja como resultado de la operación hasta el administrador. El estado del laboratorio y el registro de eventos quedan fuera de ese recorrido. En una reinstalación se omite el alta. Una interrupción entre la creación de la cuenta y la entrega de la respuesta exige intervención local.

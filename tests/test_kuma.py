@@ -25,7 +25,7 @@ class KumaTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.volume = DataVolume(PROJECT_ID)
+        self.volume = DataVolume(PROJECT_ID, KUMA.data_path)
 
     def test_fixed_template(self):
         template = json.loads(Compose(PROJECT_ID, KUMA).template(KEY))
@@ -122,7 +122,7 @@ class KumaTests(unittest.TestCase):
     @unittest.skipUnless(os.getenv("NEXUS_LIVE") == "1", "Requiere Docker")
     def test_persistence_after_removal_and_panel_restart(self):
         lab = open_labs(self.root, create=True)[Site.KUMA]
-        volume = DataVolume(lab.state.project)
+        volume = DataVolume(lab.state.project, KUMA.data_path)
         lab.run(Action.INSTALL_ARMED)
         first = lab.state.resources
 

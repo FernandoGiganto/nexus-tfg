@@ -1,4 +1,4 @@
-"""Volumen local de Kuma. Solo se crea en el primer despliegue y se conserva al retirar."""
+"""Volumen local de la aplicación. Solo se crea en el primer despliegue y se conserva al retirar."""
 
 import json
 import secrets
@@ -14,6 +14,7 @@ VOLUME_KEY = "io.nexus-tfg.volume"
 @dataclass(frozen=True)
 class DataVolume:
     project: str
+    target: str
 
     @property
     def name(self) -> str:
@@ -67,14 +68,14 @@ class DataVolume:
 
     def check_mount(self, mounts: object, binds: object) -> None:
         # Compose puede reflejar el volumen también en HostConfig.Binds.
-        require(binds in (None, [], [f"{self.name}:/app/data:rw"]))
+        require(binds in (None, [], [f"{self.name}:{self.target}:rw"]))
         if not isinstance(mounts, list) or len(mounts) != 1 or not isinstance(mounts[0], dict):
             raise OwnershipError
         mount = mounts[0]
         require(
             mount.get("Type") == "volume"
             and mount.get("Name") == self.name
-            and mount.get("Destination") == "/app/data"
+            and mount.get("Destination") == self.target
             and mount.get("RW") is True
             and mount.get("Driver") == "local"
         )

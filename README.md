@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.6 permite gestionar dos sitios Nginx y una instancia de Uptime Kuma con SQLite. Cada servicio tiene su propio proyecto, historial, lectores y permiso de recuperación. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.7 permite gestionar dos sitios Nginx, Uptime Kuma y Gitea. Las dos aplicaciones utilizan SQLite. Cada servicio tiene su propio proyecto, historial, lectores y permiso de recuperación. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
@@ -32,7 +32,11 @@ El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otr
 
 ## Uptime Kuma
 
-Selecciona **Uptime Kuma** y revisa el plan. Tras instalar, pulsa **Abrir Kuma** y crea su administrador de inmediato desde una VM privada. **Retirar** conserva los datos y la reinstalación comprueba el volumen anterior. Consulta el [procedimiento de instalación y persistencia](docs/manual/README.md#uptime-kuma) antes del ensayo.
+Selecciona **Uptime Kuma** y revisa el plan. Tras instalar, pulsa **Abrir Uptime Kuma** y crea su administrador de inmediato desde una VM privada. **Retirar** conserva los datos y la reinstalación comprueba el volumen anterior. Consulta el [procedimiento de instalación y persistencia](docs/manual/README.md#uptime-kuma) antes del ensayo.
+
+## Gitea
+
+Selecciona **Gitea** y revisa el plan. La instalación crea el administrador `nexus-admin`. Guarda la contraseña inicial cuando aparezca y cámbiala al entrar en Gitea. El [ensayo de persistencia](docs/manual/README.md#gitea) comprueba el historial de un repositorio privado después de recuperar y reinstalar el servicio.
 
 ## Identidad de los recursos Docker
 
@@ -59,7 +63,7 @@ Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, ini
 ## Estado y límites
 
 - `.state/` guarda la identidad del proyecto, la política, el intento y los últimos 100 eventos de cada sitio. Conserva el directorio completo. Se pueden cambiar la ruta y el puerto mediante `NEXUS_STATE` y `NEXUS_PORT`.
-- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla los tres servicios del laboratorio. No se descubren instalaciones existentes.
+- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla los cuatro servicios del laboratorio. No se descubren instalaciones existentes.
 - Las imágenes se fijan por digest. Consulta los [controles y límites de seguridad](SECURITY.md) antes de usar el laboratorio.
 - Se han reutilizado la fuente y los símbolos SVG de NEXUS del homelab. Las atribuciones y licencias se incluyen en [web/fonts](web/fonts/README.txt). El resto del código de esta primera versión se desarrolla en este repositorio.
 
@@ -70,11 +74,11 @@ python3 -m unittest discover -s tests -v
 NEXUS_LIVE=1 python3 -m unittest discover -s tests -v
 ```
 
-La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y tres proyectos Compose temporales. El recorrido crea una cuenta de prueba en Kuma y verifica que puede iniciar sesión después de reinstalar.
+La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y cuatro proyectos Compose temporales. El recorrido crea una cuenta de prueba en Kuma y verifica que puede iniciar sesión después de reinstalar. También comprueba el cambio obligatorio de contraseña de Gitea.
 
 ## Próximos hitos
 
-1. Ampliar el catálogo con Gitea y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
+1. Ampliar el catálogo con Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
 2. Incorporar tres perfiles de agente y reversión verificada para Nginx.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 

@@ -6,7 +6,7 @@ El recorrido de instalación sirve de hilo conductor para especificar las funcio
 
 El administrador inicia NEXUS, elige una política y puede detener el ensayo o retirar el servicio. El monitor examina el estado en segundo plano. El motor Docker ejecuta los cambios y la aplicación gestionada proporciona una respuesta que puede observarse desde fuera del contenedor. El proveedor de IA, cuando está configurado, recibe observaciones resumidas y elabora una recomendación.
 
-El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y tres proyectos de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
+El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y cuatro proyectos de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
 
 \section{Casos de uso}
 
@@ -41,12 +41,14 @@ La comprobación de los puertos abiertos por sí sola sería insuficiente, ya qu
 
 \textbf{CU-04. Reinstalar un servicio con datos.} El administrador crea una cuenta en Uptime Kuma y retira el servicio desde NEXUS. Al reinstalarlo, el plan debe identificar que existen datos anteriores. El administrador debe poder entrar en el nuevo contenedor con sus credenciales desde un navegador sin sesión previa. Si el volumen ha desaparecido o está en uso por otro contenedor, el ejecutor debe interrumpir la intervención.
 
-\section{Matriz de trazabilidad de la versión 0.6}
+\textbf{CU-05. Recuperar un repositorio privado.} El administrador instala Gitea y cambia la contraseña inicial. Un usuario crea un repositorio privado y modifica su contenido. Tras una parada y tras sustituir el contenedor, el usuario debe poder consultar los mismos cambios y recuperar el archivo. La consulta anónima del historial debe seguir bloqueada.
+
+\section{Matriz de trazabilidad de la versión 0.7}
 
 {\singlespacing\fontsize{10}{12}\selectfont
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{@{}L{1.4cm}L{1.7cm}L{5.7cm}L{5cm}@{}}
-\caption{Requisitos y comprobaciones de la versión 0.6}\\
+\caption{Requisitos y comprobaciones de la versión 0.7}\\
 \toprule
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
@@ -67,6 +69,7 @@ RF09 & OE1, OE2 & Reiniciar el panel con Linux sin reabrir el alta ni renovar pe
 RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de intervenir & Colisiones, red compartida y vinculación\\ \addlinespace
 RF11 & OE2 & Separar por sitio el estado, la recuperación, los eventos y los lectores & Pasarela, dos sitios en Chromium y reinicio en VM\\ \addlinespace
 RF12 & OE1, OE2 & Conservar los datos al reinstalar Kuma y bloquear volúmenes ajenos o compartidos & Cuenta en Chromium, marcador en Docker y pruebas de identidad\\ \addlinespace
+RF13 & OE1, OE2 & Restringir el alta de Gitea y conservar un repositorio privado tras reinstalar & Primer acceso en Chromium, historial, contenido y consulta anónima en Docker\\ \addlinespace
 RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace
 RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace
 RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace

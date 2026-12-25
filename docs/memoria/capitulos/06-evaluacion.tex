@@ -2,7 +2,7 @@
 
 La evidencia disponible permite examinar la instalación, los permisos y una recuperación basada en reglas. Para valorar el efecto de los agentes se propone un experimento separado con un controlador externo.
 
-\section{Evidencia disponible en la versión 0.6}
+\section{Evidencia disponible en la versión 0.7}
 
 Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.13.5 y Docker Compose 5.7.0. El diagnóstico detectó ocupado el puerto 8787 y finalizó antes de iniciar el panel. Con el puerto 18787 se verificó el acceso a Docker. Las pruebas usaron un directorio temporal, proyectos de laboratorio y un navegador Chromium automatizado.
 
@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 75 pruebas superadas, incluidas cuatro con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 80 pruebas superadas, incluidas cinco con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -34,6 +34,10 @@ Modelo de lenguaje & Se comprobó que una recomendación que contiene una ruta d
 \textbf{Conservación de datos y cuenta de Kuma.} Se probaron dos propiedades de RF12 por separado. En Docker se comprobó que existía el archivo de SQLite, se escribió un marcador aleatorio en el volumen y se provocó una parada. Después de la recuperación se retiró el servicio y se reconstruyeron los objetos de supervisión desde los archivos de estado. La nueva instalación utilizó un contenedor y una etiqueta de instalación diferentes. La referencia al volumen y el valor leído del marcador coincidieron con los iniciales.
 
 En Chromium se creó un administrador de prueba en Kuma. Tras la retirada y la reinstalación se abrió otro contexto de navegador y se inició sesión con las mismas credenciales. Se comprobó que estaba disponible el control para añadir un monitor. Esta prueba evalúa la continuidad de la cuenta. Quedan fuera la integridad de una serie histórica de mediciones y la restauración de una copia de seguridad.
+
+\textbf{Historial de Gitea.} Para comprobar RF13 se creó un repositorio privado con un archivo inicial y se añadió otro archivo en un segundo cambio. Una cuenta sin privilegios de administración consultó la API en tres momentos, antes de la parada, después del arranque autorizado y tras reinstalar el servicio con el volumen conservado. El contenido del segundo archivo y la secuencia de identificadores de ambos cambios coincidieron en las tres lecturas. La consulta anónima del historial se rechazó en cada caso. Esta prueba presupone un volumen intacto.
+
+En Chromium se verificó la entrega inicial de la contraseña al administrador, el cambio obligatorio y el acceso a la API con la nueva contraseña. Al cerrar el diálogo se borró su contenido. La consulta posterior del estado omitió la contraseña. Las pruebas de la pasarela comprobaron que una cuenta de lectura carecía de acceso al puerto y recibía una denegación al solicitar la instalación.
 
 \textbf{Volumen compartido.} Se creó un segundo contenedor con el volumen de prueba montado en modo de lectura. El monitor desactivó el permiso automático y el ejecutor rechazó la retirada. La consulta a Docker confirmó que Kuma seguía en ejecución. Al eliminar el segundo contenedor se mantuvo el modo de observación hasta que se autorizó otro intento. La ausencia del volumen, el cambio de etiquetas y los montajes inesperados se comprobaron por separado con dobles o datos de inspección simulados.
 

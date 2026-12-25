@@ -2,7 +2,7 @@
 
 import threading
 import time
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from .domain import Action, Observation, Resources, State, Status
@@ -20,6 +20,12 @@ class OwnershipError(Conflict):
     """La identidad de los recursos no permite realizar la operación."""
 
 
+@dataclass(frozen=True)
+class FirstLogin:
+    username: str
+    password: str = field(repr=False)
+
+
 class Store(Protocol):
     def load(self) -> State: ...
     def save(self, state: State) -> None: ...
@@ -27,6 +33,7 @@ class Store(Protocol):
 
 class Runtime(Protocol):
     def create(self, retained: str | None) -> Resources: ...
+    def provision(self, resources: Resources) -> FirstLogin | None: ...
     def stop(self, resources: Resources) -> None: ...
     def start(self, resources: Resources) -> None: ...
     def remove(self, resources: Resources) -> None: ...
@@ -65,16 +72,16 @@ class Lab:
     def monitor(self) -> None:
         self._execute(None)
 
-    def run(self, action: Action) -> None:
-        self._execute(action)
+    def run(self, action: Action) -> FirstLogin | None:
+        return self._execute(action)
 
-    def _execute(self, action: Action | None) -> None:
+    def _execute(self, action: Action | None) -> FirstLogin | None:
         with self._lock:
             try:
                 if action is None:
                     self._monitor()
                 else:
-                    self._command(action)
+                    return self._command(action)
             except OwnershipError:
                 blocked = replace(self.state, status=Status.UNVERIFIED, auto=False, port=None)
                 if self.state != blocked:
@@ -89,6 +96,8 @@ class Lab:
                     )
                 raise
 
+        return None
+
     def _monitor(self) -> None:
         if not self.state.installed:
             return
@@ -99,7 +108,7 @@ class Lab:
             self._runtime.start(self._resources())
             self._check(wait=True)
 
-    def _command(self, action: Action) -> None:
+    def _command(self, action: Action) -> FirstLogin | None:
         state = self.state
         if action in (Action.INSTALL, Action.INSTALL_ARMED) and not state.installed:
             self._commit(state, "Instalación solicitada")
@@ -118,6 +127,9 @@ class Lab:
             )
             self._runtime.start(resources)
             status = self._check(wait=True)
+            login = None
+            if status is Status.HEALTHY and state.retained is None:
+                login = self._runtime.provision(resources)
             if action is Action.INSTALL_ARMED:
                 if status is Status.HEALTHY:
                     self._commit(
@@ -127,6 +139,7 @@ class Lab:
                     self._commit(
                         self.state, "Instalación sin verificar · Se mantiene la observación"
                     )
+            return login
         elif not state.installed:
             raise Conflict
         elif action in (Action.OBSERVE, Action.ARM):
@@ -160,3 +173,4 @@ class Lab:
             )
         else:
             raise Conflict
+        return None

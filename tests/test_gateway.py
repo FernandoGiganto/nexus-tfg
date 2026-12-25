@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from nexus.access import Access
 from nexus.accounts import Accounts
-from nexus.application import Lab
+from nexus.application import FirstLogin, Lab
 from nexus.domain import Action, Site, State
 from nexus.gateway import MAX_FRAME, Gateway
 from nexus.panel_process import command
@@ -180,3 +180,29 @@ class GatewayTests(unittest.TestCase):
         for path in ["install", "remove", "auto", "diagnose"]:
             self.assertEqual(send("/api/services/kuma/" + path, auth)[0], 403)
         lab.run.assert_not_called()
+
+    def test_initial_password_only_in_admin_install_response(self):
+        def send(*args):
+            return self.gateway.dispatch(json.dumps(args).encode())
+
+        lab = Mock(spec=Lab, state=State("nexus-123456abcdef", installed=True, port=39999))
+        lab.run.return_value = FirstLogin("nexus-admin", "test-only")
+        self.gateway.labs[Site.GITEA] = lab
+        path = "/api/services/gitea/"
+        fields = {"name": "observador", "password": "ejemplo de prueba local"}
+        self.assertEqual(send("/api/viewer", self.auth, {**fields, "site": "gitea"})[0], 200)
+        auth = "Bearer " + send("/api/login", "", fields)[1]["token"]
+        for action in ("install", "install-armed"):
+            self.assertEqual(send(path + action, auth), (403, {}))
+            self.assertEqual(send(path + action, self.auth, {"password": "x"}), (400, {}))
+        lab.run.assert_not_called()
+        self.assertEqual(
+            send(path + "install", self.auth)[1]["first_login"]["password"], "test-only"
+        )
+        for token in (auth, self.auth):
+            for route in (path + "state", "/api/overview"):
+                code, data = send(route, token)
+                self.assertEqual(code, 200)
+                self.assertNotIn("test-only", json.dumps(data))
+                if token == auth:
+                    self.assertIsNone(data["port"])

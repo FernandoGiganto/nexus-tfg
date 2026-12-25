@@ -4,10 +4,20 @@ history.replaceState(null, "", "/");
 let timer;
 let busy = false;
 let selected = null;
-const siteNames = {web:"Sitio 1", "web-2":"Sitio 2", kuma:"Uptime Kuma"};
+const siteNames = {web:"Sitio 1", "web-2":"Sitio 2", kuma:"Uptime Kuma", gitea:"Gitea"};
 const endpoint = (site, action) => "/api/services/" + site + "/" + action;
 
+function clearLogin() {
+  el("git-user").textContent = "";
+  el("git-password").textContent = "";
+  el("first-login").close();
+}
+el("dismiss-login").onclick = clearLogin;
+el("first-login").oncancel = clearLogin;
+window.addEventListener("pagehide", clearLogin);
+
 function signIn() {
+  clearLogin();
   clearInterval(timer);
   selected = null;
   el("sites").replaceChildren();
@@ -154,6 +164,7 @@ function displaySites(d) {
       button.id = "site-" + site.id;
       button.querySelector("span").textContent = siteNames[site.id];
       if (site.id === "kuma") button.querySelector("use").setAttribute("href","#i-radar");
+      if (site.id === "gitea") button.querySelector("use").setAttribute("href","#i-layers");
       button.onclick = () => {
         if (busy) return;
         if (site.id !== selected) request("state", site.id);
@@ -181,13 +192,14 @@ function displayPlan(d) {
   el("limits").textContent = plan.memory + " MiB · " + plan.processes + " procesos";
   el("data-plan").textContent = d.retained ? "Reutilizar volumen conservado"
     : plan.persistent ? "Nuevo volumen local · SQLite" : "Sin volumen persistente";
-  el("verification").textContent = d.retained ? "Accede con la cuenta anterior de Kuma."
+  el("verification").textContent = d.retained ? "Accede con tu cuenta anterior."
+    : d.site === "gitea" ? "Repositorios privados. Al terminar verás la contraseña inicial una sola vez."
     : plan.persistent ? "Crea el administrador de Kuma al terminar. Retirar el servicio conserva sus datos."
     : "La política se activa tras verificar la respuesta HTTP.";
   el("install-label").textContent = (d.retained ? "Reinstalar " : "Instalar ") + plan.name;
   el("application").textContent = plan.name;
   el("application").hidden = siteNames[d.site] === plan.name;
-  el("open-label").textContent = plan.persistent ? "Abrir Kuma" : "Abrir sitio";
+  el("open-label").textContent = plan.persistent ? "Abrir " + plan.name : "Abrir sitio";
 }
 
 function render(d) {
@@ -281,6 +293,11 @@ async function request(action = "state", site = selected) {
     const data = await response.json();
     if (site && site !== data.site) throw new Error("Respuesta de otro sitio.");
     render(data);
+    if (data.first_login) {
+      el("git-user").textContent = data.first_login.username;
+      el("git-password").textContent = data.first_login.password;
+      el("first-login").showModal();
+    }
     if (el("error").dataset.transient === "true") el("error").hidden = true;
   } catch (e) {
     el("connection").textContent = "Sin confirmar";
@@ -297,7 +314,7 @@ const prompts = {
 };
 buttons.forEach(b => b.onclick = () => {
   const action = b.dataset.action;
-  const prompt = selected === "kuma" && action === "remove"
+  const prompt = ["kuma","gitea"].includes(selected) && action === "remove"
     ? "Se conservará el volumen con los datos. ¿Retirar el contenedor y su red?" : prompts[action];
   if (!prompt || confirm(siteNames[selected] + " · " + prompt)) request(action);
 });

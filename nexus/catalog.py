@@ -16,7 +16,11 @@ class Recipe:
     processes: int
     path: str
     retries: int
-    persistent: bool = False
+    data_path: str | None = None
+
+    @property
+    def persistent(self) -> bool:
+        return self.data_path is not None
 
 
 NGINX = Recipe(
@@ -38,15 +42,26 @@ KUMA = Recipe(
     128,
     "/api/entry-page",
     35,
-    persistent=True,
+    data_path="/app/data",
 )
-CATALOG = {Site.FIRST: NGINX, Site.SECOND: NGINX, Site.KUMA: KUMA}
+GITEA = Recipe(
+    "Gitea",
+    "docker.gitea.com/gitea:28.5.0-rootless@sha256:90653821ae0010ec43d8cc186521dc4a967f24c48b28cece3200468e5409da06",
+    3000,
+    "1000:1000",
+    512,
+    192,
+    "/api/healthz",
+    45,
+    data_path="/var/lib/gitea",
+)
+CATALOG = {Site.FIRST: NGINX, Site.SECOND: NGINX, Site.KUMA: KUMA, Site.GITEA: GITEA}
 
 
 def matches(recipe: Recipe, project: str, body: bytes) -> bool:
     if recipe == NGINX:
         return body.strip() == project.encode()
-    if recipe != KUMA or len(body) > 1024:
+    if recipe not in (GITEA, KUMA) or len(body) > 1024:
         return False
     try:
         payload = json.loads(body)
@@ -54,6 +69,21 @@ def matches(recipe: Recipe, project: str, body: bytes) -> bool:
         return False
     if not isinstance(payload, dict):
         return False
+    if recipe == GITEA:
+        checks = payload.get("checks")
+        if payload.get("status") != "pass" or not isinstance(checks, dict):
+            return False
+        for key in ("database:ping", "cache:ping"):
+            entries = checks.get(key)
+            if (
+                not isinstance(entries, list)
+                or not entries
+                or not all(
+                    isinstance(entry, dict) and entry.get("status") == "pass" for entry in entries
+                )
+            ):
+                return False
+        return True
     if payload.get("type") == "entryPage" and "entryPage" in payload:
         # Antes de configurar una página de entrada Kuma devuelve null.
         return payload["entryPage"] is None or isinstance(payload["entryPage"], str)

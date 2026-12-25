@@ -115,13 +115,17 @@ class Gateway:
                 if not self.model:
                     return 409, {}
                 return 200, dict(diagnose(lab.state, self.model, CATALOG[site].name))
+            login = None
             if action != "state":
                 try:
                     command = Action(action)
                 except ValueError:
                     return 404, {}
-                lab.run(command)
-            return 200, self._snapshot(site, name, role)
+                login = lab.run(command)
+            data = self._snapshot(site, name, role)
+            if login is not None and site is Site.GITEA and action in ("install", "install-armed"):
+                data["first_login"] = asdict(login)
+            return 200, data
         except OwnershipError:
             return 409, {"error": "ownership"}
         except Conflict:

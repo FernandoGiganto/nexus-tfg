@@ -78,3 +78,11 @@ El contenedor se ejecuta con UID y GID 1000, sin capacidades adicionales ni sock
 El servicio puede realizar conexiones salientes. Limita la conectividad de la VM y usa únicamente destinos de prueba autorizados. La variante slim y los permisos reducidos limitan los tipos de monitor disponibles. NEXUS solo comprueba la API de entrada de Kuma. El diagnóstico local no recibe la base de datos, contraseñas ni destinos de los monitores.
 
 La retirada conserva el volumen, los lectores y el historial. No existe una operación de purga desde el panel. Protege el volumen y el directorio de estado, también al hacer copias. Si falta el volumen registrado o si está ocupado, la intervención se bloquea. Revisa el inventario en el servidor antes de seguir. Las pruebas automatizadas eliminan exclusivamente sus volúmenes desechables tras verificar las etiquetas.
+
+## Primer acceso a Gitea en 0.7
+
+La [imagen rootless de Gitea](https://docs.gitea.com/installation/install-with-docker-rootless/) se ejecuta como 1000:1000, sin capacidades, con la raíz de solo lectura y un puerto HTTP ligado a la interfaz local. La plantilla deshabilita el alta pública, SSH, Actions y los paquetes. Los repositorios son privados. El servicio mantiene conectividad saliente. Restringe el tráfico de la VM y usa únicamente datos de laboratorio.
+
+Gitea genera la contraseña de su administrador y exige cambiarla en el primer acceso. La contraseña inicial puede usarse hasta ese cambio. Solo se devuelve en la respuesta de instalación al administrador y se borra del diálogo al cerrarlo. El navegador, las herramientas de desarrollo, las extensiones y el canal de administración deben ser de confianza. Evita trazas HTTP y capturas durante el alta. Para el acceso remoto utiliza un túnel SSH al anfitrión.
+
+La configuración, el secreto de aplicación, las cuentas y los repositorios comparten el volumen. Protege las copias con el mismo nivel de acceso. Una cuenta lectora de NEXUS no recibe el puerto ni la contraseña. La aplicación aplica su propia autenticación incluso a clientes locales. Una entrega interrumpida requiere revisar la cuenta desde la consola de la VM. El panel carece de una operación para leer o restablecer esa contraseña.

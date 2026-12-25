@@ -196,6 +196,19 @@ const assert = require("node:assert/strict");
     await page.setViewportSize({width:1280,height:800});
     await page.locator("#deploy").click();
     await status("Operativo");
+    const removePersistent = async (first,readState) => {
+      if (readState().installed) {
+        await click("remove");
+        await status("Reinstalación");
+      }
+      const volume = first.project + "_data";
+      const labels = JSON.parse(docker("volume","inspect","--format","{{json .Labels}}",volume));
+      assert.match(first.resources.volume,/^[a-f0-9]{32}$/);
+      assert.equal(labels["com.docker.compose.project"],first.project);
+      assert.equal(labels["io.nexus-tfg.volume"],first.resources.volume);
+      assert.equal(readState().retained,first.resources.volume);
+      docker("volume","rm",volume);
+    };
     const readKuma = () => JSON.parse(fs.readFileSync(dir+"/state-kuma.json"));
     const first = readKuma();
     const password = require("node:crypto").randomBytes(20).toString("hex");
@@ -227,21 +240,60 @@ const assert = require("node:assert/strict");
       assert.notEqual(readKuma().resources.container,first.resources.container);
       await checkKuma(false);
     } finally {
-      if (readKuma().installed) {
-        await click("remove");
-        await status("Reinstalación");
-      }
-      const volume = first.project + "_data";
-      const labels = JSON.parse(docker("volume","inspect","--format","{{json .Labels}}",volume));
-      assert.match(first.resources.volume,/^[a-f0-9]{32}$/);
-      assert.equal(labels["com.docker.compose.project"],first.project);
-      assert.equal(labels["io.nexus-tfg.volume"],first.resources.volume);
-      assert.equal(readKuma().retained,first.resources.volume);
-      docker("volume","rm",volume);
+      await removePersistent(first,readKuma);
+    }
+
+    await selectSite("gitea");
+    await status("Instalación");
+    await page.locator("#review").click();
+    await capture("gitea");
+    await page.setViewportSize({width:375,height:812});
+    await fits();
+    await capture("gitea-movil");
+    await page.locator("#deploy").click();
+    await status("Operativo");
+    const readGit = () => JSON.parse(fs.readFileSync(dir+"/state-gitea.json"));
+    const git = readGit();
+    try {
+      const dialog = page.locator("#first-login");
+      await dialog.waitFor();
+      assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+      const user = await page.locator("#git-user").textContent();
+      const initial = await page.locator("#git-password").textContent();
+      assert.equal(user,"nexus-admin");
+      assert.equal(initial.length,32);
+      await page.locator("#dismiss-login").click();
+      assert(!(await page.locator("#git-password").textContent()));
+      const snapshot = await (await post("services/gitea/state",headers)).json();
+      assert.equal(snapshot.status,"Operativo");
+      assert(!("first_login" in snapshot));
+      assert(!JSON.stringify(snapshot).includes(initial));
+      const app = await browser.newPage();
+      const address = await page.locator("#open").getAttribute("href");
+      await app.goto(address+"/user/login");
+      const submit = () => app.locator('form:has(input[type=password]) button.primary:visible').first().click();
+      await app.locator('input[name=user_name]').fill(user);
+      await app.locator('input[name=password]').fill(initial);
+      await submit();
+      const fields = app.locator("input[type=password]:visible");
+      await fields.nth(1).waitFor();
+      const next = "Test9!"+require("node:crypto").randomBytes(20).toString("hex");
+      await fields.first().fill(next);
+      await fields.nth(1).fill(next);
+      await submit();
+      await fields.first().waitFor({state:"hidden"});
+      await app.close();
+      const result = await page.request.get(address+"/api/v1/user",{
+        headers:{Authorization:"Basic "+Buffer.from(user+":"+next).toString("base64")}
+      });
+      assert.equal(result.status(),200);
+      assert.equal((await result.json()).login,user);
+    } finally {
+      await removePersistent(git,readGit);
       cleanedVolume = true;
     }
     assert.deepEqual(errors, []);
-    console.log("OK · dos sitios, lectura restringida, caída, regla y cuenta de Kuma tras reinstalar");
+    console.log("OK · dos sitios, lectura restringida, caída, regla, cuenta de Kuma y primer acceso a Gitea");
   } finally {
     server.kill("SIGINT");
     await once(server,"exit");

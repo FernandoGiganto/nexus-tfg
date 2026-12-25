@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 work=$(mktemp -d)
-git archive HEAD install.sh scripts/bootstrap.sh nexus web tests > "$work/source.tar"
+git archive HEAD install.sh scripts/bootstrap.sh scripts/vm_panel.py nexus web tests > "$work/source.tar"
 cd "$work"
 image=noble-server-cloudimg-amd64.img
 base=https://cloud-images.ubuntu.com/noble/current
@@ -30,7 +30,7 @@ fi
 echo "QEMU · $accel"
 qemu-system-x86_64 -accel "$accel" -m 2560 -smp 2 -display none -serial file:console.log \
   -drive "file=$image,format=qcow2,if=virtio" -drive file=seed.img,format=raw,if=virtio \
-  -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 -no-reboot &
+  -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 &
 pid=$!
 cleanup() {
     echo 'Apagando la VM de prueba.'
@@ -86,36 +86,49 @@ if ! grep -q 'Acceso privado' startup.log; then
     exit 1
 fi
 python3 -c 'from urllib.request import urlopen; assert b"NEXUS" in urlopen("http://127.0.0.1:8787/").read()'
-python3 - <<'PYTHON'
-import json
-import re
-import secrets
-from pathlib import Path
-from urllib.request import Request, urlopen
-
-origin = "http://127.0.0.1:8787"
-link = re.search(r"8787/#([a-zA-Z0-9_-]+)", Path("startup.log").read_text())[1]
-def api(route, token, body=None):
-    request = Request(origin+"/api/"+route, method="POST",
-                      headers={"Origin":origin,"Authorization":"Bearer "+token,
-                               "Content-Type":"application/json"},
-                      data=json.dumps(body).encode() if body else b"")
-    with urlopen(request,timeout=60) as response:
-        return json.load(response)
-
-user={"name":"operador","password":secrets.token_urlsafe(24)}
-first=api("register",link,user)["token"]
-assert api("state",first)["role"]=="admin"
-api("logout",first)
-second=api("login","",user)["token"]
-assert api("state",second)["name"]=="operador"
-api("logout",second)
-print("Alta, cierre y nuevo inicio de sesión verificados.")
-PYTHON
+python3 scripts/vm_panel.py register
+kill -TERM "$launcher"
+wait "$launcher" || true
+exec 3>&-
 test "$(stat -c %u .state/accounts.json)" = "$(id -u)"
 docker compose version
 test "$(stat -c %u .state/state.json)" = "$(id -u)"
 python3 -m unittest discover -s tests -p test_recovery.py
 sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" NEXUS_LIVE=1 python3 -m unittest discover -s tests -p test_lab.py
-echo 'Panel accesible y recuperación comprobada en una VM nueva.'
+if printf 'n\n' | ./install.sh --enable-service; then exit 1; fi
+test ! -e /etc/systemd/system/nexus-tfg.service
+printf 's\n' | ./install.sh --enable-service
+systemctl is-enabled nexus-tfg.service
+systemctl is-active nexus-tfg.service
+sudo systemd-analyze verify /etc/systemd/system/nexus-tfg.service
+test "$(systemctl show nexus-tfg.service -p User --value)" = "$(id -u)"
+if id -nG | grep -qw docker; then exit 1; fi
+python3 scripts/vm_panel.py install
+cat /proc/sys/kernel/random/boot_id > before-boot
+sudo systemd-run --quiet --on-active=2s /usr/bin/systemctl reboot
+GUEST
+
+echo 'Esperando un nuevo arranque de la misma máquina virtual.'
+for _ in {1..100}; do
+    if guest 'test "$(cat /proc/sys/kernel/random/boot_id)" != "$(cat nexus/before-boot)" && systemctl is-active --quiet nexus-tfg.service' 2>/dev/null; then
+        break
+    fi
+    kill -0 "$pid"
+    sleep 3
+done
+guest 'cd nexus && bash -se' <<'GUEST'
+set -eu
+test "$(cat /proc/sys/kernel/random/boot_id)" != "$(cat before-boot)"
+systemctl is-active nexus-tfg.service
+python3 scripts/vm_panel.py reboot
+sudo systemctl restart nexus-tfg.service
+python3 scripts/vm_panel.py restart
+sudo journalctl -u nexus-tfg.service --no-pager > service.log
+if grep -qE 'Acceso privado|8787/#' service.log; then exit 1; fi
+printf 's\n' | ./install.sh --disable-service
+test ! -e /etc/systemd/system/nexus-tfg.service
+test -s .state/accounts.json
+test -s .state/state.json
+if systemctl is-active --quiet nexus-tfg.service; then exit 1; fi
+echo 'Instalación, reinicio, permisos y retirada de la unidad verificados.'
 GUEST

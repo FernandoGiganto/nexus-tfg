@@ -46,13 +46,24 @@ ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 
 Si el puerto está ocupado, puedes probar `NEXUS_PORT=18787 ./install.sh --check` y luego `NEXUS_PORT=18787 ./install.sh`. Sustituye también ambos números del túnel. Mantén en privado el enlace y no lo incluyas en capturas o informes.
 
+### Arranque persistente con systemd
+
+El servicio es opcional. Requiere el administrador ya registrado, Linux con systemd, sudo y Docker en el socket convencional. Se admite una instalación por servidor. Usa rutas permanentes que contengan letras ASCII, números, puntos, barras, guiones y guiones bajos. Mantén la copia del repositorio en una ubicación de confianza.
+
+1. Detén el proceso manual con Ctrl+C. Desde el mismo repositorio y como usuario habitual, ejecuta `./install.sh --enable-service`. Si personalizaste la instalación, vuelve a indicar las mismas variables al activar el servicio. Por ejemplo, `NEXUS_PORT=18787 ./install.sh --enable-service`.
+2. Revisa las rutas y el puerto. Confirma con **s** si aceptas que el servicio tenga acceso a Docker cada vez que arranque el sistema. El proceso recibe el grupo docker durante su ejecución. Tu cuenta conserva sus grupos.
+3. Comprueba `systemctl is-enabled nexus-tfg.service` y `systemctl is-active nexus-tfg.service`. Deben indicar `enabled` y `active`. Accede al panel con el usuario y la contraseña existentes. Puedes cerrar la terminal. Si accedes por un túnel SSH tendrás que volver a abrirlo al reconectar.
+4. Después de reiniciar el servidor, verifica el panel y el sitio por separado. El monitor solo arrancará Nginx si dispone de un permiso sin consumir y el contenedor está detenido. En observación puede ser necesario arrancarlo manualmente.
+
+Para mantenimiento usa `sudo systemctl stop nexus-tfg.service` y después `sudo systemctl start nexus-tfg.service`. Consulta los fallos con `sudo journalctl -u nexus-tfg.service -b`. Para volver al modo manual o cambiar la configuración, ejecuta `./install.sh --disable-service` desde la copia original y confirma. La retirada conserva cuentas, políticas y contenedores. Retira la unidad antes de mover el repositorio.
+
 ### Recuperar el acceso de administración
 
-1. Detén NEXUS con Ctrl+C en la terminal donde se ejecuta. Se cierran las sesiones y se pausa la vigilancia. Nginx permanece en su estado actual.
+1. Detén NEXUS con Ctrl+C o con `sudo systemctl stop nexus-tfg.service`. Se cierran las sesiones y se pausa la vigilancia. Nginx permanece en su estado actual.
 2. Desde el repositorio y con el usuario de Linux propietario del estado, ejecuta `./install.sh --reset-admin` en una terminal interactiva. Si utilizabas una ruta personalizada, indica la misma con `NEXUS_STATE`.
 3. Comprueba el directorio indicado y escribe el nombre de administrador que se muestra. Si la instalación es incorrecta, cancela con Ctrl+C antes de confirmar la nueva contraseña.
 4. Escribe dos veces una contraseña diferente de entre 15 y 128 caracteres. La terminal oculta la entrada. Evita pasar contraseñas por argumentos, variables o tuberías.
-5. Tras la confirmación, inicia `./install.sh` con el mismo estado y accede con la contraseña nueva. Comprueba el sitio y la política. Un permiso ya consumido sigue agotado.
+5. Tras la confirmación, ejecuta `./install.sh` con el mismo estado o `sudo systemctl start nexus-tfg.service` si usas systemd. Accede con la contraseña nueva. Comprueba el sitio y la política. Un permiso ya consumido sigue agotado.
 
 Si aparece «El estado está en uso», comprueba qué instancia de NEXUS sigue activa. Si falta la instalación, revisa la ruta y que hayas completado el alta inicial. Conserva los archivos de cuentas y bloqueo. Para sustituir la contraseña de un lector, revoca su cuenta desde **Accesos** y vuelve a crearla.
 
@@ -107,4 +118,4 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.
+La segunda fase activa systemd, instala Nginx y reinicia Ubuntu. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Finalmente retira el proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

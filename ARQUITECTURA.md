@@ -83,3 +83,13 @@ Una contraseña olvidada impide utilizar el panel. Un flujo por correo requerir�
 El instalador deriva la opción de recuperación antes de preparar paquetes o consultar Docker. El módulo de terminal comprueba la instalación existente y toma el mismo bloqueo exclusivo que el panel durante toda la operación. El arranque ordinario puede crear el directorio y el archivo de bloqueo. La recuperación solo abre los existentes. La cuenta se carga después de adquirir el bloqueo para evitar sobrescribir cambios de otra instancia.
 
 El almacén de cuentas comparte las reglas de creación de credenciales entre alta y restablecimiento. La sustitución conserva el nombre, el rol y los registros de lectura. El formato en disco sigue siendo la versión 1. El monitor y las sesiones residen en el proceso detenido. Al incorporar un gestor de servicios habrá que garantizar que no relance el proceso durante la intervención.
+
+# Decisión 006 · Servicio opcional de systemd
+
+**Estado** — Implementada para una instalación por anfitrión con el motor Docker del sistema.
+
+El primer arranque se mantiene en primer plano para entregar el enlace de registro en la terminal. Después del alta, una unidad de sistema puede ejecutar el monitor y el frontal al arrancar Linux. Un servicio de usuario con inicio persistente exigiría resolver por separado el acceso al motor Docker tras cerrar sesión. Una unidad de sistema permite asignar el grupo suplementario solo al proceso del servicio y coordinar su arranque con Docker. El coste es que la instalación y la retirada requieren sudo y que la copia de trabajo queda vinculada a un proceso con control del motor.
+
+La activación valida la cuenta, el estado, el puerto y las rutas. Solo se trasladan a la unidad el directorio, el UID, la ruta de estado, el puerto, el modelo opcional y el socket local fijo. Se prepara un archivo de root y se publica mediante enlace exclusivo para evitar sustituir una unidad existente. Si falla el arranque se intenta deshabilitar y retirar la unidad recién creada. Antes de retirarla se comprueban su propietario, su identificador y la ruta del repositorio.
+
+El proceso gestionado requiere los archivos del alta previa y comparte el bloqueo del modo manual. Solo notifica disponibilidad a systemd tras recibir la señal del frontal aislado. Las sesiones siguen en memoria y la autorización del monitor se recupera del disco. La política de reinicio de systemd afecta al panel. La decisión de recuperar Nginx permanece en el dominio. Una parada solicitada por el operador permite restablecer las credenciales sin relanzar el monitor.

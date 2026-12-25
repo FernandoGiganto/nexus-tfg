@@ -30,9 +30,15 @@ ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 
 El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
 
+## Arranque persistente opcional
+
+En Ubuntu con systemd, completa el alta del administrador y detén la instancia manual con Ctrl+C. Ejecuta `./install.sh --enable-service` desde el mismo repositorio y confirma la instalación. Si personalizaste `NEXUS_STATE`, `NEXUS_PORT` o `NEXUS_MODEL`, vuelve a indicarlos al activar el servicio. Consulta el estado con `systemctl status nexus-tfg.service`.
+
+El proceso arrancará al iniciar Linux con tu UID y el grupo suplementario docker. Esto le permite controlar el anfitrión. Protege la copia de trabajo y revisa el [procedimiento de mantenimiento](docs/manual/README.md#arranque-persistente-con-systemd). Para volver al modo manual, ejecuta `./install.sh --disable-service`.
+
 ## Recuperar el acceso de administración
 
-Detén NEXUS con Ctrl+C. Desde una terminal del servidor y con la cuenta de Linux propietaria del estado, ejecuta `./install.sh --reset-admin`. Confirma el nombre y escribe dos veces la contraseña nueva. Después, ejecuta `./install.sh`. Utiliza el mismo `NEXUS_STATE` en ambos pasos si configuraste una ruta propia.
+Detén NEXUS con Ctrl+C o con `sudo systemctl stop nexus-tfg.service`. Desde una terminal del servidor y con la cuenta de Linux propietaria del estado, ejecuta `./install.sh --reset-admin`. Confirma el nombre y escribe dos veces la contraseña nueva. Después, ejecuta `./install.sh` o `sudo systemctl start nexus-tfg.service` según el modo de inicio. Utiliza el mismo `NEXUS_STATE` si configuraste una ruta propia.
 
 La operación funciona sin Docker ni sudo. Durante la parada se interrumpe la vigilancia. Se conservan el proyecto, la política y los lectores. Consulta el [procedimiento y sus límites](docs/manual/README.md#recuperar-el-acceso-de-administración).
 
@@ -58,9 +64,9 @@ La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de u
 
 ## Próximos hitos
 
-1. Persistencia del panel como servicio y coordinación de la parada para el mantenimiento local.
+1. Verificar la propiedad de los recursos Docker antes de actuar y definir políticas por aplicación.
 2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
-3. Verificar la propiedad de cada recurso antes de actuar, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
+3. Incorporar tres perfiles de agente y reversión verificada para Nginx.
 4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 
 ## Desarrollo y calidad

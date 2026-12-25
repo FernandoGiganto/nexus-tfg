@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 41 pruebas superadas, incluida una con Compose real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 48 pruebas superadas, incluida una con Compose real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -46,6 +46,8 @@ La primera ejecución puso de manifiesto que una confirmación enviada antes de 
 En la \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51842063922}{ejecución de la revisión 2120a55} se comprobó el rechazo inicial sin dependencias, la cancelación voluntaria, la instalación de Docker y Compose, la respuesta del panel y la propiedad del estado. Pasaron ocho pruebas del laboratorio, entre ellas la de recuperación real. La señal de terminación de QEMU al finalizar corresponde al apagado de la VM desechable.
 
 Una \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51842354334}{segunda ejecución satisfactoria en la revisión 60deaf0} añadió el registro del administrador, el cierre de sesión y un nuevo acceso con las credenciales creadas. Se verificó que el archivo de cuentas pertenecía al usuario original. De forma separada, el ensayo en Chromium comprobó que el lector no podía instalar aplicaciones y que, al revocarlo, dejaba de acceder al panel.
+
+El protocolo de RF09 amplía el ensayo con un reinicio de la máquina virtual. Se registra el identificador de arranque de Linux y se comprueba que cambia tras la reconexión. Se exige que la sesión anterior deje de funcionar y que un nuevo acceso recupere el mismo proyecto. Un cliente HTTP comprueba el identificador del sitio. A continuación se provoca una segunda parada y se reinicia únicamente el panel para verificar que el permiso agotado sigue impidiendo el arranque.
 
 Este ensayo verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
 

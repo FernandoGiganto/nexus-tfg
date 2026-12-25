@@ -6,8 +6,8 @@ umask 077
 
 mode=${1:-run}
 case "$mode" in
-    --help) echo "Uso: ./install.sh [--check | --reset-admin | --help]"; exit 0 ;;
-    run|--check|--reset-admin) ;;
+    --help) echo "Uso: ./install.sh [--check | --reset-admin | --enable-service | --disable-service | --help]"; exit 0 ;;
+    run|--check|--reset-admin|--enable-service|--disable-service) ;;
     *) fail "Opción desconocida. Consulta ./install.sh --help." ;;
 esac
 [ "$#" -le 1 ] || fail "Demasiados argumentos."
@@ -15,6 +15,9 @@ esac
 [ "$(id -u)" != 0 ] || fail "Usa una cuenta sin privilegios de root."
 if [ "$mode" = --reset-admin ]; then
     exec python3 -B -E -s -m nexus.recovery
+fi
+if [ "$mode" = --enable-service ] || [ "$mode" = --disable-service ]; then
+    exec /usr/bin/python3 -B -E -s -m nexus.service "$mode"
 fi
 [ -z "${DOCKER_HOST:-}" ] || require_local_endpoint "$DOCKER_HOST"
 if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "${DOCKER_HOST:-}" ]; then

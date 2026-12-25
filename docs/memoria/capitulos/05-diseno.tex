@@ -69,6 +69,16 @@ Crear o revocar lectores & Sí & No \\
 
 \captura{accesos}{Gestión del acceso de consulta desde la cuenta de administración}
 
+\section{Arranque persistente del monitor}
+
+En el modo manual, cerrar la terminal que ejecuta el panel puede interrumpir la vigilancia. Tras reiniciar el servidor hay que iniciar de nuevo el proceso para que compruebe el sitio. El requisito RF09 plantea recuperar esa supervisión sin depender de una sesión interactiva y manteniendo los límites de autorización del servicio gestionado.
+
+Una unidad de usuario permitiría gestionar el proceso sin una unidad de sistema. Para mantenerlo activo sin una sesión abierta habría que habilitar la persistencia del gestor de usuario y resolver el acceso al motor local. En el laboratorio se utiliza una unidad de sistema que ejecuta el programa con la identidad del operador y asigna el grupo de Docker al proceso. El operador necesita privilegios para instalar la unidad y debe proteger el código que esta ejecuta, dado que el acceso a Docker permite controlar el anfitrión.
+
+El alta inicial se realiza en una terminal. El servicio exige encontrar el administrador y el proyecto existentes y adquiere el mismo bloqueo que el inicio manual. Cuando el frontal confirma que ha abierto el puerto y comprobado su aislamiento, el ejecutor envía la señal de disponibilidad a systemd. En este punto se puede acceder al panel. La disponibilidad de Nginx se determina mediante una comprobación independiente.
+
+La distinción entre ambos procesos afecta al resultado de un reinicio. Si el monitor encuentra Nginx detenido y el permiso sigue disponible, puede consumirlo y verificar el sitio. Si el permiso ya se utilizó, el monitor debe registrar la parada y esperar al administrador. La política de reinicio de la unidad solo actúa sobre el proceso de gestión.
+
 \section{Informe técnico del código fuente}
 
 El código se mantiene en \url{https://github.com/FernandoGiganto/nexus-tfg}. Para reproducir la versión estudiada se debe identificar la revisión de Git junto con la imagen de la máquina virtual. El instalador comprueba el entorno antes de iniciar los procesos. El ejecutor interpreta un conjunto cerrado de operaciones y delega en el adaptador de Compose. La política se puede probar con independencia del motor de contenedores.

@@ -59,8 +59,10 @@ class JsonStore:
     def __init__(self, directory: Path):
         self.file = directory / "state.json"
 
-    def load(self) -> State:
+    def load(self, *, create: bool = True) -> State:
         if not self.file.exists():
+            if not create:
+                raise FileNotFoundError("Falta el estado del proyecto")
             state = State("nexus-" + secrets.token_hex(6))
             self.save(state)
             return state

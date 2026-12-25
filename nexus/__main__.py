@@ -2,6 +2,8 @@ import logging
 import os
 import secrets
 import signal
+import socket
+import sys
 import threading
 
 from .access import Access
@@ -22,14 +24,25 @@ def watch(lab: Lab, stop: threading.Event) -> None:
         stop.wait(8)
 
 
-def main() -> None:
+def notify_ready(address: str) -> None:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
+        channel.connect("\0" + address[1:] if address.startswith("@") else address)
+        channel.sendall(b"READY=1")
+
+
+def main(*, service: bool = False) -> None:
     directory = state_directory()
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     os.umask(0o077)
-    with locked_directory(directory, create=True):
+    notify = os.environ.pop("NOTIFY_SOCKET", None)
+    if service and not notify:
+        raise SystemExit("El modo de servicio requiere systemd.")
+    with locked_directory(directory, create=not service):
         accounts = Accounts(directory)
+        if service and not accounts.users:
+            raise SystemExit("Falta el administrador. Realiza el alta en la terminal.")
         store = JsonStore(directory)
-        state = store.load()
+        state = store.load(create=not service)
         lab = Lab(store, Compose(state.project), state)
         port = int(os.environ.get("NEXUS_PORT", 8787))
         stop = threading.Event()
@@ -39,7 +52,10 @@ def main() -> None:
             token = None if accounts.users else secrets.token_urlsafe(32)
             fragment = f"#{token}" if token else ""
             worker.start()
-            print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
+            if service and notify:
+                notify_ready(notify)
+            else:
+                print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
 
             return Gateway(lab, Access(accounts, token), os.getenv("NEXUS_MODEL"))
 
@@ -54,4 +70,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] not in ([], ["--service"]):
+        raise SystemExit("Argumentos de inicio desconocidos.")
+    main(service=bool(sys.argv[1:]))

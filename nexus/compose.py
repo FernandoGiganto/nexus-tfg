@@ -37,16 +37,17 @@ class Compose:
         )
         if self.volume:
             service["volumes"] = [dict(type="volume", source="data", target=self.volume.target)]
-        if self.recipe == GITEA:
+        if self.recipe.upstream == GITEA.upstream:
             service.update(gitea.settings())
             return service
-        if self.recipe == KUMA:
+        if self.recipe.upstream == KUMA.upstream:
             service.update(
                 entrypoint=["/usr/bin/dumb-init", "--"],
                 command=["node", "server/server.js"],
                 environment={"UPTIME_KUMA_DB_TYPE": "sqlite"},
             )
             return service
+        require(self.recipe.upstream == NGINX.upstream)
         service.update(
             entrypoint=["sh", "-ec"],
             command=[
@@ -135,10 +136,12 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
             return None
         service = self._service()
         image = record.get("Config.Image")
-        require(isinstance(image, str) and image in (self.recipe.image, self.recipe.previous))
+        require(isinstance(image, str) and self.recipe.accepts(image))
         require(record.get("Config.User") == service["user"])
         require("Config.Cmd" in record and record["Config.Cmd"] == service["command"])
         require(record.get("Config.Entrypoint") == service["entrypoint"])
+        require(record.get("HostConfig.Memory") == self.recipe.memory_mb * 1024 * 1024)
+        require(record.get("HostConfig.PidsLimit") == self.recipe.processes)
         require(record.get("HostConfig.ReadonlyRootfs") is True)
         require(record.get("HostConfig.Privileged") is False)
         require(record.get("HostConfig.CapDrop") == ["ALL"])
@@ -157,7 +160,7 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
         return record
 
     def provision(self, resources: Resources) -> FirstLogin | None:
-        if self.recipe != GITEA:
+        if self.recipe.upstream != GITEA.upstream:
             return None
         record = self._verified(resources)
         require(record is not None and record.get("State.Status") == "running")

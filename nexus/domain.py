@@ -12,6 +12,28 @@ class Site(str, Enum):
     GITEA = "gitea"
 
 
+class ProfileId(str):
+    """Identificador opaco del servidor. El nombre elegido no forma parte de la ruta."""
+
+    def __new__(cls, value: str) -> "ProfileId":
+        if not isinstance(value, str) or not re.fullmatch(r"p-[0-9a-f]{24}", value):
+            raise ValueError("Identificador de perfil no válido")
+        return super().__new__(cls, value)
+
+    @property
+    def value(self) -> str:
+        return str(self)
+
+
+ServiceId = Site | ProfileId
+
+
+def service_id(raw: object) -> ServiceId:
+    if not isinstance(raw, str):
+        raise ValueError("Servicio no válido")
+    return ProfileId(raw) if raw.startswith("p-") else Site(raw)
+
+
 class Status(str, Enum):
     NEW = "Sin instalar"
     VERIFYING = "Verificando"

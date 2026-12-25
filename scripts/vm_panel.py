@@ -40,9 +40,20 @@ def register():
     assert state["name"] == "operador"
     other = api(SECOND + "state", second)
     assert other["project"] != state["project"]
+    profile = api(
+        "profiles", second, dict(name="Biblioteca", template="web", memory=96, processes=48)
+    )
+    assert not profile["installed"]
     with CREDENTIALS.open("x") as file:
         json.dump(
-            {"user": user, "token": second, "project": state["project"], "other": other["project"]},
+            {
+                "user": user,
+                "token": second,
+                "project": state["project"],
+                "other": other["project"],
+                "profile": profile["site"],
+                "instance": profile["project"],
+            },
             file,
         )
     print("Alta, cierre y nuevo inicio de sesión verificados.")
@@ -60,6 +71,9 @@ def reconnect():
     state = api("state", token)
     assert state["name"] == "operador" and state["project"] == saved["project"]
     assert api(SECOND + "state", token)["project"] == saved["other"]
+    profile = api("services/" + saved["profile"] + "/state", token)
+    assert profile["project"] == saved["instance"] and not profile["installed"]
+    assert profile["plan"]["memory"] == 96 and profile["plan"]["processes"] == 48
     saved["token"] = token
     CREDENTIALS.write_text(json.dumps(saved))
     return token
@@ -113,6 +127,10 @@ def exercise(stage):
         with urlopen(f"http://127.0.0.1:{restarted['port']}/", timeout=5) as response:
             assert response.read(128).strip().decode() == other["project"]
         assert not api(SECOND + "remove", token)["installed"]
+        key = json.loads(CREDENTIALS.read_text())["profile"]
+        result = api("profiles/delete", token, dict(id=key))
+        assert not any(row["id"] == key for row in result["sites"])
+        print("Perfil conservado sin desplegar tras reiniciar Ubuntu y el panel. Baja verificada.")
         api("logout", token)
         CREDENTIALS.unlink()
         print("Intento agotado respetado tras reiniciar el panel. Ambos proyectos retirados.")

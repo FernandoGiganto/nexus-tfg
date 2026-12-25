@@ -9,6 +9,7 @@ from pathlib import Path
 from .accounts import Accounts
 from .preflight import check
 from .storage import ROOT, JsonStore, locked_directory, state_directory
+from .updates import load_nginx
 
 UNIT = "nexus-tfg.service"
 TARGET = Path("/etc/systemd/system") / UNIT
@@ -135,7 +136,7 @@ def enable() -> None:
     with locked_directory(directory, create=False):
         if not Accounts(directory).users:
             raise ValueError("Completa el alta inicial antes de activar el servicio.")
-        JsonStore(directory).load(create=False)
+        JsonStore(directory, recipe=load_nginx(directory)).load(create=False)
     print(f"Servicio para {ROOT} · estado {directory} · puerto local {port}")
     print(
         "El servicio arrancará al iniciar Linux con acceso a Docker, equivalente a controlar el anfitrión."

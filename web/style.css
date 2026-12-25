@@ -53,7 +53,17 @@ input:focus-visible,select:focus-visible {outline:none;border-color:var(--accent
 #content>#error {margin-top:0}
 aside {position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto;padding:16px 12px 12px}
 aside .brand {margin:0 10px 32px}
-.section-label {font-size:12px;color:var(--muted);margin:0 10px 9px}
+.services-head {display:flex;align-items:center;justify-content:space-between;margin:0 0 6px 10px}
+.section-label {font-size:12px;color:var(--muted)}
+#add-profile,#cancel-profile {padding:8px;min-width:36px;color:var(--muted);background:none;border-color:transparent}
+#add-profile:hover,#cancel-profile:hover {color:var(--accent);background:var(--raised)}
+#sites button {min-width:0}
+#sites span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sites i {flex:none}
+#profile-title {justify-content:space-between}
+#new-profile {display:grid;gap:16px}
+.profile-limits {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#profile-error,#discard-profile:hover {color:var(--danger)}
 #sites {display:grid;gap:3px}
 #sites button,#accounts {background:none;border:0;color:var(--muted);font-weight:400;justify-content:start;padding:9px 10px;gap:11px}
 #sites button:hover,#accounts:hover {background:var(--raised);color:var(--text)}
@@ -120,8 +130,8 @@ legend,#plan-title {width:fit-content;padding:0;font-size:19px;letter-spacing:-.
 #events div {display:flex;gap:22px;padding:9px 0;border-bottom:1px solid var(--raised)}
 time {color:var(--muted);flex:none}
 .readonly .actions,.readonly .switch,.readonly #reset {display:none}
-#first-login {background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:24px;width:min(410px,94vw)}
-#first-login::backdrop {background:#000a}
+dialog {background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:24px;width:min(410px,94vw)}
+dialog::backdrop {background:#000a}
 #first-login p {margin:10px 0 20px}
 #initial-password {display:block;background:var(--surface);padding:10px;margin:6px 0 20px;font:inherit;overflow-wrap:anywhere;user-select:all}
 @media(max-width:980px) {
@@ -129,9 +139,11 @@ time {color:var(--muted);flex:none}
 }
 @media(max-width:760px) {
   :root {--pad:18px}
-  aside {position:static;width:auto;display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 12px 0;border:0;border-bottom:1px solid var(--line);overflow:visible}
+  aside {position:static;width:auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding:10px 12px 0;border:0;border-bottom:1px solid var(--line);overflow:visible}
   aside .brand {margin:0 6px}
   #accounts {order:0}
+  .services-head {margin:0}
+  #sites {max-height:168px;overflow-y:auto}
   #sites {grid-column:1/-1;display:flex;margin-top:10px;overflow-x:auto;gap:0}
   #sites button {flex:auto;justify-content:center;white-space:nowrap;gap:6px;font-size:12px;border-radius:0;padding:10px 6px}
   #sites svg,.section-label {display:none}
@@ -150,7 +162,7 @@ time {color:var(--muted);flex:none}
   #connection:not(:empty) {order:2;width:100%}
 }
 @media(max-width:400px) {
-  #sites {display:grid;grid-template-columns:repeat(2,1fr)}
+  #sites {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #sites button:only-child {grid-column:1/-1}
 }
 

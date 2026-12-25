@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.9 incorpora vigilancia de seguridad y un asistente por servicio. El administrador puede consultar el estado, preparar un plan de instalación y pedir un diagnóstico opcional a un modelo local. Los dos sitios Nginx, Uptime Kuma y Gitea son casos de prueba para evaluar políticas, permisos y persistencia. El objetivo es que cada usuario elija los servicios de su servidor.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.10 permite crear perfiles desde el panel e importar parches firmados de Nginx. El administrador puede consultar el estado, preparar un plan de instalación y pedir un diagnóstico opcional a un modelo local. Los dos sitios Nginx, Uptime Kuma y Gitea son casos de prueba para evaluar políticas, permisos y persistencia. El objetivo es que cada usuario elija los servicios de su servidor.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
@@ -29,6 +29,10 @@ ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 5. Instala el **Sitio 2** en observación y compara sus historiales. Pulsa **Retirar** en cada sitio para eliminar su proyecto y su red. Finaliza el panel con Ctrl+C. Cerrar el navegador no detiene la vigilancia. Finalizar el panel deja el contenedor en su estado actual.
 
 El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
+
+## Perfiles de servicio
+
+En **Servicios → +** elige la plantilla, el nombre y los límites de memoria y procesos. Puedes crear hasta doce perfiles además de los cuatro iniciales. Cada perfil tiene su propio proyecto, permisos, historial y asistentes. Revisa el plan antes de instalar. [Guía de perfiles](docs/manual/README.md#crear-un-perfil).
 
 ## Uptime Kuma
 
@@ -60,7 +64,7 @@ La operación funciona sin Docker ni sudo. Durante la parada se interrumpe la vi
 
 Abre **Seguridad** en el servicio seleccionado. Mientras NEXUS está en marcha consulta cada 15 minutos los [boletines de Nginx](https://nginx.org/en/security_advisories.html) y los [avisos de los repositorios en GitHub](https://docs.github.com/en/rest/security-advisories/repository-advisories). Cruza las versiones localmente. Las coincidencias requieren comprobar el alcance del aviso. Para mantener la vigilancia tras cerrar la terminal, usa el [arranque persistente](#arranque-persistente-opcional).
 
-El permiso de parcheo se concede por instancia. El primer cambio admitido sustituye el sitio estático de laboratorio Nginx 1.27.5 por 1.30.9. La imagen de destino está fijada por digest en el catálogo. Las instalaciones nuevas usan directamente 1.30.9. La actualización cambia el proyecto y el puerto. Los avisos de red no autorizan imágenes nuevas. Revisa el [procedimiento y sus límites](docs/manual/README.md#agente-de-seguridad).
+El permiso de parcheo se concede por instancia. El primer cambio admitido sustituye el sitio estático de laboratorio Nginx 1.27.5 por 1.30.9. La imagen de destino está fijada por digest en el catálogo. Las instalaciones nuevas usan 1.30.9 o la revisión posterior que el propietario haya [importado con firma](docs/manual/README.md#importar-un-parche-firmado). La actualización cambia el proyecto y el puerto. Los avisos de red no autorizan imágenes nuevas. Revisa el [procedimiento y sus límites](docs/manual/README.md#agente-de-seguridad).
 
 ## Asistente por servicio
 
@@ -71,7 +75,7 @@ Si ya tienes Ollama en 127.0.0.1:11434, inicia NEXUS con `NEXUS_MODEL=nombre-del
 ## Estado y límites
 
 - `.state/` guarda la identidad del proyecto, la política, el intento y los últimos 100 eventos de cada sitio. Conserva el directorio completo. Se pueden cambiar la ruta y el puerto mediante `NEXUS_STATE` y `NEXUS_PORT`.
-- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. La API solo contempla los cuatro servicios del laboratorio. No se descubren instalaciones existentes.
+- El proceso local tiene acceso a Docker. No lo publiques en Internet ni lo uses en producción. El catálogo admite instancias de tres plantillas revisadas. No se descubren instalaciones existentes.
 - Las imágenes se fijan por digest. Consulta los [controles y límites de seguridad](SECURITY.md) antes de usar el laboratorio.
 - Se han reutilizado la fuente y los símbolos SVG de NEXUS del homelab. Las atribuciones y licencias se incluyen en [web/fonts](web/fonts/README.txt). El resto del código de esta primera versión se desarrolla en este repositorio.
 
@@ -82,14 +86,14 @@ python3 -m unittest discover -s tests -v
 NEXUS_LIVE=1 python3 -m unittest discover -s tests -v
 ```
 
-La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y cuatro proyectos Compose temporales. El recorrido compara el plan por chat con el formulario y prueba una respuesta simulada del modelo. También crea una cuenta de prueba en Kuma y verifica que puede iniciar sesión después de reinstalar. También comprueba el cambio obligatorio de contraseña de Gitea.
+Las pruebas de firma requieren ssh-keygen con soporte para firmas de archivos. La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y cinco proyectos Compose temporales. El recorrido compara el plan por chat con el formulario y prueba una respuesta simulada del modelo. También crea una cuenta de prueba en Kuma y verifica que puede iniciar sesión después de reinstalar. También comprueba el cambio obligatorio de contraseña de Gitea.
 
 Para probar la conexión con Ollama de forma independiente, ejecuta `NEXUS_MODEL=qwen3:8b python3 -m scripts.test_chat` con ese modelo ya disponible. El ensayo combina el modelo real con un servicio simulado. Verifica que la respuesta incluye texto, que el permiso se calcula por separado y que se mantienen intactos los recursos. Revisa manualmente si el diagnóstico explica que se ha consumido el intento y que la causa de la segunda parada se desconoce.
 
 ## Próximos hitos
 
-1. Permitir que cada usuario defina sus servicios mediante perfiles validados, con recursos, datos, comprobaciones y permisos explícitos. Las nuevas aplicaciones concretas quedan aplazadas.
-2. Distribuir un catálogo de parches autenticado y probar las restauraciones antes de automatizar migraciones de servicios con datos.
+1. Ampliar los perfiles con comprobaciones funcionales seleccionables y registrar las propuestas de los agentes y las decisiones del ejecutor.
+2. Automatizar la publicación y recogida de manifiestos firmados y probar las restauraciones antes de automatizar migraciones de servicios con datos.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 
 ## Desarrollo y calidad

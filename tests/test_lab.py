@@ -1,10 +1,12 @@
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from nexus.application import Conflict, Lab, Runtime, Unavailable
+from nexus.application import Conflict, Lab, OwnershipError, Runtime, Unavailable
+from nexus.catalog import NGINX
 from nexus.compose import Compose
 from nexus.domain import Action, Observation, Resources, Status
 from nexus.ollama import diagnose
@@ -99,6 +101,9 @@ class TestLab(unittest.TestCase):
         )
         lab.run(Action.INSTALL)
         self.assertEqual(lab.state.status, Status.HEALTHY)
+        for recipe in (replace(NGINX, memory_mb=96), replace(NGINX, processes=48)):
+            with self.assertRaises(OwnershipError):
+                Compose(state.project, recipe).probe(lab.state.resources, wait=False)
         lab.run(Action.FAULT)
         lab.monitor()
         self.assertEqual(lab.state.status, Status.STOPPED)

@@ -6,7 +6,7 @@ El recorrido de instalación sirve de hilo conductor para especificar las funcio
 
 El administrador inicia NEXUS, elige una política y puede detener el ensayo o retirar el servicio. El monitor examina el estado en segundo plano. El motor Docker ejecuta los cambios y la aplicación gestionada proporciona una respuesta que puede observarse desde fuera del contenedor. El proveedor de IA, cuando está configurado, recibe la consulta y observaciones resumidas del servicio elegido y elabora una recomendación.
 
-El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y cuatro proyectos de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
+El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y cuatro proyectos iniciales con un máximo de doce perfiles adicionales. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
 
 \section{Casos de uso}
 
@@ -45,12 +45,16 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 
 \textbf{CU-07. Revisar avisos y autorizar un parche.} El administrador consulta los avisos de la versión desplegada y distingue los datos pendientes de revisión. Para un sitio sin datos persistentes puede autorizar una transición del catálogo. Si el candidato falla, el sitio original debe permanecer registrado y la autorización automática debe quedar revocada.
 
-\section{Matriz de trazabilidad de la versión 0.9}
+\textbf{CU-08. Configurar una instancia.} El administrador elige plantilla, nombre y límites de memoria y procesos. El alta debe dejar el proyecto sin desplegar. Al confirmar la instalación, los límites observados en el motor deben coincidir con el plan. Si hay lectores asignados o datos conservados, la baja debe quedar bloqueada.
+
+\textbf{CU-09. Incorporar un parche.} El propietario instala una clave de confianza e importa una revisión firmada con el panel detenido. Una firma incorrecta, una revisión caducada o una referencia de partida distinta deben dejar intacto el catálogo. Las instancias conservan su política de parcheo.
+
+\section{Matriz de trazabilidad de la versión 0.10}
 
 {\singlespacing\fontsize{9.5}{10.8}\selectfont
 \renewcommand{\arraystretch}{1.04}
 \begin{longtable}{@{}L{1.4cm}L{1.7cm}L{5.7cm}L{5cm}@{}}
-\caption{Requisitos y comprobaciones de la versión 0.9}\\
+\caption{Requisitos y comprobaciones de la versión 0.10}\\
 \toprule
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
@@ -75,6 +79,8 @@ RF13 & OE1, OE2 & Restringir el alta de Gitea y conservar un repositorio privado
 RF14 & OE2, OE3 & Revisar por chat el mismo plan en observación sin ejecutar cambios & Pasarela, comparación en Chromium y denegación a lectores\\ \addlinespace[3pt]
 RF15 & OE2, OE3 & Consultar avisos por versión e identificar datos inciertos o caducados & Intervalos, errores de red y reintentos\\ \addlinespace[3pt]
 RF16 & OE1, OE2 & Aplicar solo parches autorizados y conservar el original ante un candidato fallido & Sustitución en Docker y fallos simulados\\ \addlinespace[3pt]
+RF17 & OE1, OE2 & Crear perfiles con recursos acotados, permisos y estado independientes & Pasarela, Chromium e inspección de Docker\\ \addlinespace[3pt]
+RF18 & OE2 & Incorporar revisiones firmadas sin alterar el catálogo ante un rechazo & Firmas locales y manifiestos de prueba\\ \addlinespace[3pt]
 RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[3pt]
 RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace[3pt]
 RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace[3pt]
@@ -84,4 +90,4 @@ RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto
 
 \section{Criterios aún pendientes}
 
-El usuario deberá poder definir servicios mediante perfiles validados que especifiquen los recursos necesarios, la comprobación funcional y los cambios que admiten reversión. El número de aplicaciones incluidas en el catálogo de prueba no mide esa capacidad. La comparación del OE4 exigirá que un evaluador pueda reconstruir para cada ensayo qué conocía el agente, qué propuso, qué se autorizó y qué observó el cliente.
+Queda permitir la selección de comprobaciones funcionales y determinar qué cambios pueden revertirse con datos persistentes. La comparación del OE4 exigirá que un evaluador pueda reconstruir para cada ensayo qué conocía el agente, qué propuso, qué se autorizó y qué observó el cliente.

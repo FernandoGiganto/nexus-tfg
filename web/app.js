@@ -20,6 +20,9 @@ el("first-login").oncancel = clearLogin;
 window.addEventListener("pagehide", clearLogin);
 
 function signIn() {
+  el("profile-dialog").close();
+  el("new-profile").reset();
+  templates = [];
   clearLogin();
   clearInterval(timer);
   selected = null;
@@ -171,8 +174,70 @@ el("deploy").onclick = async () => {
     el("progress").hidden = true;
   }
 };
+let templates = [];
+const profileForm = el("new-profile");
+const profileDialog = el("profile-dialog");
+function updateLimits() {
+  const base = templates.find(item => item.id === profileForm.elements.template.value);
+  for (const key of ["memory", "processes"]) {
+    const field = profileForm.elements[key];
+    field.min = field.value = base[key];
+    field.max = 4 * base[key];
+  }
+}
+profileForm.elements.template.onchange = updateLimits;
+el("add-profile").onclick = () => {
+  if (busy || !templates.length) return;
+  profileForm.reset();
+  el("profile-error").hidden = true;
+  profileForm.elements.template.replaceChildren(...templates.map(t => new Option(t.name,t.id)));
+  updateLimits();
+  profileDialog.showModal();
+};
+el("cancel-profile").onclick = () => profileDialog.close();
+
+async function changeProfile(fields, deleting = false) {
+  if (refresh) await refresh;
+  if (busy || (deleting && selected !== fields.id)) return;
+  busy = true;
+  const error = el(deleting ? "error" : "profile-error");
+  error.hidden = true;
+  try {
+    const response = await fetch(deleting ? "/api/profiles/delete" : "/api/profiles", {
+      method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer "+sessionStorage.token},
+      body:JSON.stringify(fields)
+    });
+    if (response.status === 401) return signIn();
+    if (!response.ok) throw new Error(response.status === 400
+      ? "Usa un nombre disponible con letras, números, espacios o guiones. Revisa los límites."
+      : "No se pudo modificar el perfil. Revisa los servicios y los accesos.");
+    const data = await response.json();
+    profileDialog.close();
+    render(data);
+    el("site-" + data.site).scrollIntoView({block:"nearest",inline:"nearest"});
+  } catch (e) {
+    error.textContent = e instanceof TypeError ? "Sin conexión con el panel." : e.message;
+    error.hidden = false;
+  } finally { busy = false; }
+}
+profileForm.onsubmit = event => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(profileForm));
+  changeProfile({...data, memory:Number(data.memory), processes:Number(data.processes)});
+};
+el("discard-profile").onclick = () => {
+  if (confirm("¿Eliminar el perfil " + siteNames[selected] + "?")) changeProfile({id:selected},true);
+};
+
 function displaySites(d) {
+  templates = d.templates || [];
+  el("add-profile").hidden = !templates.length;
+  el("discard-profile").hidden = !d.can_delete;
   siteNames = Object.fromEntries(d.sites.map(site => [site.id,site.label]));
+  for (const button of [...el("sites").children])
+    if (!siteNames[button.id.slice(5)]) button.remove();
+  for (const option of [...el("new-viewer").elements.site.options])
+    if (!siteNames[option.value]) option.remove();
   for (const site of d.sites) {
     let button = el("site-" + site.id);
     if (!button) {

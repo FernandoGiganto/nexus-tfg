@@ -46,6 +46,10 @@ class SecurityPatch:
     previous: str
     target: str
     candidate: Callable[[], tuple[str, Runtime]]
+    older: tuple[str, ...] = ()
+
+    def applicable(self, image: str | None) -> bool:
+        return image != self.target and (image == self.previous or image in self.older)
 
 
 class Lab:
@@ -121,7 +125,7 @@ class Lab:
             self._patch
             and self.state.patch_auto
             and self.state.status is Status.HEALTHY
-            and self.state.image == self._patch.previous
+            and self._patch.applicable(self.state.image)
         ):
             try:
                 self._apply_patch(self._patch)
@@ -140,12 +144,7 @@ class Lab:
         # El original sigue disponible hasta validar y persistir la sustitución.
         old = self.state
         original = self._resources()
-        if (
-            original.volume
-            or old.status is not Status.HEALTHY
-            or old.image != patch.previous
-            or patch.previous == patch.target
-        ):
+        if original.volume or old.status is not Status.HEALTHY or not patch.applicable(old.image):
             raise Conflict
         project, candidate = patch.candidate()
         if project == old.project:
@@ -162,7 +161,7 @@ class Lab:
                 or not result.port
             ):
                 raise Unavailable
-            if self._check() is not Status.HEALTHY or self.state.image != patch.previous:
+            if self._check() is not Status.HEALTHY or self.state.image != old.image:
                 raise Unavailable
             self._commit(
                 replace(

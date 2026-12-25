@@ -8,9 +8,10 @@ from .access import Access, Throttled
 from .accounts import Role
 from .application import Conflict, Lab, OwnershipError, Unavailable
 from .assistant import answer, recovery_summary
-from .catalog import CATALOG, label
-from .domain import Action, Site
+from .catalog import GITEA
+from .domain import Action, ProfileId, ServiceId, Site, service_id
 from .ollama import diagnose
+from .registry import MAX_PROFILES, Registry, defaults
 from .security import SecurityAgent, component
 
 MAX_FRAME = 4096
@@ -20,15 +21,18 @@ Reply = tuple[int, dict[str, object]]
 class Gateway:
     def __init__(
         self,
-        labs: dict[Site, Lab],
+        labs: dict[ServiceId, Lab],
         access: Access,
         model: str | None,
         security: SecurityAgent | None = None,
+        registry: Registry | None = None,
     ):
         self.labs = labs
         self.access = access
         self.model = model
         self.security = security
+        self.registry = registry
+        self.entries = registry.entries if registry else defaults()
 
     def dispatch(self, frame: bytes) -> Reply:
         if len(frame) > MAX_FRAME:
@@ -44,6 +48,8 @@ class Gateway:
             return 400, {}
         try:
             if len(request) == 3:
+                if path in ("/api/profiles", "/api/profiles/delete"):
+                    return self._profile(path, auth, request[2])
                 if path.endswith("/chat"):
                     return self._chat(path, auth, request[2])
                 return self._account(path, auth, request[2])
@@ -55,6 +61,34 @@ class Gateway:
         except (Unavailable, OSError):
             return 503, {}
 
+    def _assigned(self, site: ServiceId) -> bool:
+        return any(user.site == site for user in self.access.accounts.users.values())
+
+    def _profile(self, path: str, auth: str, fields: object) -> Reply:
+        identity = self.access.identify(auth)
+        if not identity:
+            return 401, {}
+        if identity[1] is not Role.ADMIN:
+            return 403, {}
+        if self.registry is None:
+            return 404, {}
+        if not isinstance(fields, dict):
+            return 400, {}
+        try:
+            if path == "/api/profiles":
+                site: ServiceId = self.registry.add(fields)
+            else:
+                if set(fields) != {"id"}:
+                    return 400, {}
+                profile = ProfileId(fields["id"])
+                if self._assigned(profile):
+                    return 409, {}
+                self.registry.discard(profile)
+                site = Site.FIRST
+            return 200, self._snapshot(site, *identity)
+        except Conflict:
+            return 409, {}
+
     def _chat(self, path: str, auth: str, fields: object) -> Reply:
         identity = self.access.identify(auth)
         if not identity:
@@ -64,7 +98,7 @@ class Gateway:
         match path.split("/"):
             case ["", "api", "services", key, "chat"]:
                 try:
-                    site = Site(key)
+                    site = service_id(key)
                 except ValueError:
                     return 404, {}
             case _:
@@ -83,7 +117,7 @@ class Gateway:
         ):
             return 400, {}
         state = self.labs[site].state
-        application = CATALOG[site].name
+        application = self.entries[site].recipe.name
         if mode == "model":
             if not self.model or not state.installed:
                 return 409, {}
@@ -94,7 +128,7 @@ class Gateway:
                 status=state.status.value,
                 recovery=recovery_summary(state),
             )
-        reply = answer(state, application, label(site), message)
+        reply = answer(state, application, self.entries[site].label, message)
         data: dict[str, object] = dict(site=site.value, text=reply.text)
         if reply.review:
             data["review"] = self._snapshot(site, identity[0], identity[1])
@@ -134,7 +168,10 @@ class Gateway:
         if identity[1] is not Role.ADMIN:
             return 403, {}
         if path == "/api/viewer":
-            self.access.accounts.add(name, password, site=Site(fields.get("site", Site.FIRST)))
+            site = service_id(fields.get("site", Site.FIRST))
+            if site not in self.labs:
+                return 400, {}
+            self.access.accounts.add(name, password, site=site)
         else:
             self.access.accounts.remove_viewer(name)
             self.access.revoke(name)
@@ -156,7 +193,7 @@ class Gateway:
                 site = Site.FIRST
             case ["", "api", "services", key, action]:
                 try:
-                    site = Site(key)
+                    site = service_id(key)
                 except ValueError:
                     return 404, {}
             case _:
@@ -170,7 +207,7 @@ class Gateway:
             if action == "diagnose":
                 if not self.model:
                     return 409, {}
-                return 200, dict(diagnose(lab.state, self.model, CATALOG[site].name))
+                return 200, dict(diagnose(lab.state, self.model, self.entries[site].recipe.name))
             login = None
             if action != "state":
                 try:
@@ -179,7 +216,11 @@ class Gateway:
                     return 404, {}
                 login = lab.run(command)
             data = self._snapshot(site, name, role)
-            if login is not None and site is Site.GITEA and action in ("install", "install-armed"):
+            if (
+                login is not None
+                and self.entries[site].recipe.upstream == GITEA.upstream
+                and action in ("install", "install-armed")
+            ):
                 data["first_login"] = asdict(login)
             return 200, data
         except OwnershipError:
@@ -187,7 +228,7 @@ class Gateway:
         except Conflict:
             return 409, {}
 
-    def _snapshot(self, site: Site, name: str, role: Role) -> dict[str, object]:
+    def _snapshot(self, site: ServiceId, name: str, role: Role) -> dict[str, object]:
         states = {
             key: lab.state for key, lab in self.labs.items() if role is Role.ADMIN or key == site
         }
@@ -196,7 +237,7 @@ class Gateway:
         data.pop("image")
         data.pop("patch_auto")
         data["retained"] = data["retained"] is not None
-        recipe = CATALOG[site]
+        recipe = self.entries[site].recipe
         if role is Role.VIEWER and recipe.persistent:
             data["port"] = None
         data["plan"] = dict(
@@ -213,9 +254,9 @@ class Gateway:
             sites=[
                 dict(
                     id=key.value,
-                    name=CATALOG[key].name,
-                    label=label(key),
-                    icon=CATALOG[key].icon,
+                    name=self.entries[key].recipe.name,
+                    label=self.entries[key].label,
+                    icon=self.entries[key].recipe.icon,
                     status=state.status,
                     auto=state.auto,
                     attempted=state.attempted,
@@ -227,6 +268,18 @@ class Gateway:
             role=role.value,
         )
         if role is Role.ADMIN:
+            if self.registry:
+                data["templates"] = (
+                    [
+                        dict(
+                            id=key, name=base.name, memory=base.memory_mb, processes=base.processes
+                        )
+                        for key, base in self.registry.templates.items()
+                    ]
+                    if len(self.registry.profiles) < MAX_PROFILES
+                    else []
+                )
+                data["can_delete"] = self.registry.removable(site) and not self._assigned(site)
             current = component(recipe, states[site].image)
             if self.security is not None:
                 data["security"] = self.security.reports(current)
@@ -234,7 +287,9 @@ class Gateway:
                 data["patch"] = dict(
                     supported=bool(recipe.previous and not recipe.persistent),
                     automatic=states[site].patch_auto,
-                    available=bool(recipe.previous and states[site].image == recipe.previous),
+                    available=bool(
+                        recipe.previous and current and states[site].image != recipe.image
+                    ),
                     target=recipe.version,
                 )
             data["viewers"] = [

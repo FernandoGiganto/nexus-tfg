@@ -119,6 +119,8 @@ class Inventory:
             "Config.Entrypoint",
             "HostConfig.NetworkMode",
             "HostConfig.Privileged",
+            "HostConfig.Memory",
+            "HostConfig.PidsLimit",
             "HostConfig.ReadonlyRootfs",
             "HostConfig.PortBindings",
             "HostConfig.Binds",

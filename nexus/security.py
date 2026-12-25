@@ -37,6 +37,9 @@ def component(recipe: Recipe, image: str | None) -> Component | None:
         return Component(recipe.name, recipe.upstream, recipe.version)
     if image == PREVIOUS_NGINX and recipe.previous == image:
         return Component(recipe.name, recipe.upstream, "1.27.5")
+    for reference, version in recipe.older:
+        if image == reference:
+            return Component(recipe.name, recipe.upstream, version)
     return None
 
 

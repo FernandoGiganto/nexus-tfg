@@ -9,8 +9,8 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
-from .catalog import CATALOG
-from .domain import Resources, Site, State, Status
+from .catalog import CATALOG, Recipe
+from .domain import ProfileId, Resources, ServiceId, Site, State, Status
 
 STATE_FILES = {
     Site.FIRST: "state.json",
@@ -56,18 +56,34 @@ def validate_directory(directory: Path) -> None:
     metadata = directory.lstat()
     if not directory.is_dir() or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077:
         raise PermissionError("El estado requiere un directorio propio con permisos 0700")
-    for name in ("lock", *STATE_FILES.values(), "accounts.json"):
+    for name in (
+        "lock",
+        *STATE_FILES.values(),
+        "accounts.json",
+        "profiles.json",
+        "patches.json",
+        "patch-authority.pub",
+    ):
         path = directory / name
         if path.is_symlink() or (path.exists() and not path.is_file()):
             raise PermissionError("Archivo de estado no válido")
 
 
 class JsonStore:
-    def __init__(self, directory: Path, site: Site = Site.FIRST):
+    def __init__(self, directory: Path, site: ServiceId = Site.FIRST, recipe: Recipe | None = None):
         self.site = site
-        self.file = directory / STATE_FILES[site]
+        if isinstance(site, ProfileId):
+            if recipe is None:
+                raise ValueError("Falta la plantilla del perfil")
+            self.file = directory / f"state-{site}.json"
+            self.recipe = recipe
+        else:
+            self.file = directory / STATE_FILES[site]
+            self.recipe = recipe or CATALOG[site]
 
     def load(self, *, create: bool = True) -> State:
+        if self.file.is_symlink() or (self.file.exists() and not self.file.is_file()):
+            raise PermissionError("Archivo de estado no válido")
         if not self.file.exists():
             if not create:
                 raise FileNotFoundError("Falta el estado del proyecto")
@@ -80,8 +96,8 @@ class JsonStore:
         for field in ("installed", "auto", "attempted"):
             if type(data[field]) is not bool:
                 raise ValueError(f"Política inválida en {field}")
-        recipe = CATALOG[self.site]
-        if data.get("image") not in (None, recipe.previous, recipe.image):
+        recipe = self.recipe
+        if data.get("image") is not None and not recipe.accepts(data["image"]):
             raise ValueError("Imagen de estado no reconocida")
         if type(data.get("patch_auto", False)) is not bool or (
             data.get("patch_auto")
@@ -95,16 +111,16 @@ class JsonStore:
                 not data["installed"]
                 or not isinstance(resources, dict)
                 or set(resources) - {"volume"} != {"container", "network", "instance"}
-                or (resources.get("volume") is not None) != CATALOG[self.site].persistent
+                or (resources.get("volume") is not None) != recipe.persistent
             ):
                 raise ValueError("Registro de recursos inválido")
             data["resources"] = Resources(**resources)
-        elif data["installed"] and CATALOG[self.site].persistent:
+        elif data["installed"] and recipe.persistent:
             raise ValueError("Falta la identidad del servicio persistente")
         elif data["installed"]:
             # Una instalación anterior no autoriza a adoptar recursos por su nombre.
             data.update(auto=False, patch_auto=False, port=None, status=Status.UNVERIFIED)
-        if not CATALOG[self.site].persistent and data.get("retained") is not None:
+        if not recipe.persistent and data.get("retained") is not None:
             raise ValueError("El sitio estático no admite volúmenes")
         data["events"] = tuple((float(t), str(msg)) for t, msg in data["events"])
         return State(**data)

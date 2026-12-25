@@ -1,10 +1,10 @@
 \chapter{Conclusiones y trabajo futuro}
 
-La versión 0.9 permite evaluar la instalación y la autorización. La utilidad de los agentes sigue abierta.
+La versión 0.10 permite evaluar la instalación y la autorización. La utilidad de los agentes sigue abierta.
 
 \section{Conclusiones del trabajo}
 
-\textbf{OE1. Instalación guiada.} En Ubuntu se preparó una máquina sin Docker y en Chromium se comprobó el alta desde el panel. Queda medir el esfuerzo de quien usa NEXUS por primera vez.
+\textbf{OE1. Instalación guiada.} En Ubuntu se preparó una máquina sin Docker y en Chromium se comprobó el alta desde el panel. El perfil creado desde el panel conservó sus límites de recursos en Docker. Queda medir el esfuerzo de quien usa NEXUS por primera vez.
 
 \textbf{OE2. Autorización.} En Nginx se limitó la consulta al sitio asignado y la recuperación a un intento por permiso. Retirar un sitio conservó el historial del otro. En Ubuntu, reiniciar el panel después de una segunda caída no permitió reutilizar el permiso anterior. Si falla la escritura del estado, el servicio puede quedar detenido hasta que intervenga el administrador. En Kuma, la cuenta siguió siendo válida al cambiar de contenedor y el uso compartido del volumen bloqueó la retirada. En Gitea se conservaron el archivo y los dos cambios del repositorio privado tras la recuperación y la reinstalación.
 
@@ -14,6 +14,6 @@ La versión 0.9 permite evaluar la instalación y la autorización. La utilidad 
 
 \section{Líneas de trabajo futuro}
 
-La siguiente etapa permitirá definir perfiles de servicio con límites, datos persistentes, pruebas funcionales y permisos de intervención. Se estudiará cómo registrar cada propuesta y la decisión del ejecutor. Quedan pendientes la distribución autenticada de parches y la restauración desde copias independientes.
+La siguiente etapa ampliará los perfiles con pruebas funcionales seleccionables. Se estudiará cómo registrar cada propuesta y la decisión del ejecutor. Quedan pendientes la publicación y recogida automática de manifiestos firmados y la restauración desde copias independientes.
 
 El piloto deberá verificar que el controlador puede reconstruir el resultado sin consultar el diagnóstico del agente. Una vez fijados los límites y las condiciones de éxito, se podrán ejecutar las series comparativas y examinar en qué escenarios una intervención automática aporta una mejora medible.

@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 
-from .domain import Site
+from .domain import ServiceId, Site, service_id
 from .storage import write_private
 
 USERNAME = re.compile(r"[a-z][a-z0-9_-]{2,31}")
@@ -24,10 +24,10 @@ class Account:
     role: Role
     salt: str
     verifier: str
-    site: Site | None
+    site: ServiceId | None
 
     @classmethod
-    def create(cls, role: Role, password: str, site: Site | None = None) -> "Account":
+    def create(cls, role: Role, password: str, site: ServiceId | None = None) -> "Account":
         if not 15 <= len(password) <= 128 or not password.strip():
             raise ValueError
         # El formulario HTML cuenta las unidades UTF-16 y elimina los saltos de línea.
@@ -73,7 +73,7 @@ class Accounts:
                 site = None
                 if role is Role.VIEWER:
                     # Los lectores anteriores solo tenían acceso al proyecto original.
-                    site = Site.FIRST if data["version"] == 1 else Site(record.get("site"))
+                    site = Site.FIRST if data["version"] == 1 else service_id(record.get("site"))
                 elif record.get("site") is not None:
                     raise ValueError("El administrador es global")
                 self.users[name] = Account(role, record["salt"], record["verifier"], site)
@@ -87,7 +87,7 @@ class Accounts:
         )
         self.users = users
 
-    def add(self, name: str, password: str, *, site: Site = Site.FIRST) -> None:
+    def add(self, name: str, password: str, *, site: ServiceId = Site.FIRST) -> None:
         if not USERNAME.fullmatch(name) or name in self.users:
             raise ValueError
         role = Role.VIEWER if self.users else Role.ADMIN

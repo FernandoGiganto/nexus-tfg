@@ -31,7 +31,10 @@
 <aside>
   <div class="brand"><span aria-hidden="true">N</span>NEXUS</div>
   <button id="accounts" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-settings"/></svg>Accesos</button>
-  <div class="section-label">Servicios</div>
+  <div class="services-head">
+    <span class="section-label">Servicios</span>
+    <button id="add-profile" class="sub" title="Añadir servicio" aria-label="Añadir servicio" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+  </div>
 <nav id="sites" aria-label="Servicios"></nav>
 <template id="site-button">
   <button type="button" class="sub">
@@ -73,6 +76,7 @@
         <span>Autorizar un arranque automático</span>
       </label>
       <button id="review">Revisar plan</button>
+      <button id="discard-profile" class="sub" hidden>Eliminar perfil</button>
     </fieldset>
     <div id="plan" hidden>
       <h2 tabindex="-1" id="plan-title">Plan de instalación</h2>
@@ -140,6 +144,22 @@
 </div>
 </main>
 </div>
+<dialog id="profile-dialog" aria-labelledby="profile-title">
+  <form id="new-profile" method="post">
+    <h2 id="profile-title">Nuevo servicio
+      <button type="button" class="sub" id="cancel-profile" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </h2>
+    <label>Nombre<input name="name" autocomplete="off" maxlength="18" required autofocus></label>
+    <label>Plantilla<select name="template" required></select></label>
+    <div class="profile-limits">
+      <label>Memoria (MiB)<input name="memory" type="number" required></label>
+      <label>Procesos<input name="processes" type="number" required></label>
+    </div>
+    <p id="profile-error" role="alert" hidden></p>
+    <p>Podrás revisar el plan antes de instalar.</p>
+    <button type="submit">Crear perfil</button>
+  </form>
+</dialog>
 <dialog id="first-login" aria-labelledby="login-title" aria-describedby="login-note">
   <h2 id="login-title">Primer acceso a <span id="login-service"></span></h2>
   <p id="login-note">Cambia la contraseña al entrar. NEXUS solo la muestra una vez.</p>

@@ -1,4 +1,4 @@
-# Manual de NEXUS 0.9
+# Manual de NEXUS 0.10
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
@@ -122,7 +122,33 @@ El asistente muestra hasta seis intercambios. Cada pregunta es independiente. Ca
 
 El agente consulta hasta 30 boletines por fuente cada 15 minutos y vuelve a intentarlo a los 5 minutos si falla la consulta. Conserva en memoria el último resultado correcto del proceso. **Sin coincidencias** se limita a esa muestra. Si la fuente falla, revisa la fecha del último resultado. Con systemd puedes consultar los avisos locales mediante `journalctl -u nexus-tfg.service`.
 
-La versión 0.9 incluye un único cambio de imagen aprobado. Para incorporar otros parches hace falta actualizar el catálogo desde una revisión de confianza y reiniciar NEXUS. No se descargan instrucciones de las noticias. El inventario aún no incluye paquetes internos de las imágenes, Python, Ollama ni servicios ajenos a NEXUS.
+El catálogo de partida actualiza el sitio estático de Nginx 1.27.5 a 1.30.9. El inventario aún no incluye paquetes internos de las imágenes, Python, Ollama ni servicios ajenos a NEXUS.
+
+### Importar un parche firmado
+
+El propietario de la máquina puede incorporar una revisión posterior de Nginx 1.30.x. Esta función de laboratorio requiere OpenSSH con soporte para [firmas de archivos](https://man.openbsd.org/ssh-keygen). La distribución es manual. El proyecto todavía no publica una clave oficial ni ofrece un canal de descarga de parches.
+
+1. Comprueba por un canal independiente la clave pública Ed25519 del responsable de revisar las imágenes. Conserva la clave privada fuera del servidor. Comprueba también el origen de la imagen, el digest, la compatibilidad y las instancias con parcheo automático.
+2. Detén NEXUS. Si usas systemd, ejecuta `sudo systemctl stop nexus-tfg.service`. Haz una copia privada del estado. Guarda la clave pública de confianza en `.state/patch-authority.pub` al configurar la autoridad por primera vez. Si cambiaste `NEXUS_STATE`, utiliza ese directorio en todos los pasos.
+3. Recibe el manifiesto ASCII `parche.json` y su firma contigua `parche.json.sig`. Desde la raíz del repositorio ejecuta como propietario del estado `python3 -m nexus.updates /ruta/parche.json`. Un rechazo deja el catálogo anterior intacto.
+4. Inicia de nuevo NEXUS con `./install.sh` o `sudo systemctl start nexus-tfg.service`. Comprueba **Seguridad** y la respuesta del nuevo puerto. Las instancias con permiso automático pueden cambiar en el primer ciclo. Las demás requieren autorización individual.
+
+Para preparar la entrega en el equipo de firma, el responsable crea un objeto JSON con exactamente cuatro campos. `from` es la referencia completa del último destino del catálogo, incluido su digest. `version` indica una revisión superior de 1.30, `digest` contiene `sha256:` y 64 cifras hexadecimales minúsculas, y `expires` es la fecha límite de importación en segundos Unix enteros. Firma los bytes definitivos con `ssh-keygen -Y sign -f /ruta/clave-de-publicacion -n nexus-patch-v1 parche.json`. No edites el archivo tras firmar.
+
+Conserva `patches.json` y la clave pública junto al resto del estado. Cada arranque verifica el historial completo, hasta 32 revisiones. Si falla, revisa los archivos y restaura la copia coherente. Cambiar la clave o borrar el historial puede impedir el arranque. La caducidad limita las altas nuevas y permite seguir usando las revisiones ya aceptadas.
+
+### Crear un perfil
+
+1. Como administrador pulsa **+** en Servicios. Escribe un nombre único de hasta 18 caracteres. Admite letras españolas, cifras y separadores simples como espacios y guiones.
+2. Elige Nginx, Uptime Kuma o Gitea. Ajusta la memoria y los procesos entre el valor inicial y el cuádruple. Comprueba que la VM dispone de recursos suficientes.
+3. Pulsa **Crear perfil**. El servicio queda sin instalar. Puedes revisar el plan en el formulario o pedirlo por chat. Comprueba el nombre seleccionado antes de instalar o conceder permisos.
+4. Desde **Accesos**, asigna lectores a esta instancia. Para eliminar su perfil, revoca antes los accesos y retira el servicio. **Eliminar perfil** solo aparece si no hay recursos ni datos conservados. La baja mantiene el archivo de historial local.
+
+![Alta de un servicio con límites propios](capturas/perfil.png)
+
+[Formulario en móvil](capturas/perfil-movil.png)
+
+El botón de alta desaparece al alcanzar doce perfiles adicionales. Las plantillas fijan la imagen, la comprobación de salud y el almacenamiento. Los perfiles con volumen conservado siguen contando para el límite.
 
 ### Comparar dos sitios
 

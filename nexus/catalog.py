@@ -19,10 +19,14 @@ class Recipe:
     version: str
     upstream: str
     previous: str | None = None
+    older: tuple[tuple[str, str], ...] = ()
     data_path: str | None = None
     storage: str = ""
     icon: str = "server"
     notice: str = "La política se activa tras verificar la respuesta HTTP."
+
+    def accepts(self, image: str) -> bool:
+        return image in (self.image, self.previous) or any(image == ref for ref, _ in self.older)
 
     @property
     def persistent(self) -> bool:
@@ -85,9 +89,9 @@ def label(site: Site) -> str:
 
 
 def matches(recipe: Recipe, project: str, body: bytes) -> bool:
-    if recipe == NGINX:
+    if recipe.upstream == NGINX.upstream:
         return body.strip() == project.encode()
-    if recipe not in (GITEA, KUMA) or len(body) > 1024:
+    if recipe.upstream not in (GITEA.upstream, KUMA.upstream) or len(body) > 1024:
         return False
     try:
         payload = json.loads(body)
@@ -95,7 +99,7 @@ def matches(recipe: Recipe, project: str, body: bytes) -> bool:
         return False
     if not isinstance(payload, dict):
         return False
-    if recipe == GITEA:
+    if recipe.upstream == GITEA.upstream:
         checks = payload.get("checks")
         if payload.get("status") != "pass" or not isinstance(checks, dict):
             return False

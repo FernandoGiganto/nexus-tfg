@@ -5,55 +5,25 @@ import signal
 import socket
 import sys
 import threading
-from dataclasses import replace
 from pathlib import Path
 
 from .access import Access
 from .accounts import Accounts
-from .application import Lab, Runtime, SecurityPatch, Unavailable
-from .catalog import CATALOG, Recipe
-from .compose import Compose
-from .domain import Site, Status
+from .application import Lab, Unavailable
+from .domain import ServiceId
 from .gateway import Gateway
 from .panel_process import serve_panel
+from .registry import Registry
+from .registry import security_patch as security_patch
 from .security import Component, SecurityAgent, component
-from .storage import JsonStore, locked_directory, state_directory
+from .storage import locked_directory, state_directory
 
 
-def security_patch(recipe: Recipe) -> SecurityPatch | None:
-    if recipe.persistent or not recipe.previous:
-        return None
-
-    def candidate() -> tuple[str, Runtime]:
-        project = "nexus-" + secrets.token_hex(6)
-        return project, Compose(project, recipe)
-
-    return SecurityPatch(recipe.previous, recipe.image, candidate)
+def open_labs(directory: Path, *, create: bool) -> dict[ServiceId, Lab]:
+    return Registry(directory, create=create).labs
 
 
-def open_labs(directory: Path, *, create: bool) -> dict[Site, Lab]:
-    """Valida el conjunto completo antes de iniciar cualquier supervisor."""
-    labs: dict[Site, Lab] = {}
-    seen: set[str] = set()
-    for site in Site:
-        store = JsonStore(directory, site)
-        # Una instalación anterior solo tiene state.json, incluso bajo systemd.
-        state = store.load(create=create or site is not Site.FIRST)
-        identifiers = {state.project}
-        if state.resources is not None:
-            identifiers.update((state.resources.container, state.resources.network))
-            if state.resources.instance is not None:
-                identifiers.add(state.resources.instance)
-            state = replace(state, status=Status.VERIFYING, port=None)
-        if seen.intersection(identifiers):
-            raise ValueError("Dos servicios comparten un proyecto o recurso")
-        seen.update(identifiers)
-        recipe = CATALOG[site]
-        labs[site] = Lab(store, Compose(state.project, recipe), state, security_patch(recipe))
-    return labs
-
-
-def watch(site: Site, lab: Lab, stop: threading.Event) -> None:
+def watch(site: ServiceId, lab: Lab, stop: threading.Event) -> None:
     while not stop.is_set():
         try:
             lab.monitor()
@@ -79,20 +49,35 @@ def main(*, service: bool = False) -> None:
         accounts = Accounts(directory)
         if service and not accounts.users:
             raise SystemExit("Falta el administrador. Realiza el alta en la terminal.")
-        labs = open_labs(directory, create=not service)
+        registry = Registry(directory, create=not service)
+        labs = registry.labs
         port = int(os.environ.get("NEXUS_PORT", 8787))
         stop = threading.Event()
-        workers = [
-            threading.Thread(target=watch, args=(site, lab, stop)) for site, lab in labs.items()
-        ]
+        workers: dict[ServiceId, tuple[threading.Event, threading.Thread]] = {}
 
+        def supervise(site: ServiceId, lab: Lab) -> None:
+            done = threading.Event()
+            worker = threading.Thread(target=watch, args=(site, lab, done))
+            worker.start()
+            workers[site] = (done, worker)
+
+        def retire(site: ServiceId) -> None:
+            done, worker = workers.pop(site)
+            done.set()
+            worker.join()
+
+        registry.on_add = supervise
+        registry.on_remove = retire
         security = SecurityAgent()
 
         def inventory() -> set[Component]:
             items = set()
-            for site, lab in labs.items():
+            for site, lab in labs.copy().items():
+                entry = registry.entries.get(site)
+                if entry is None:
+                    continue
                 state = lab.state
-                item = component(CATALOG[site], state.image)
+                item = component(entry.recipe, state.image)
                 if state.installed and item:
                     items.add(item)
             return items
@@ -100,15 +85,17 @@ def main(*, service: bool = False) -> None:
         def ready() -> Gateway:
             token = None if accounts.users else secrets.token_urlsafe(32)
             fragment = f"#{token}" if token else ""
-            for worker in workers:
-                worker.start()
+            for site, lab in labs.items():
+                supervise(site, lab)
             threading.Thread(target=security.watch, args=(inventory, stop), daemon=True).start()
             if service and notify:
                 notify_ready(notify)
             else:
                 print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
 
-            return Gateway(labs, Access(accounts, token), os.getenv("NEXUS_MODEL"), security)
+            return Gateway(
+                labs, Access(accounts, token), os.getenv("NEXUS_MODEL"), security, registry
+            )
 
         try:
             serve_panel(port, ready)
@@ -116,9 +103,10 @@ def main(*, service: bool = False) -> None:
             logging.info("Cerrando el panel")
         finally:
             stop.set()
-            for worker in workers:
-                if worker.ident is not None:
-                    worker.join()
+            for done, _ in workers.values():
+                done.set()
+            for _, worker in workers.values():
+                worker.join()
 
 
 if __name__ == "__main__":

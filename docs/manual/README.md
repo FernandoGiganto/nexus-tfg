@@ -235,6 +235,8 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 - [ ] Confirmar que el diagnóstico inicial detecta dependencias ausentes sin modificar el entorno.
 - [ ] Cancelar la preparación y verificar que no se ha invocado APT.
 - [ ] Repetir y aprobar la preparación. Registrar paquetes, duración y solicitudes de privilegios.
+- [ ] Crear un perfil sin instalar, reiniciar y comparar identificador, nombre y límites. Comprobar que un lector solo ve su instancia y bloquea la baja hasta su revocación.
+- [ ] Ejecutar `python3 -m unittest discover -s tests -p test_updates.py` para comprobar la importación y el rechazo de manifiestos con claves temporales, sin modificar el catálogo del servidor.
 - [ ] Instalar Nginx en observación, comprobar el identificador desde un cliente y guardar la evidencia sin credenciales.
 - [ ] Reiniciar el panel y comprobar que conserva el identificador y la política sin reinstalar paquetes.
 - [ ] Comprobar el segundo sitio tras retirar el primero y verificar que se conserva su historial. Retirar el segundo sitio.
@@ -248,5 +250,7 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 En **Actions → Instalación en VM limpia → Run workflow**, selecciona la revisión que quieres comprobar. El ensayo usa una VM QEMU desechable en un runner de GitHub. La máquina recibe los archivos de la revisión por un archivo de Git, sin credenciales del repositorio. El registro conserva la versión y el resumen SHA-256 de la imagen.
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
+
+Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto y sus límites tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales.
 
 Antes de activar systemd se prueban la recuperación y reinstalación de Kuma y de Gitea con datos temporales y la sustitución del proyecto estático por la versión corregida de Nginx. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

@@ -1,0 +1,21 @@
+\begin{figure}[!htbp]\centering
+\caption{Diseño previsto de la comparación entre reglas y agentes}
+\label{fig:experimento}
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  bloque/.style={align=center,draw=petroleo,rounded corners=2pt,minimum height=1.1cm,minimum width=6.6cm,fill=papel},
+  comun/.style={bloque,minimum width=14.3cm,fill=white,draw=gris},
+  paso/.style={-{Stealth},draw=petroleo,thick}]
+\node[comun] (inicio) at (0,0) {\textbf{Controlador externo}\\Restaurar el estado inicial e introducir la misma incidencia en cada ejecución};
+\node[bloque] (b) at (-3.85,-1.9) {\textbf{B · Reglas}\\Evaluar condiciones predefinidas};
+\node[bloque] (c) at (3.85,-1.9) {\textbf{C · Agentes}\\Proponer una actuación o abstenerse};
+\node[comun] (control) at (0,-3.8) {\textbf{Ejecutor común}\\Comprobar el permiso y registrar la decisión antes de actuar};
+\node[comun] (verificador) at (0,-5.7) {\textbf{Cliente independiente}\\Comprobar la función, el plazo y las operaciones realizadas};
+\foreach \rama in {b,c}{
+  \draw[paso] (\rama.north |- inicio.south) -- (\rama.north);
+  \draw[paso] (\rama.south) -- (\rama.south |- control.north);
+}
+\draw[paso] (control.south)--(verificador.north);
+\end{tikzpicture}
+\fuente
+\end{figure}

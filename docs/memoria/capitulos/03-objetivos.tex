@@ -28,3 +28,7 @@ Se emplea un desarrollo incremental. En cada incremento se define una operación
 La verificación se organiza por capas. Las pruebas del dominio recorren combinaciones de estados y permisos. Los dobles permiten provocar fallos de escritura que serían difíciles de reproducir a voluntad en un servidor. Docker Compose permite verificar el efecto de una orden sobre un servicio real. Chromium comprueba el recorrido que sigue cada rol. Una máquina virtual desechable permite repetir la instalación desde un sistema sin Docker y descartar después los cambios de paquetes y grupos.
 
 El siguiente incremento deberá registrar las propuestas de los agentes y las decisiones del ejecutor por separado. Tras un piloto se fijarán los escenarios, el tiempo límite y las versiones. La comparación repetirá cada incidente con las dos modalidades desde un estado equivalente. El capítulo 6 define el denominador de cada medida para que los bloqueos correctos y las incidencias sin resolver puedan interpretarse por separado.
+
+\input{figuras/experimento}
+
+La separación entre el ejecutor y el cliente de prueba permite detectar una falsa recuperación. Por ejemplo, si el servidor responde con una página distinta de la esperada, el arranque del contenedor habrá tenido éxito y la prueba funcional habrá fallado. El controlador conservará ambos resultados. El diseño representa el protocolo previsto para el OE4.

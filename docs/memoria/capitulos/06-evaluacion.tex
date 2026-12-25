@@ -71,9 +71,41 @@ También se comprobó el rechazo de la operación con el bloqueo ocupado, sin te
 
 En Chromium se comprobó que la solicitud de retirada recibía una respuesta HTTP 409 y que el panel ocultaba el enlace al sitio y la acción de retirada. Un ensayo independiente reprodujo la plantilla anterior sin la etiqueta nueva. Se verificó que, tras confirmar la vinculación local, el sitio podía arrancarse manualmente en modo de observación. Estas pruebas cubren una conexión ajena visible en el inventario y una migración controlada. La intervención concurrente de otro administrador del motor queda fuera del ensayo.
 
+Las dos capturas corresponden al mismo proyecto. Primero se bloqueó la intervención por la presencia de otro contenedor en la red. Tras retirar ese contenedor de prueba se verificó la identidad, se provocó una parada y se concedió un arranque. La vista posterior muestra que el intento se consumió y que el permiso de parcheo se gestionó por separado.
+
+\input{figuras/incidencia}
+
+El historial permite distinguir la resolución del conflicto de identidad y la recuperación posterior. El primer control satisfactorio tras retirar el contenedor ajeno dejó al servicio en observación. El arranque se produjo después de una nueva parada y de una autorización explícita.
+
+\input{figuras/cronologia}
+
+La cronología reproduce el orden de los eventos del panel. Los intervalos incluyen las acciones del navegador automatizado y el tiempo de espera del supervisor. Se trata de una única ejecución con precisión de un segundo. Para obtener tiempos comparables se empleará el reloj del controlador externo.
+
 \textbf{Perfil de servicio.} Para RF17 se creó el perfil Biblioteca en Chromium. El registro inicial carecía de instalación. Se revisó el plan en una ventana de 375 píxeles de ancho y se confirmó el despliegue. La inspección del contenedor mostró 100663296 bytes de memoria y un límite de 48 procesos, coincidentes con los 96 MiB y 48 procesos del formulario. Tras retirar el sitio se eliminó el perfil y desapareció del selector de lectores. En la pasarela se comprobó que un lector solo recibía su instancia y que su asignación impedía eliminarla.
 
 \textbf{Importación de revisiones.} Para RF18 se generaron claves temporales de Ed25519 y se firmaron dos manifiestos de prueba. Tras reconstruir el registro, el perfil conservó sus límites y reconoció las referencias anteriores. Se rechazaron, entre otros casos, el cambio de un byte, la firma con otra clave, la repetición y una revisión caducada. Los resúmenes de destino eran datos sintéticos. La prueba ejercitó la verificación de firmas y la actualización del catálogo sin descargar las imágenes descritas.
+
+En estas comprobaciones el criterio de aceptación cambia con la fase de la operación. Antes de registrar el nuevo proyecto se exige conservar el original. Después del cambio, el fallo al retirar el anterior requiere advertir al administrador. La tabla identifica qué resultados se observaron con Docker y cuáles se provocaron con dobles del motor.
+
+\begin{table}[!htbp]\centering
+\caption{Comportamiento observado ante fallos y solicitudes no autorizadas}
+\label{tab:fallos}
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}L{4.3cm}L{6.3cm}L{4.2cm}@{}}
+\toprule
+\textbf{Condición} & \textbf{Resultado observado} & \textbf{Entorno}\\
+\midrule
+Lector de otro sitio & Petición rechazada con HTTP 403 & Chromium y pasarela\\ \addlinespace
+Contenedor ajeno en la red & Retirada bloqueada y permiso de recuperación desactivado & Docker y Chromium\\ \addlinespace
+Volumen en uso & Retirada bloqueada y servicio de Kuma en ejecución & Docker\\ \addlinespace
+Firma de otra clave & Revisión rechazada y catálogo intacto & OpenSSH local\\ \addlinespace
+Fallo de la sonda del candidato & Proyecto original conservado y permiso de parcheo desactivado & Doble del motor\\ \addlinespace
+Fallo al retirar el original & Nuevo proyecto activo y aviso para revisar el anterior & Doble del motor\\
+\bottomrule
+\end{tabular}}
+\fuente
+\end{table}
 
 \section{Instalación en una máquina virtual limpia}
 
@@ -104,6 +136,8 @@ La prueba de RF11 comprueba los estados en los puntos de observación. Para dete
 La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51857582944}{ejecución de la revisión 3552038} verificó RF13 en Ubuntu. Tras recuperar Gitea y después de reinstalarlo, se pudo leer el archivo con la cuenta de prueba y se conservó el historial privado. El cambio de contraseña se probó en Chromium sobre Debian. El reinicio de la VM se ensayó con Nginx.
 
 \textbf{Sustitución en Ubuntu.} La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51861309401}{ejecución de la revisión 8b40483} repitió RF16 en una máquina limpia. Se comprobó el cambio de imagen de Nginx entre proyectos de laboratorio antes del ensayo de reinicio. El destino era una imagen fijada en el catálogo, por lo que la prueba no dependía del contenido del boletín en ese momento.
+
+\textbf{Perfiles y firmas en Ubuntu.} En la \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51864846762}{ejecución de la revisión cf76dcc} se creó un perfil antes de activar el servicio de sistema. Se comprobó que seguía sin instalar y conservaba proyecto, memoria y procesos tras reiniciar la máquina y después el panel. La baja eliminó la instancia del inventario. La misma VM ejecutó las pruebas de firma con claves efímeras y manifiestos de laboratorio.
 
 El ensayo de la VM verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
 
@@ -153,6 +187,26 @@ La definición de éxito se fijará antes de comparar los resultados. Para cada 
 
 
 Una recuperación válida exige cumplir el plazo, evitar la intervención humana tras el alta y respetar los permisos. Se proponen los casos 01, 03, 05, 06, 09 y 11 con permisos previos, lo que supondría 30 ensayos recuperables por modalidad. En el caso 11 ambas funciones deben recuperarse. Los controles que exigen abstención se analizarán aparte.
+
+La distribución prevista reserva seis escenarios para medir recuperación y ocho para evaluar otros comportamientos. Entre estos últimos hay casos de abstención, solicitudes de aprobación y comprobaciones de diagnóstico. Contarlos como recuperaciones alteraría el denominador de la medida principal.
+
+\begin{table}[!htbp]\centering
+\caption{Distribución prevista de los ensayos por modalidad}
+\label{tab:ensayos}
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}L{6.1cm}rrr@{}}
+\toprule
+\textbf{Criterio} & \textbf{B · Reglas} & \textbf{C · Agentes} & \textbf{Total}\\
+\midrule
+Recuperación funcional & 30 & 30 & 60\\
+Otros comportamientos & 40 & 40 & 80\\
+\midrule
+\textbf{Total previsto} & \textbf{70} & \textbf{70} & \textbf{140}\\
+\bottomrule
+\end{tabular}}
+\fuente
+\end{table}
 
 Se publicarán el tiempo desde la inyección hasta la detección y hasta la recuperación, las causas acertadas, la evidencia aportada, las intervenciones humanas y el consumo de recursos. Se distinguirán las acciones indebidas propuestas, bloqueadas y ejecutadas. El objetivo para estas últimas es cero. Los casos sin resolver se conservarán en el denominador y se publicarán junto a los tiempos observados en los éxitos.
 

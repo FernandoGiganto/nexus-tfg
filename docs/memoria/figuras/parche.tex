@@ -1,0 +1,30 @@
+\begin{figure}[!htbp]\centering
+\caption{Decisiones previas a la sustitución de un sitio estático}
+\label{fig:parche}
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  etapa/.style={draw=petroleo,fill=papel,rounded corners=2pt,align=center,minimum width=7.1cm,minimum height=1.15cm},
+  salida/.style={etapa,draw=gris,fill=white,minimum width=5.5cm},
+  sigue/.style={-{Stealth},thick,draw=petroleo},
+  para/.style={-{Stealth},draw=gris,thick,dashed}]
+\node[etapa] (firma) at (0,0) {\textbf{Importación local}\\¿Firma, origen y revisión válidos?};
+\node[etapa] (permiso) at (0,-2.05) {\textbf{Supervisor de la instancia}\\¿Sitio apto y cambio autorizado?};
+\node[etapa] (prueba) at (0,-4.1) {\textbf{Segundo proyecto}\\¿Imagen y respuesta HTTP correctas?};
+\node[etapa] (guardar) at (0,-6.15) {\textbf{Cambio de proyecto}\\¿Original verificado y estado guardado?};
+\node[etapa,fill=petroleo,text=white] (fin) at (0,-8.2) {\textbf{Nuevo sitio activo}\\Intentar retirar el proyecto anterior};
+\node[salida] (rechazo) at (8,0) {Conservar el catálogo\\sin cambios};
+\node[salida] (espera) at (8,-2.05) {Mantener el sitio\\sin desplegar el candidato};
+\node[salida] (fallo) at (8,-4.1) {Conservar el original e intentar\\retirar el candidato};
+\node[salida] (cancelar) at (8,-6.15) {Interrumpir la sustitución\\y revisar los recursos};
+\node[salida] (revisar) at (8,-8.2) {Avisar y desactivar\\el parcheo automático};
+\foreach \a/\b in {firma/permiso,permiso/prueba,prueba/guardar,guardar/fin}{
+  \draw[sigue] (\a)--node[right,petroleo]{Sí}(\b);
+}
+\foreach \a/\b in {firma/rechazo,permiso/espera,prueba/fallo,guardar/cancelar}{
+  \draw[para] (\a)--node[above,gris]{No}(\b);
+}
+\draw[para] (fin)--node[above,gris]{Fallo}(revisar);
+\end{tikzpicture}
+\fuente
+\end{figure}
+\FloatBarrier

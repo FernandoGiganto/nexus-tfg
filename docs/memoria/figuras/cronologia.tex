@@ -1,0 +1,21 @@
+\begin{figure}[!htbp]\centering
+\caption{Secuencia de eventos del sitio de prueba en Chromium}
+\label{fig:cronologia}
+\begin{tikzpicture}[font=\sffamily\small]
+\draw[petroleo,thick] (0,0)--(0,-6.3);
+\foreach \y/\hora/\texto in {
+  0/00:29:34/Primera respuesta funcional del sitio,
+  1/00:29:35/Identidad sin verificar e intervención bloqueada,
+  2/00:29:42/Nueva comprobación satisfactoria,
+  3/00:29:44/Parada solicitada desde el panel,
+  4/00:29:44/Contenedor detenido,
+  5/00:29:45/Autorización de un arranque,
+  6/00:29:50/Consumo del intento por el supervisor,
+  7/00:29:51/Respuesta funcional verificada}{
+  \node[anchor=east,text=gris] at (-.3,-.9*\y) {\hora};
+  \fill[petroleo] (0,-.9*\y) circle (2.5pt);
+  \node[anchor=west] at (.3,-.9*\y) {\texto};
+}
+\end{tikzpicture}
+\fuente
+\end{figure}

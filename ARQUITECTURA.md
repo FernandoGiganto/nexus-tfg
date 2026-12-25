@@ -51,7 +51,7 @@ El componente más expuesto interpreta HTTP y sirve la interfaz. Arranca sin pri
 
 ## Contrato de comunicación
 
-El frontal transmite una lista JSON por línea con la ruta y la autorización. Las rutas de cuentas y chat admiten un tercer elemento con campos específicos. El ejecutor responde con el código HTTP y un objeto JSON. El canal usa la entrada y salida estándar del contenedor con el registro de Docker desactivado. Se evita abrir otro puerto para el ejecutor. Nunca se debe imprimir información de depuración por este canal.
+El frontal transmite una lista JSON por línea con la ruta y la autorización. Las rutas de cuentas, perfiles y chat admiten un tercer elemento con campos específicos. El ejecutor responde con el código HTTP y un objeto JSON. El canal usa la entrada y salida estándar del contenedor con el registro de Docker desactivado. Se evita abrir otro puerto para el ejecutor. Nunca se debe imprimir información de depuración por este canal.
 
 Desde 0.4 cada petición admite hasta 4096 bytes contando el salto de línea. Una trama truncada o excesiva cierra el canal. El ejecutor acepta el canje inicial, la lectura del estado, el diagnóstico y las acciones enumeradas en el dominio. El panel no selecciona proyecto, imagen, modelo, volumen ni argumentos de Compose. La IA devuelve texto. El monitor solo se activa desde el anfitrión.
 

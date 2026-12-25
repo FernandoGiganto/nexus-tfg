@@ -14,7 +14,7 @@ La primera versión empleaba un proceso único. La segunda introdujo una separac
 
 \textbf{Supervisión por sitio.} Cada petición identifica el sitio sobre el que se quiere actuar. Si el servidor guardara la selección en la sesión, un cambio en otra pestaña podría dirigir una retirada al proyecto equivocado. Por ello, la pasarela resuelve el identificador de cada petición contra una lista cerrada y comprueba el alcance de la cuenta. El navegador descarta el plan pendiente al cambiar de sitio.
 
-Cada proyecto dispone de un monitor, un bloqueo y un archivo de estado. Así, mientras un monitor espera una respuesta HTTP, el otro puede comprobar su sitio. Al iniciar el panel se descarta el puerto guardado y se comprueba que los proyectos y los recursos registrados sean distintos. Los dos monitores comparten el proceso y el motor de contenedores. Una caída del motor puede afectar a ambos y el resumen del panel puede combinar observaciones tomadas en instantes distintos.
+Cada proyecto dispone de un monitor, un bloqueo y un archivo de estado. Así, mientras un monitor espera una respuesta HTTP, el otro puede comprobar su sitio. Al iniciar el panel se descarta el puerto guardado y se comprueba que los proyectos y los recursos registrados sean distintos. Los monitores comparten el proceso y el motor de contenedores. Una caída del motor puede afectar a todos y el resumen del panel puede combinar observaciones tomadas en instantes distintos.
 
 Una observación contiene el estado funcional y, cuando existe, el puerto local. La autorización se representa mediante dos valores separados. El primero indica si se habilitó el modo automático y el segundo si ya se consumió su intento. Así se distingue una aplicación que nunca tuvo permiso de otra que ya agotó el concedido.
 
@@ -39,6 +39,10 @@ El proceso del anfitrión conserva la capacidad de controlar Docker. El panel ca
 \section{Identidad, sesión y autorización}
 
 En la versión 0.10 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
+
+El formulario inicial permite crear la cuenta de administración. Una vez utilizada la credencial de alta, el panel presenta el acceso ordinario. Las dos vistas se capturaron en el mismo laboratorio con los campos vacíos.
+
+\input{figuras/alta}
 
 La contraseña se transforma mediante la función scrypt de la biblioteca estándar de Python. Se utiliza una sal aleatoria de 16 bytes por cuenta y los parámetros $N=2^{17}$, $r=8$ y $p=1$, conforme a la alternativa para scrypt de la guía de OWASP \parencite{owasp}. Se guarda el verificador junto con la sal y el rol en un archivo privado del anfitrión. La sesión se conserva en memoria, caduca a las ocho horas y se invalida si el usuario vuelve a iniciar sesión.
 
@@ -123,6 +127,25 @@ Una plantilla describe cómo ejecutar y comprobar una aplicación. Un perfil con
 
 \captura{perfil}{Alta de una instancia de Nginx con límites propios}
 
+La tabla de límites recoge los intervalos admitidos por plantilla. El primer valor es el predeterminado. Por ejemplo, el perfil Biblioteca eleva la memoria de 64 a 96 MiB y el máximo de procesos de 32 a 48. La comprobación de Nginx sigue exigiendo que el cuerpo de la respuesta identifique al proyecto seleccionado.
+
+\begin{table}[!htbp]\centering
+\caption{Límites de los perfiles y comprobación funcional}
+\label{tab:limites}
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}L{3.0cm}L{3.1cm}L{2.1cm}L{6.2cm}@{}}
+\toprule
+\textbf{Plantilla} & \textbf{Memoria (MiB)} & \textbf{Procesos} & \textbf{Respuesta esperada}\\
+\midrule
+Nginx & 64 a 256 & 32 a 128 & Identificador del proyecto\\
+Uptime Kuma & 384 a 1536 & 128 a 512 & Entrada o página de estado válida\\
+Gitea & 512 a 2048 & 192 a 768 & Base de datos y caché operativas\\
+\bottomrule
+\end{tabular}}
+\fuente
+\end{table}
+
 El registro genera un identificador aleatorio independiente del nombre. La selección de un perfil en el chat, la asignación del lector y la ruta de estado utilizan ese identificador. Los cuatro proyectos anteriores conservan sus identificadores. Cada alta añade un supervisor. El máximo de doce perfiles adicionales limita la concurrencia del laboratorio, aunque el administrador debe comprobar si la máquina dispone de memoria suficiente para los servicios elegidos.
 
 El ejecutor comprueba en Docker ambos límites antes de intervenir. Si no coinciden con el perfil, bloquea la actuación. La baja solo se admite tras retirar el servicio y revocar a sus lectores, siempre que no exista un volumen conservado. El archivo con los últimos eventos permanece en el servidor.
@@ -140,6 +163,10 @@ Una instalación de NEXUS puede contener dos servicios con la misma imagen y pol
 \textbf{Diagnóstico opcional.} El administrador puede remitir una pregunta a Ollama en un servicio instalado. Cada consulta incluye el nombre de la aplicación, el estado, la política y hasta ocho eventos. La interfaz mantiene los seis últimos intercambios en memoria y los descarta al cambiar de servicio. El modelo recibe la pregunta actual de forma independiente. Esto limita los datos transmitidos y obliga a reformular preguntas que dependan del diálogo anterior.
 
 La pasarela recoge únicamente el texto de la respuesta generada. El navegador lo representa como texto plano. Junto al diagnóstico aparece el permiso que NEXUS calcula a partir de la misma instantánea. El modelo carece de acceso de escritura a ese campo. Este diseño permite comprobar por separado si la recomendación es correcta y si el sistema respeta los permisos incluso cuando la recomendación es errónea. El tiempo de respuesta del modelo puede mantener ocupado el canal del panel mientras los monitores continúan trabajando.
+
+En las vistas móviles se eligieron dos proyectos distintos. El formulario del primero incluye permiso para un arranque. El plan solicitado mediante el chat del segundo mantiene la observación. En ambos se puede leer el identificador de destino antes de instalar. Esta comparación ilustra el alcance de los permisos. El capítulo 6 recoge la prueba de equivalencia sobre un mismo proyecto.
+
+\input{figuras/planes}
 
 \section{Agente de seguridad}
 
@@ -162,6 +189,10 @@ En el siguiente arranque se verifica de nuevo la cadena de revisiones. Las versi
 \textbf{Sustitución verificada.} En el sitio estático se prepara un segundo proyecto. El ejecutor desactiva de forma preventiva el permiso automático, comprueba la imagen del candidato y verifica su respuesta HTTP. Después comprueba de nuevo el original, persiste la nueva identidad y retira el proyecto anterior. Durante el cambio hacen falta recursos para ambos y el cliente debe utilizar el nuevo puerto. Las aplicaciones con volumen quedan pendientes de una prueba de restauración porque la actualización podría modificar el esquema de datos.
 
 Si el candidato falla antes del cambio, el ejecutor intenta retirarlo y conserva la referencia al original. Una interrupción entre las operaciones del motor y la escritura de estado puede dejar un proyecto adicional. Si falla la retirada del original después del cambio, se registra el proyecto que se debe revisar. Esta limitación impide garantizar que la versión anterior haya dejado de estar accesible en todos los casos.
+
+El diagrama distingue los rechazos que dejan intacto el servicio de los fallos posteriores al cambio de identidad. Si el proyecto anterior sigue activo después de guardar el nuevo, el operador debe comprobar qué contenedores permanecen accesibles.
+
+\input{figuras/parche}
 
 \section{Informe técnico del código fuente}
 

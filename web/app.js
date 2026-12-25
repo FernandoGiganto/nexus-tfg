@@ -1,21 +1,113 @@
 const el = id => document.getElementById(id);
+let link = location.hash.slice(1);
+history.replaceState(null, "", "/");
+let timer;
+let busy = false;
+
+function signIn() {
+  clearInterval(timer);
+  sessionStorage.removeItem("token");
+  el("workspace").hidden = true;
+  el("directory").hidden = true;
+  el("access").hidden = false;
+  el("connection").textContent = "Acceso local";
+  el("access-title").textContent = link ? "Crear administrador" : "Iniciar sesión";
+  el("access-hint").textContent = link
+    ? "Elige un usuario de 3 a 32 caracteres que empiece por una letra minúscula. Usa letras a–z, números, guion o guion bajo y una contraseña de 15 a 128 caracteres."
+    : "En el primer acceso utiliza el enlace privado de la terminal.";
+  const password = el("credentials").elements.password;
+  password.autocomplete = link ? "new-password" : "current-password";
+  password.minLength = link ? 15 : 1;
+  el("submit-auth").textContent = link ? "Crear administrador" : "Entrar";
+  el("credentials").reset();
+  el("new-viewer").reset();
+  el("report").textContent = "";
+  el("viewers").replaceChildren();
+  delete el("viewers").dataset.names;
+}
+
 async function connect() {
-  const link = location.hash.slice(1);
-  history.replaceState(null, "", "/");
-  if (link) {
-    try {
-      const response = await fetch("/api/session", {
-        method: "POST", headers: {Authorization: "Bearer " + link}
-      });
-      if (response.ok) sessionStorage.token = (await response.json()).token;
-    } catch {
-      el("connection").textContent = "Error de acceso";
-    }
-  }
+  if (link || !sessionStorage.token) return signIn();
   await request();
   if (sessionStorage.token) timer = setInterval(() => request(), 2500);
 }
-let timer;
+
+async function accountAction(action, fields) {
+  if (busy) return;
+  busy = true;
+  el("error").hidden = true;
+  try {
+    const response = await fetch("/api/"+action, {
+      method: "POST",
+      headers: {"Content-Type":"application/json", Authorization:"Bearer "+(link || sessionStorage.token || "")},
+      body: JSON.stringify(fields)
+    });
+    if (!response.ok) {
+      const messages = {
+        400:"Revisa el usuario, la longitud de la contraseña y si la cuenta ya existe.",
+        401:link ? "Enlace caducado o utilizado. Abre la dirección sin el enlace para entrar." : "Usuario o contraseña incorrectos, o sesión caducada.",
+        403:"Se requiere una cuenta de administrador.",
+        429:"Demasiados intentos. Espera un minuto."
+      };
+      throw new Error(messages[response.status] || "No se pudo completar la operación.");
+    }
+    const result = await response.json();
+    if (action === "logout") {
+      signIn();
+      location.reload();
+      return;
+    }
+    if (result.token) {
+      sessionStorage.token = result.token;
+      link = "";
+      el("credentials").reset();
+      el("access").hidden = true;
+    }
+    el("new-viewer").reset();
+    busy = false;
+    if (result.token) await connect();
+    else await request();
+  } catch (error) {
+    el("error").textContent = error.message;
+    el("error").dataset.transient = "false";
+    el("error").hidden = false;
+  } finally { busy = false; }
+}
+
+function submitAccount(event, action) {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget));
+  event.currentTarget.elements.password.value = "";
+  accountAction(action, data);
+}
+el("credentials").onsubmit = event => submitAccount(event, link ? "register" : "login");
+el("new-viewer").onsubmit = event => submitAccount(event, "viewer");
+el("logout").onclick = () => accountAction("logout");
+el("accounts").onclick = () => { el("directory").hidden = !el("directory").hidden; };
+
+function displayIdentity(d) {
+  const admin = d.role === "admin";
+  el("who").textContent = d.name+" · "+(admin ? "Administrador" : "Solo lectura");
+  el("accounts").hidden = !admin;
+  el("empty-viewer").hidden = admin || d.installed;
+  el("workspace").classList.toggle("readonly",!admin);
+  const names = d.viewers || [];
+  if (el("viewers").dataset.names !== JSON.stringify(names)) {
+    el("viewers").dataset.names = JSON.stringify(names);
+    el("viewers").replaceChildren(...names.map(name => {
+      const row = document.createElement("div");
+      const remove = document.createElement("button");
+      remove.textContent = "Revocar acceso";
+      remove.className = "sub";
+      remove.onclick = () => {
+        if (confirm("¿Eliminar la cuenta de consulta de "+name+" y cerrar su sesión?"))
+          accountAction("revoke",{name});
+      };
+      row.append(name,remove);
+      return row;
+    }));
+  }
+}
 const buttons = [...document.querySelectorAll("button[data-action]")];
 const automatic = () => document.querySelector('input[name="policy"]:checked').value === "auto";
 
@@ -42,9 +134,8 @@ el("deploy").onclick = async () => {
     el("progress").hidden = true;
   }
 };
-let busy = false;
-
 function render(d) {
+  displayIdentity(d);
   if (!d.installed && el("setup").hidden) {
     document.querySelector('input[value="observe"]').checked = true;
     el("choose").hidden = false;
@@ -53,7 +144,7 @@ function render(d) {
     steps[0].setAttribute("aria-current", "step");
     steps[1].removeAttribute("aria-current");
   }
-  el("setup").hidden = d.installed;
+  el("setup").hidden = d.installed || d.role !== "admin";
   el("project").textContent = d.project;
   el("managed").hidden = !d.installed;
   el("ai").hidden = !d.model || !d.installed;
@@ -108,11 +199,9 @@ async function request(action = "state") {
     });
     if (!response.ok) {
       if (response.status === 401) {
-        clearInterval(timer);
-        sessionStorage.removeItem("token");
-        el("workspace").hidden = true;
+        signIn();
       }
-      throw new Error(response.status === 401 ? "Usa el enlace de inicio. Si ya se utilizó o caducó, reinicia el panel con ./install.sh."
+      throw new Error(response.status === 401 ? "Sesión caducada. Vuelve a entrar."
         : response.status === 409 ? "El estado cambió. Revisa el servicio."
         : "Operación fallida. Comprueba Docker y la disponibilidad de la imagen.");
     }

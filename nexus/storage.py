@@ -22,7 +22,7 @@ def validate_directory(directory: Path) -> None:
     metadata = directory.lstat()
     if not directory.is_dir() or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077:
         raise PermissionError("El estado requiere un directorio propio con permisos 0700")
-    for name in ("lock", "state.json"):
+    for name in ("lock", "state.json", "accounts.json"):
         path = directory / name
         if path.is_symlink() or (path.exists() and not path.is_file()):
             raise PermissionError("Archivo de estado no válido")
@@ -48,12 +48,16 @@ class JsonStore:
         return State(**data)
 
     def save(self, state: State) -> None:
-        with tempfile.NamedTemporaryFile(dir=self.file.parent, delete=False) as handle:
-            tmp = Path(handle.name)
-            try:
-                handle.write(json.dumps(asdict(state)).encode())
-                handle.flush()
-                os.fsync(handle.fileno())
-                tmp.replace(self.file)
-            finally:
-                tmp.unlink(missing_ok=True)
+        write_private(self.file, asdict(state))
+
+
+def write_private(file: Path, data: object) -> None:
+    with tempfile.NamedTemporaryFile(dir=file.parent, delete=False) as handle:
+        tmp = Path(handle.name)
+        try:
+            handle.write(json.dumps(data).encode())
+            handle.flush()
+            os.fsync(handle.fileno())
+            tmp.replace(file)
+        finally:
+            tmp.unlink(missing_ok=True)

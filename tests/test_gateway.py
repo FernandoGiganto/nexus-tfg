@@ -1,9 +1,12 @@
 import json
+import tempfile
 import unittest
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from nexus.access import Access
+from nexus.accounts import Accounts
 from nexus.application import Lab
 from nexus.domain import Action, State
 from nexus.gateway import MAX_FRAME, Gateway
@@ -14,8 +17,12 @@ class GatewayTests(unittest.TestCase):
     def setUp(self):
         self.lab = Mock(spec=Lab)
         self.lab.state = State("nexus-123456abcdef")
-        self.gateway = Gateway(self.lab, Access("link"), None)
-        status, result = self.gateway.dispatch(b'["/api/session","Bearer link"]')
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.gateway = Gateway(self.lab, Access(Accounts(Path(directory.name)), "link"), None)
+        status, result = self.gateway.dispatch(
+            b'["/api/register","Bearer link",{"name":"admin","password":"ejemplo de prueba local"}]'
+        )
         self.assertEqual(status, 200)
         self.auth = "Bearer " + result["token"]
 
@@ -67,4 +74,26 @@ class GatewayTests(unittest.TestCase):
         diagnose.return_value = {"report": "/api/remove", "status": "Detenido"}
         reply = self.gateway.dispatch(json.dumps(["/api/diagnose", self.auth]).encode())
         self.assertEqual(reply, (200, diagnose.return_value))
+        self.lab.run.assert_not_called()
+
+    def test_read_only_and_revocation(self):
+        def send(*args):
+            return self.gateway.dispatch(json.dumps(args).encode())
+
+        viewer = {"name": "lector", "password": "cuenta de prueba local"}
+        self.assertEqual(send("/api/viewer", self.auth, {**viewer, "role": "admin"})[0], 400)
+        self.assertEqual(send("/api/viewer", self.auth, viewer)[0], 200)
+        token = "Bearer " + send("/api/login", "", viewer)[1]["token"]
+        state = send("/api/state", token)[1]
+        self.assertEqual(state["role"], "viewer")
+        self.assertNotIn("viewers", state)
+        for action in Action:
+            self.assertEqual(send("/api/" + action.value, token)[0], 403)
+        self.assertEqual(send("/api/viewer", token, viewer)[0], 403)
+        self.assertEqual(send("/api/diagnose", token)[0], 403)
+        self.assertEqual(send("/api/revoke", self.auth, {"name": "admin"})[0], 400)
+        self.assertEqual(send("/api/revoke", self.auth, {"name": "lector"})[0], 200)
+        self.assertEqual(send("/api/state", token)[0], 401)
+        self.assertEqual(send("/api/logout", self.auth)[0], 200)
+        self.assertEqual(send("/api/state", self.auth)[0], 401)
         self.lab.run.assert_not_called()

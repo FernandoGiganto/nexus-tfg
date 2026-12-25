@@ -9,9 +9,18 @@ ROOT = Path("/app/web")
 channel = threading.Lock()
 
 
-def forward(path: str, authorization: str) -> tuple[int, bytes]:
-    frame = json.dumps([path, authorization]).encode() + b"\n"
-    if len(frame) > 1024:
+def forward(path: str, authorization: str, body: bytes) -> tuple[int, bytes]:
+    message: list[object] = [path, authorization]
+    if body:
+        try:
+            message.append(json.loads(body))
+        except (ValueError, RecursionError):
+            return 400, b"{}"
+    try:
+        frame = json.dumps(message).encode() + b"\n"
+    except RecursionError:
+        return 400, b"{}"
+    if len(frame) > 4096:
         return 400, b"{}"
     if not channel.acquire(blocking=False):
         return 409, b"{}"
@@ -74,7 +83,23 @@ def panel(port: int) -> ThreadingHTTPServer:
                 return self.reply({}, 403)
             if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
                 return self.reply({}, 403)
-            code, body = forward(self.path, self.headers.get("Authorization", ""))
+            if (
+                self.headers.get("Transfer-Encoding")
+                or len(self.headers.get_all("Content-Length", [])) > 1
+            ):
+                return self.reply({}, 400)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return self.reply({}, 400)
+            if not 0 <= size <= 2048:
+                return self.reply({}, 413)
+            if size and self.headers.get_content_type() != "application/json":
+                return self.reply({}, 415)
+            incoming = self.rfile.read(size)
+            if len(incoming) != size:
+                return self.reply({}, 400)
+            code, body = forward(self.path, self.headers.get("Authorization", ""), incoming)
             self.reply(body, code)
 
     return ThreadingHTTPServer(("0.0.0.0", 8787), Handler)

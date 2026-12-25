@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 
 from .access import Access
+from .accounts import Accounts
 from .application import Lab, Unavailable
 from .compose import Compose
 from .gateway import Gateway
@@ -34,6 +35,7 @@ def main() -> None:
         raise PermissionError("El estado no puede almacenarse en los recursos web")
     with (directory / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        accounts = Accounts(directory)
         store = JsonStore(directory)
         state = store.load()
         lab = Lab(store, Compose(state.project), state)
@@ -42,11 +44,12 @@ def main() -> None:
         worker = threading.Thread(target=watch, args=(lab, stop))
 
         def ready() -> Gateway:
-            token = secrets.token_urlsafe(32)
+            token = None if accounts.users else secrets.token_urlsafe(32)
+            fragment = f"#{token}" if token else ""
             worker.start()
-            print(f"Acceso privado · http://127.0.0.1:{port}/#{token}", flush=True)
+            print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
 
-            return Gateway(lab, Access(token), os.getenv("NEXUS_MODEL"))
+            return Gateway(lab, Access(accounts, token), os.getenv("NEXUS_MODEL"))
 
         try:
             serve_panel(port, ready)

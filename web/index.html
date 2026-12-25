@@ -14,12 +14,37 @@
     <symbol id="i-layers" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.029321 0 0 -0.029321 3.2055 21.9691)" d="M300 266Q286 266 274 274L26 422Q12 430 7 441Q2 452 2 465Q2 478 7 490Q12 502 26 508L274 658Q288 664 301 664Q314 664 326 658L573 508Q587 502 592 490Q597 478 597 465Q597 452 592 441Q587 430 573 422L326 274Q314 266 300 266ZM300 616 50 466 300 316 549 466ZM7 366 300 190 592 366Q600 352 598 339Q597 326 592 316Q587 306 573 298L326 148Q312 140 299 140Q287 140 274 148L26 298Q12 306 6 316Q-1 326 0 339Q1 352 7 366ZM7 242 300 66 592 242Q600 232 600.0 218.0Q600 204 593 192Q587 180 573 172L326 24Q312 16 299 16Q287 16 274 24L26 172Q12 180 6 192Q-1 204 0 218Q1 232 7 242Z"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.031667 0 0 -0.031667 2.5000 22.7667)" d="M492 640H108Q62 640 31.0 609.0Q0 578 0 532V148Q0 102 31.0 71.0Q62 40 108 40H492Q538 40 569.0 71.0Q600 102 600 148V532Q600 578 569.0 609.0Q538 640 492 640ZM558 148Q558 121 538.5 102.5Q519 84 492 84H108Q81 84 62.5 102.5Q44 121 44 148V532Q44 559 62.0 579.0Q80 599 108 599H492Q519 599 538.5 579.5Q558 560 558 532ZM252 304 122 175Q117 168 108.0 168.5Q99 169 92.0 174.5Q85 180 85.0 189.0Q85 198 92 205L206 320L92 432Q85 439 85.0 448.0Q85 457 92.0 463.0Q99 469 108.0 469.0Q117 469 122 462L250 333Q257 326 257.0 318.5Q257 311 250 304ZM492 169H279Q270 169 263.5 174.5Q257 180 257.0 189.0Q257 198 263.5 205.0Q270 212 279 212H492Q501 212 508.0 205.0Q515 198 515.0 189.0Q515 180 508.0 174.5Q501 169 492 169Z"/></symbol>
 </svg>
-<header><strong><svg><use href="#i-layers"/></svg> NEXUS</strong><small>LAB / 03</small><span id="connection">Conectando…</span></header>
+<header><strong><svg><use href="#i-layers"/></svg> NEXUS</strong><small>LAB / 04</small><span id="connection">Conectando…</span></header>
 <main>
 <div class="intro"><small>DOCKER COMPOSE &nbsp; / &nbsp; NODO LOCAL</small>
 <h1>Laboratorio de servicios</h1></div>
 <p role="alert" id="error" hidden></p>
+<section id="access" hidden>
+  <h2 id="access-title">Iniciar sesión</h2>
+  <p id="access-hint"></p>
+  <form id="credentials" method="post">
+    <label>Usuario<input name="name" autocomplete="username" required pattern="[a-z][a-z0-9_\-]{2,31}" maxlength="32"></label>
+    <label>Contraseña<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+    <button id="submit-auth">Entrar</button>
+  </form>
+</section>
 <div id="workspace" hidden>
+<div class="account">
+  <span id="who"></span>
+  <button class="sub" id="accounts" hidden>Accesos</button>
+  <button class="sub" id="logout">Salir</button>
+</div>
+<section id="directory" hidden>
+<h2>Acceso de consulta</h2>
+<p>Permite ver el estado y el historial. Solo el administrador puede instalar, cambiar permisos o solicitar diagnósticos.</p>
+<form id="new-viewer" method="post">
+  <label>Usuario<input name="name" required autocomplete="off" pattern="[a-z][a-z0-9_\-]{2,31}" maxlength="32" placeholder="lector"></label>
+  <label>Contraseña<input name="password" type="password" required autocomplete="new-password" minlength="15" maxlength="128" placeholder="Mínimo 15 caracteres"></label>
+  <button>Crear lector</button>
+</form>
+<div id="viewers"></div>
+</section>
+<p id="empty-viewer" hidden>El administrador todavía no ha instalado el servicio.</p>
 <section id="setup" aria-labelledby="setup-title" hidden>
   <div class="guide">
     <small>PRIMER DESPLIEGUE</small>
@@ -83,6 +108,6 @@
 <p aria-live="polite" id="report"></p></section>
 <section class="log"><h2><svg><use href="#i-terminal"/></svg>Historial de actividad <small id="count"></small></h2>
 <div id="events"></div></section>
-<footer> NEXUS / 0.3 &nbsp; · &nbsp; Motor de reglas <span>Comprobación cada 8 s</span></footer>
+<footer> NEXUS / 0.4 &nbsp; · &nbsp; Motor de reglas <span>Comprobación cada 8 s</span></footer>
 </div></main>
 </body></html>

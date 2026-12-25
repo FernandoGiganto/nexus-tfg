@@ -95,3 +95,20 @@ legend,h3 {font-size:16px;font-weight:bold;margin:0 0 18px;padding:0}
   #plan .actions {justify-content:space-between}
   #plan dl {gap:8px 10px;font-size:13px}
 }
+
+#access {max-width:520px;margin:0 auto}
+form label {display:grid;gap:6px;margin:14px 0;color:#cbd2d7;min-width:0}
+form input {
+  background:#101316;color:inherit;font:inherit;width:100%;min-width:0;
+  padding:12px;border-radius:8px;border:1px solid #48525a
+}
+#credentials button {width:100%;margin-top:22px}
+.account,#viewers>div,#new-viewer {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.account {margin-bottom:20px}
+.account span {margin-right:auto;overflow-wrap:anywhere;color:var(--accent)}
+#directory {margin-bottom:18px}
+#viewers>div {justify-content:space-between;border-top:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}
+#new-viewer label {flex:1 1 200px}
+#new-viewer {align-items:end}
+#new-viewer button {margin-bottom:14px}
+.readonly .actions,.readonly .switch,.readonly #reset {display:none}

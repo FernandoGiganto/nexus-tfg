@@ -2,64 +2,80 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, call, patch
-from nexus import Lab, diagnose
+from unittest.mock import Mock, patch
+
+from nexus.application import Conflict, Lab, Runtime, Unavailable
+from nexus.compose import Compose
+from nexus.domain import Action, Observation, Status
+from nexus.ollama import diagnose
+from nexus.storage import JsonStore
 
 
 class TestLab(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.lab = Lab(Path(directory.name))
+        self.store = JsonStore(Path(directory.name))
+        self.runtime = Mock(spec=Runtime)
+        self.runtime.probe.return_value = Observation(Status.HEALTHY, 8000)
+        self.lab = Lab(self.store, self.runtime, self.store.load())
 
-    def test_policy(self):
-        lab = self.lab
-        lab.data["installed"] = True
-        lab.probe = Mock(return_value="Detenido")
-        lab.compose = Mock()
-        lab.run("monitor")
-        lab.compose.assert_not_called()
-        lab.run("auto")
-        lab.probe.side_effect = ["Detenido", "Operativo", "Detenido"]
-        lab.run("monitor")
-        lab.run("monitor")
-        self.assertEqual(lab.compose.call_args_list, [call("start", "web")])
-        self.assertTrue(Lab(lab.file.parent).data["attempted"])
+    def test_policy_survives_restart(self):
+        self.lab.run(Action.INSTALL)
+        self.runtime.probe.return_value = Observation(Status.STOPPED)
+        self.lab.monitor()
+        self.runtime.start.assert_not_called()
+        self.lab.run(Action.ARM)
+        self.runtime.start.side_effect = Unavailable
+        with self.assertRaises(Unavailable):
+            self.lab.monitor()
+        restored = Lab(self.store, self.runtime, self.store.load())
+        restored.monitor()
+        self.runtime.start.assert_called_once_with()
+        self.assertTrue(restored.state.attempted)
 
-    def test_http_failure(self):
-        lab = self.lab
-        lab.data.update(installed=True, auto=True)
-        lab.probe = Mock(return_value="Fallo HTTP")
-        lab.compose = Mock()
-        lab.run("monitor")
-        lab.compose.assert_not_called()
+    def test_failed_write_does_not_authorize_recovery(self):
+        self.lab.run(Action.INSTALL)
+        self.runtime.probe.return_value = Observation(Status.STOPPED)
+        self.lab.monitor()
+        self.lab.run(Action.ARM)
+        with patch.object(self.store, "save", side_effect=OSError), self.assertRaises(OSError):
+            self.lab.monitor()
+        self.runtime.start.assert_not_called()
+        self.assertFalse(self.lab.state.attempted)
+
+    def test_changed_port_is_persisted(self):
+        self.lab.run(Action.INSTALL)
+        self.runtime.probe.return_value = Observation(Status.HEALTHY, 9000)
+        self.lab.monitor()
+        self.assertEqual(self.store.load().port, 9000)
 
     def test_refuse(self):
-        with self.assertRaises(ValueError):
-            self.lab.run("fault")
+        with self.assertRaises(Conflict):
+            self.lab.run(Action.FAULT)
 
     @unittest.skipUnless(os.getenv("NEXUS_LIVE") == "1", "Requiere Docker")
     def test_compose(self):
-        lab = self.lab
-        self.addCleanup(lab.compose, "down")
-        lab.run("install")
-        self.assertEqual(lab.data["status"], "Operativo")
-        lab.run("fault")
-        lab.run("monitor")
-        self.assertEqual(lab.data["status"], "Detenido")
-        lab.run("auto")
-        lab.run("monitor")
-        self.assertEqual(lab.data["status"], "Operativo")
-        lab.run("remove")
+        state = self.store.load()
+        runtime = Compose(state.project)
+        lab = Lab(self.store, runtime, state)
+        self.addCleanup(runtime.remove)
+        lab.run(Action.INSTALL)
+        self.assertEqual(lab.state.status, Status.HEALTHY)
+        lab.run(Action.FAULT)
+        lab.monitor()
+        self.assertEqual(lab.state.status, Status.STOPPED)
+        lab.run(Action.ARM)
+        lab.monitor()
+        self.assertEqual(lab.state.status, Status.HEALTHY)
+        lab.run(Action.REMOVE)
 
-    @patch("nexus.http.client.HTTPConnection")
-    def test_advice_never_executes(self, client):
+    @patch("nexus.ollama.http.client.HTTPConnection")
+    def test_advice_is_text(self, client):
         response = client.return_value.getresponse.return_value
         response.status = 200
         response.read.return_value = b'{"response":"start"}'
-        self.lab.compose = Mock()
-        self.assertEqual(diagnose(self.lab, "test")["report"], "start")
-        self.lab.compose.assert_not_called()
+        self.assertEqual(diagnose(self.lab.state, "test")["report"], "start")
         response.status = 404
-        with self.assertRaises(RuntimeError):
-            diagnose(self.lab, "missing")
+        with self.assertRaises(Unavailable):
+            diagnose(self.lab.state, "missing")

@@ -1,0 +1,10 @@
+# Desarrollo de NEXUS
+
+Prioriza la corrección, la claridad del diseño y las pruebas antes de ampliar funcionalidades. Conserva el arranque con un script y la compatibilidad con el estado existente. Explica las decisiones y sus costes en ARQUITECTURA.md al cambiar límites o dependencias.
+
+- Mantén el dominio puro. Las políticas se prueban sin red, archivos, reloj ni Docker.
+- Separa los casos de uso de los adaptadores. Expón operaciones concretas y tipos explícitos. Evita abstracciones sin un caso de uso actual.
+- Valida entradas al cruzar fronteras. Toda acción con efectos necesita autorización, verificación y un comportamiento definido ante fallos. El texto generado por IA carece de autoridad de ejecución.
+- Añade una prueba de regresión por fallo corregido. Ejecuta ./check.sh y las pruebas de integración afectadas. Conserva la distinción entre simulación, integración y resultados experimentales.
+- Mantén OpenMono Nerd, SVG accesibles, fuentes y licencias locales. Comprueba los cambios de interfaz en móvil y escritorio.
+- Usa proyectos de laboratorio aislados. Excluye del repositorio secretos, trazas privadas y estado de ejecución.

@@ -25,6 +25,8 @@ const assert = require("node:assert/strict");
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     assert.equal((await page.request.post(url.split("#")[0]+"api/install")).status(), 401);
+    const endpoint = url.split("#")[0]+"api/monitor";
+    assert.equal((await page.request.post(endpoint, {headers: {Authorization:"Bearer "+url.split("#")[1]}})).status(), 404);
     await page.goto(url);
     const click = action => page.locator('[data-action="'+action+'"]:visible').first().click();
     const status = label => page.getByText(label, {exact:true}).first().waitFor();

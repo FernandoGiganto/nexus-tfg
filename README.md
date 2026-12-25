@@ -52,3 +52,16 @@ La primera orden usa simulaciones. La segunda incluye el ciclo de vida real de u
 2. Catálogo por plantillas con Gitea, Uptime Kuma y Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
 3. Separar el ejecutor del panel, incorporar tres perfiles de agente, políticas por aplicación y reversión verificada para Nginx.
 4. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
+
+## Desarrollo y calidad
+
+Consulta la [decisión de arquitectura](ARQUITECTURA.md) y las [convenciones de desarrollo](AGENTS.md). Con Python y Node.js instalados, prepara un entorno de desarrollo aislado.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements-dev.txt
+./check.sh
+```
+
+GitHub Actions ejecuta este control con Python 3.10 y 3.13 en cada envío y solicitud de cambios. Incluye Ruff, mypy en modo estricto para el paquete Python, sintaxis de Shell y JavaScript y pruebas sin servicios externos. La integración con Docker y Chromium se valida por separado según el apartado de validación.

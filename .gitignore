@@ -6,3 +6,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .venv/
+
+# Material del aula y borradores locales
+/docs/unir/
+/docs/entregas/

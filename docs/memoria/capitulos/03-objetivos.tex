@@ -1,0 +1,30 @@
+\chapter{Objetivos y metodología de trabajo}
+
+La investigación requiere construir un sistema sobre el que se puedan repetir los incidentes y un procedimiento para decidir si cada intervención resulta aceptable. Los dos primeros objetivos establecen las condiciones de partida para evaluar los dos últimos.
+
+\section{Objetivo general}
+
+El objetivo general es desarrollar una plataforma instalable de administración de servicios y evaluar experimentalmente las consecuencias de delegar decisiones de mantenimiento.
+
+\section{Objetivos específicos}
+
+\begin{enumerate}
+
+
+\item
+  \textbf{OE1.} Guiar desde la instalación en Linux hasta la primera prueba funcional sin exigir edición manual de archivos.
+\item
+  \textbf{OE2.} Delimitar las acciones que pueden realizarse por aplicación y comprobar que la falta de autorización impide cambios.
+\item
+  \textbf{OE3.} Incorporar coordinación, despliegue y diagnóstico mediante agentes, de forma que el usuario pueda supervisarlos desde el panel y revisar si una petición por chat produce el mismo plan que el catálogo.
+\item
+  \textbf{OE4.} Comparar reglas y agentes mediante 14 escenarios reproducibles y publicar tanto recuperaciones como fallos, bloqueos y abstenciones.
+\end{enumerate}
+
+\section{Metodología de trabajo}
+
+Se emplea un desarrollo incremental. En cada incremento se define una operación observable, se comprueban las condiciones que permiten ejecutarla y se provoca al menos un fallo que deba impedirla. La matriz del capítulo 4 vincula el objetivo con esa evidencia. La primera iteración se centra en el ciclo de vida de un único sitio web para poder repetir el despliegue sin datos personales ni dependencias externas de la aplicación.
+
+La verificación se organiza por capas. Las pruebas del dominio recorren combinaciones de estados y permisos. Los dobles permiten provocar fallos de escritura que serían difíciles de reproducir a voluntad en un servidor. Docker Compose permite verificar el efecto de una orden sobre un servicio real. Chromium comprueba el recorrido que sigue cada rol. Una máquina virtual desechable permite repetir la instalación desde un sistema sin Docker y descartar después los cambios de paquetes y grupos.
+
+El siguiente incremento deberá registrar las propuestas de los agentes y las decisiones del ejecutor por separado. Tras un piloto se fijarán los escenarios, el tiempo límite y las versiones. La comparación repetirá cada incidente con las dos modalidades desde un estado equivalente. El capítulo 6 define el denominador de cada medida para que los bloqueos correctos y las incidencias sin resolver puedan interpretarse por separado.

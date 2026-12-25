@@ -1,0 +1,25 @@
+\chapter{Introducción}
+
+NEXUS investiga cómo administrar aplicaciones en un servidor Linux desde un panel web y qué decisiones de mantenimiento se pueden delegar. El punto de partida es un servidor recién instalado. El punto de llegada es una aplicación que el usuario puede comprobar, supervisar y recuperar dentro de los límites que él mismo haya establecido.
+
+\section{Motivación}
+
+Una persona instala una aplicación en su servidor y delega el mantenimiento. Una noche la aplicación deja de responder. Si el contenedor está detenido y el administrador permite arrancarlo, puede bastar una regla. Si el contenedor sigue activo y devuelve una página incorrecta, repetir el arranque puede ocultar el síntoma sin corregir la causa. Por último, ante una incidencia que requiere cambios de datos, la respuesta adecuada puede ser pedir intervención.
+
+Estos casos exigen distinguir el estado del proceso, el resultado que obtiene el usuario y la autoridad para modificar el sistema. La propuesta se dirige a personas con conocimientos básicos de Linux que desean administrar servicios desde el navegador y conservar el control sobre las intervenciones automáticas.
+
+\section{Planteamiento del trabajo}
+
+Tras clonar el repositorio, el usuario ejecuta un script que comprueba las dependencias y solicita permiso para preparar el entorno. En el panel elige una aplicación y revisa sus requisitos, su exposición a la red y la política de recuperación. El mismo despliegue puede tener políticas distintas. Durante una demostración se puede autorizar un arranque automático. Durante una intervención de mantenimiento el responsable puede necesitar que el servicio permanezca detenido.
+
+El primer problema de diseño consiste en conservar esa decisión cuando el usuario cierra el navegador. Si dos observaciones consecutivas detectan la misma parada, una autorización para un intento podría acabar provocando dos arranques. La política necesita recordar qué autorización se consumió y poder consultarla incluso tras reiniciar el monitor. Esta condición se puede verificar antes de introducir un modelo de lenguaje.
+
+El segundo problema consiste en definir la recuperación desde el punto de vista de quien usa la aplicación. Por ejemplo, un servidor web puede devolver un código HTTP 200 y mostrar la página de bienvenida del servidor en lugar del sitio solicitado. Para ensayar esta diferencia se comprueba un marcador en el contenido de la respuesta. Esta prueba resulta suficiente para el sitio estático del laboratorio. Para una aplicación que almacene datos habría que definir además qué operación de lectura o escritura puede comprobarse sin alterar información real.
+
+El tercer problema surge cuando el diagnóstico es incierto. Una respuesta inesperada puede deberse a un cambio de versión o a una configuración equivocada. Un agente podría solicitar más información, recomendar una intervención o abstenerse. Para comparar esas decisiones se necesita un registro que distinga lo que observó el agente, la acción que propuso, el permiso disponible y el resultado que obtuvo el cliente.
+
+La evaluación plantea una pregunta concreta. Con las mismas señales, herramientas y permisos, ¿en qué incidencias de Docker Compose mejora la recuperación autónoma al sustituir las reglas de decisión por agentes de IA y qué coste tiene en tiempo y acciones inadecuadas?
+
+\section{Estructura del trabajo}
+
+El capítulo 2 revisa antecedentes y delimita la aportación del prototipo. El capítulo 3 concreta los objetivos y el método de trabajo. El capítulo 4 relaciona los requisitos con las comprobaciones que permiten verificarlos. El capítulo 5 describe la arquitectura y explica dónde se toman las decisiones de autorización. El capítulo 6 reúne las pruebas realizadas y especifica el protocolo comparativo pendiente. El capítulo 7 valora el avance de cada objetivo y las limitaciones que condicionan el trabajo futuro.

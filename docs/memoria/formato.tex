@@ -1,32 +1,55 @@
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
+\usepackage{fontspec}
+\IfFontExistsTF{Calibri}{\setmainfont{Calibri}}{\setmainfont{Carlito}}
+\IfFontExistsTF{Calibri Light}{\newfontfamily\ligera{Calibri Light}}{\newfontfamily\ligera{Carlito}}
+\renewcommand{\sfdefault}{\rmdefault}
 \usepackage[spanish,es-noquoting,es-tabla]{babel}
-\usepackage{lmodern}
-\usepackage[margin=26mm,headheight=15pt]{geometry}
-\usepackage{microtype,graphicx,booktabs,longtable,array,fancyhdr}
+\addto\captionsspanish{%
+  \renewcommand{\contentsname}{Índice de contenidos}%
+  \renewcommand{\listfigurename}{Índice de figuras}%
+  \renewcommand{\listtablename}{Índice de tablas}}
+\usepackage[left=30mm,right=20mm,top=25mm,bottom=25mm,headheight=36pt,headsep=6pt]{geometry}
+\usepackage{graphicx,booktabs,longtable,array,fancyhdr,setspace,titlesec,caption}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,babel}
-\usepackage[hyphens]{url}
-\usepackage[colorlinks=true,linkcolor=petroleo,urlcolor=petroleo,citecolor=petroleo]{hyperref}
+\definecolor{unir}{HTML}{0098CD}
 \definecolor{petroleo}{HTML}{075D60}
 \definecolor{gris}{HTML}{435666}
 \definecolor{papel}{HTML}{EDF5F4}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=apa]{biblatex}
+\addbibresource{referencias.bib}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=petroleo,citecolor=black]{hyperref}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{6pt}
 \setlength{\parindent}{0pt}
 \setlength{\emergencystretch}{2em}
 \widowpenalty=10000
 \clubpenalty=10000
-\linespread{1.08}
+\onehalfspacing
 \setcounter{tocdepth}{1}
+\titleformat{\chapter}{\ligera\fontsize{18}{22}\selectfont\color{unir}}{\thechapter.}{.45em}{}
+\titleformat{\section}{\ligera\fontsize{14}{17}\selectfont\color{unir}}{\thesection.}{.45em}{}
+\titleformat{\subsection}{\ligera\fontsize{12}{15}\selectfont}{\thesubsection.}{.45em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{6pt}
+\titlespacing*{\section}{0pt}{6pt}{6pt}
+\titlespacing*{\subsection}{0pt}{6pt}{6pt}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\sffamily\color{petroleo}NEXUS \enspace / \enspace Trabajo de Fin de Grado}
-\fancyhead[R]{\small\sffamily\color{gris}Ingeniería Informática}
-\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[R]{\parbox{\textwidth}{\raggedleft\setstretch{1}\fontsize{9}{10.5}\selectfont\color{gris}\autor\\\titulo}}
+\fancyfoot[R]{\thepage}
+\fancypagestyle{plain}{}
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\captionsetup{position=top,font=normalsize,labelfont=bf,labelsep=newline,textfont=it,
+  justification=justified,singlelinecheck=false}
+\setlength{\LTcapwidth}{\textwidth}
+\newcommand{\fuente}{\par\nopagebreak{\raggedright\normalsize Fuente: elaboración propia.\par}}
 \graphicspath{{capturas/}{../manual/capturas/}}
 \newcommand{\captura}[2]{%
-\begin{figure}[htbp]\centering
-\includegraphics[width=.94\linewidth,height=.45\textheight,keepaspectratio]{#1.png}
+\begin{figure}[!htbp]\centering
 \caption{#2}\label{fig:#1}
+\includegraphics[width=\linewidth,height=.45\textheight,keepaspectratio]{#1.png}
+\fuente
 \end{figure}}

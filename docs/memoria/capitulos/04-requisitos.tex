@@ -1,5 +1,7 @@
 \chapter{Requisitos y trazabilidad}
 
+El recorrido de instalación sirve de hilo conductor para especificar las funciones del prototipo. Cada requisito se vincula a un objetivo y a una comprobación que permite revisar su alcance.
+
 \section{Actores y límites}
 
 El administrador inicia NEXUS, elige una política y puede detener el ensayo o retirar el servicio. El monitor examina el estado en segundo plano. El motor Docker ejecuta los cambios y la aplicación gestionada proporciona una respuesta que puede observarse desde fuera del contenedor. El proveedor de IA, cuando está configurado, recibe observaciones resumidas y elabora una recomendación.
@@ -31,9 +33,14 @@ El prototipo se limita a un administrador y cuentas de lectura por instancia, un
 
 \section{Matriz de trazabilidad de la versión 0.4}
 
-{\small
+{\singlespacing\fontsize{10}{12}\selectfont
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{@{}L{1.4cm}L{1.7cm}L{5.7cm}L{5cm}@{}}
+\caption{Requisitos y comprobaciones de la versión 0.4}\\
+\toprule
+\textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
+\midrule
+\endfirsthead
 \toprule
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
@@ -50,6 +57,7 @@ RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto
 RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace
 \bottomrule
 \end{longtable}}
+\fuente
 
 \section{Criterios aún pendientes}
 

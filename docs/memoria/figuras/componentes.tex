@@ -1,4 +1,5 @@
 \begin{figure}[htbp]\centering
+\caption{Componentes y relaciones del prototipo}
 \begin{tikzpicture}[font=\sffamily\small,
  caja/.style={draw=petroleo,rounded corners=3pt,fill=papel,align=center,minimum width=3.45cm,minimum height=9mm},
  flujo/.style={-{Stealth},thick,draw=gris}]
@@ -23,5 +24,5 @@
 \draw[flujo] (docker)--(site);
 \draw[flujo] (adapter) |- node[below,pos=.72]{Prueba HTTP}(site);
 \end{tikzpicture}
-\caption{Componentes y relaciones del prototipo. El monitor y el administrador comparten los casos de uso. Elaboración propia.}
+\fuente
 \end{figure}

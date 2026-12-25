@@ -1,5 +1,7 @@
 \chapter{Arquitectura e implementación}
 
+El principal límite de confianza separa el panel que recibe las peticiones del proceso que puede operar sobre Docker. Este capítulo describe cómo se mantiene esa separación desde el alta hasta la recuperación.
+
 \section{Separación de responsabilidades}
 
 El diseño parte de una restricción experimental. Si las reglas y los agentes usasen ejecutores distintos, una mejora en el tiempo de recuperación podría deberse al mecanismo de despliegue. Por ello, la política se expresa en el dominio y el control de Docker se concentra en un adaptador. La aplicación solicita operaciones concretas y recibe observaciones. En las pruebas de fallo puede sustituirse el adaptador por un doble sin levantar un contenedor.
@@ -22,7 +24,7 @@ Una interrupción entre el registro y el arranque puede consumir el permiso aunq
 
 El instalador separa la comprobación de requisitos, la preparación de paquetes y el arranque. En el navegador se han definido dos órdenes de alta sin argumentos libres. Una instala en observación y la otra solicita un arranque futuro condicionado a una primera verificación correcta. Frente a instalar y conceder el permiso en dos solicitudes HTTP independientes, la orden única permite al ejecutor controlar el orden de las operaciones incluso si el navegador se cierra durante el despliegue.
 
-\captura{asistente}{Selección inicial de política. Captura propia en Chromium.}
+\captura{asistente}{Selección inicial de política}
 
 El proceso del anfitrión conserva la capacidad de controlar Docker. El panel carece de acceso directo a su socket y al archivo de estado, pero conoce la credencial que transmite. Una vulneración del panel durante una sesión válida podría permitir el uso de las acciones disponibles. El modelo de amenazas recoge esta limitación y los controles pendientes.
 
@@ -30,16 +32,16 @@ El proceso del anfitrión conserva la capacidad de controlar Docker. El panel ca
 
 En la versión 0.4 el enlace de terminal sirve para registrar al primer administrador. El servidor genera ese enlace solo si aún no existen cuentas. El registro requiere un nombre y una contraseña. Las cuentas adicionales se crean con permisos de lectura. El ejecutor decide el rol y rechaza campos que intenten asignarlo desde el cliente.
 
-La contraseña se transforma mediante la función scrypt de la biblioteca estándar de Python. Se utiliza una sal aleatoria de 16 bytes por cuenta y los parámetros $N=2^{17}$, $r=8$ y $p=1$, conforme a la alternativa para scrypt de la guía de OWASP~\cite{owasp}. Se guarda el verificador junto con la sal y el rol en un archivo privado del anfitrión. La sesión se conserva en memoria, caduca a las ocho horas y se invalida si el usuario vuelve a iniciar sesión.
+La contraseña se transforma mediante la función scrypt de la biblioteca estándar de Python. Se utiliza una sal aleatoria de 16 bytes por cuenta y los parámetros $N=2^{17}$, $r=8$ y $p=1$, conforme a la alternativa para scrypt de la guía de OWASP \parencite{owasp}. Se guarda el verificador junto con la sal y el rol en un archivo privado del anfitrión. La sesión se conserva en memoria, caduca a las ocho horas y se invalida si el usuario vuelve a iniciar sesión.
 
 Un lector puede consultar el estado y el historial, pero el ejecutor rechaza las órdenes que modifican el proyecto, la gestión de cuentas y las peticiones de diagnóstico. La prueba de autorización verifica esta propiedad en la pasarela y en un segundo contexto de navegador. La interfaz también oculta los controles correspondientes.
 
-\clearpage
 \section{Permisos por rol}
 
 La tabla recoge las diferencias de autorización que comprueba el ejecutor. Un intento de concederse el rol de administrador al crear una cuenta de consulta se rechaza antes de escribir en disco. La revocación elimina también la sesión de la cuenta afectada.
 
-\begin{center}
+\begin{table}[htbp]\centering
+\caption{Operaciones disponibles por rol}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Operación & Administrador & Lector \\
@@ -52,6 +54,13 @@ Solicitar un diagnóstico & Sí & No \\
 Crear o revocar lectores & Sí & No \\
 \bottomrule
 \end{tabular}
-\end{center}
+\fuente
+\end{table}
 
-\captura{accesos}{Gestión del acceso de consulta desde la cuenta de administración.}
+\captura{accesos}{Gestión del acceso de consulta desde la cuenta de administración}
+
+\section{Informe técnico del código fuente}
+
+El código se mantiene en \url{https://github.com/FernandoGiganto/nexus-tfg}. Para reproducir la versión estudiada se debe identificar la revisión de Git junto con la imagen de la máquina virtual. El instalador comprueba el entorno antes de iniciar los procesos. El ejecutor interpreta un conjunto cerrado de operaciones y delega en el adaptador de Compose. La política se puede probar con independencia del motor de contenedores.
+
+El script \texttt{check.sh} ejecuta las comprobaciones de desarrollo. El ensayo de instalación se define en \texttt{scripts/test-vm.sh}. Al reproducirlo hay que separar el estado generado durante el ensayo de los archivos de código. Las cuentas de prueba y sus verificadores deben quedar dentro de la máquina desechable. La publicación del código queda pendiente de la revisión de autoría, procedencia de recursos y licencias.

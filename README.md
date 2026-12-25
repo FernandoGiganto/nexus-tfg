@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Prototipo de TFG para comparar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.4 añade una cuenta de administración, lectores con acceso revocable y un asistente para configurar y verificar Nginx. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.4 añade una cuenta de administración, lectores con acceso revocable y un asistente para configurar y verificar Nginx. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 

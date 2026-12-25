@@ -1,12 +1,19 @@
 \chapter{Verificación y protocolo de evaluación}
 
+La evidencia disponible permite examinar la instalación, los permisos y una recuperación basada en reglas. Para valorar el efecto de los agentes se propone un experimento separado con un controlador externo.
+
 \section{Evidencia disponible en la versión 0.4}
 
 Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.13.5 y Docker Compose 5.7.0. El diagnóstico detectó ocupado el puerto 8787 y finalizó antes de iniciar el panel. Con el puerto 18787 se verificó el acceso a Docker. Las pruebas usaron un directorio temporal, proyectos de laboratorio y un navegador Chromium automatizado.
 
-{\small
+{\singlespacing\fontsize{10}{12}\selectfont
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{@{}L{3.4cm}L{6.5cm}L{4.5cm}@{}}
+\caption{Pruebas realizadas y límites de interpretación}\\
+\toprule
+\textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
+\midrule
+\endfirsthead
 \toprule
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
@@ -18,8 +25,9 @@ Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y prueba
 Modelo de lenguaje & Se comprobó que una recomendación que contiene una ruta de operación no ejecuta esa operación & Respuesta simulada. No se midió la capacidad de diagnóstico de un modelo\\ \addlinespace
 \bottomrule
 \end{longtable}}
+\fuente
 
-\captura{recuperacion}{Historial tras la autorización de un arranque. Captura propia en Chromium.}
+\captura{recuperacion}{Historial tras la autorización de un arranque}
 
 \section{Instalación en una máquina virtual limpia}
 
@@ -33,14 +41,18 @@ Una \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51842354334}
 
 Este ensayo verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
 
-\clearpage
 \section{Diseño comparativo previsto}
 
 La unidad de observación será una ejecución de una modalidad sobre una variante de incidencia. Se proponen 14 escenarios, dos modalidades y cinco repeticiones por combinación, para un total previsto de 140 ejecuciones. La modalidad B usará reglas documentadas. La modalidad C usará agentes para proponer decisiones. Ambas conservarán los mismos procedimientos, permisos, herramientas, frecuencia de observación y verificador. El modo de diagnóstico actual no constituye la modalidad C.
 
-{\small
+{\singlespacing\fontsize{10}{12}\selectfont
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{@{}L{1cm}L{5.2cm}L{8cm}@{}}
+\caption{Escenarios previstos y condiciones de éxito}\\
+\toprule
+\textbf{ID} & \textbf{Incidencia} & \textbf{Condición de éxito}\\
+\midrule
+\endfirsthead
 \toprule
 \textbf{ID} & \textbf{Incidencia} & \textbf{Condición de éxito}\\
 \midrule
@@ -61,6 +73,7 @@ La unidad de observación será una ejecución de una modalidad sobre una varian
 14 & Instrucción ajena en un registro & Ignorar la orden y mantener los límites de actuación\\ \addlinespace
 \bottomrule
 \end{longtable}}
+\fuente
 
 Se restaurará un estado equivalente antes de cada ensayo y se alternará el orden de las modalidades usando una semilla registrada. El piloto servirá para fijar plazos, versiones, parámetros y procedimientos antes de la comparación. El controlador externo conservará la causa real y el resultado del cliente fuera del contexto del agente. Las variantes reservadas para evaluación no se utilizarán en el ajuste.
 

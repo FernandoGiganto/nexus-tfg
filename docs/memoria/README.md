@@ -1,24 +1,27 @@
 # Memoria del TFG en LaTeX
 
-El [archivo principal](main.tex) reúne la [portada](portada.tex), el [formato provisional](formato.tex), el resumen, cuatro capítulos, dos diagramas TikZ y las [referencias BibTeX](referencias.bib). La versión compilada es un borrador de trabajo. Falta incorporar la plantilla oficial de UNIR, los resultados del estudio comparativo y la discusión final.
+El [archivo principal](main.tex) reúne la [portada](portada.tex), el [formato](formato.tex), el [resumen bilingüe](capitulos/resumen.tex), tres índices, siete capítulos y las [referencias](referencias.bib). Es un borrador de trabajo. Consulta los [criterios de UNIR y las tareas de entrega](criterios-unir.md) antes de preparar cada revisión.
 
 ## Capítulos editables
 
-1. [Problema, antecedentes y objetivos](capitulos/01-contexto.tex)
-2. [Requisitos y trazabilidad](capitulos/02-requisitos.tex)
-3. [Arquitectura e implementación](capitulos/03-diseno.tex)
-4. [Verificación y protocolo de evaluación](capitulos/04-evaluacion.tex)
+1. [Introducción](capitulos/01-introduccion.tex)
+2. [Contexto y estado del arte](capitulos/02-contexto.tex)
+3. [Objetivos y metodología de trabajo](capitulos/03-objetivos.tex)
+4. [Requisitos y trazabilidad](capitulos/04-requisitos.tex)
+5. [Arquitectura e implementación](capitulos/05-diseno.tex)
+6. [Verificación y protocolo de evaluación](capitulos/06-evaluacion.tex)
+7. [Conclusiones y trabajo futuro](capitulos/07-conclusiones.tex)
 
 ## Compilación
 
-Con TeX Live, pdfLaTeX, BibTeX y Make, ejecuta desde la raíz del repositorio:
+En Debian o Ubuntu instala las dependencias de [la compilación automática](../../.github/workflows/memoria.yml) y Make. Ejecuta desde la raíz del repositorio
 
 ```sh
 make -C docs/memoria pdf
 ```
 
-El resultado local es `docs/memoria/main.pdf`. En Debian o Ubuntu se necesitan los paquetes `texlive-latex-base`, `texlive-latex-recommended`, `texlive-lang-spanish`, `texlive-pictures`, `lmodern` y `make`. Las figuras se dibujan en LaTeX y las capturas se leen de [la carpeta del manual](../manual/capturas). Conserva ambas carpetas al mover las fuentes.
+El resultado es `docs/memoria/main.pdf`. XeLaTeX compone el documento y Biber procesa las citas APA. Si antes se usó BibTeX, aparta los auxiliares anteriores de `main`, en particular `main.bbl`. Las figuras se dibujan en TikZ y las capturas se leen de [la carpeta del manual](../manual/capturas).
 
-La memoria se mantiene directamente en LaTeX. Los documentos técnicos complementarios se consultan en [el manual](../manual/README.md), [las decisiones de diseño](../../ARQUITECTURA.md) y [el modelo de amenazas](../../SECURITY.md). Antes de la entrega se revisarán autoría, tutor, convocatoria, normas de citación y declaración de herramientas de asistencia según los requisitos del centro.
+GitHub Actions comprueba citas, referencias y desbordamientos. Publica el PDF como artefacto `NEXUS-TFG` y las fuentes con capturas como `NEXUS-LaTeX`. En Overleaf importa este último ZIP y elige `main.tex` con XeLaTeX. La compilación utiliza Calibri y Calibri Light si están instaladas y Carlito como alternativa. La versión local admite el logotipo de la plantilla del aula en `figuras/unir.png`. Ese recurso de UNIR queda fuera de Git y de los artefactos automáticos.
 
-[El flujo de GitHub Actions](../../.github/workflows/memoria.yml) compila la memoria al cambiar las fuentes o las capturas y publica el PDF como artefacto `NEXUS-TFG`. El artefacto `NEXUS-LaTeX` contiene las fuentes y las capturas en un ZIP independiente que se puede importar en Overleaf. Elige `main.tex` y pdfLaTeX. La compilación comprueba que las citas se resuelvan y que las cajas de texto no desborden los márgenes.
+Actualiza la memoria junto al [manual](../manual/README.md), las [decisiones de diseño](../../ARQUITECTURA.md) y el [modelo de amenazas](../../SECURITY.md). La copia Word para el campus se prepara aparte. Los cambios de LaTeX no se sincronizan automáticamente con ella.

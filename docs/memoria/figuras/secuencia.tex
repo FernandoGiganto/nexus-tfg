@@ -1,4 +1,5 @@
 \begin{figure}[htbp]\centering
+\caption{Recuperación con un intento autorizado}
 \begin{tikzpicture}[font=\sffamily\small, msg/.style={-{Stealth},draw=petroleo,thick}]
 \foreach \x/\nombre in {0/Monitor,4/Aplicación,8.5/Estado,13/Compose}{
   \node[fill=papel,draw=petroleo,rounded corners=2pt,inner sep=5pt] at (\x,0) {\nombre};
@@ -12,5 +13,5 @@
 \draw[msg] (4,-5)--node[above]{Arrancar y comprobar la función}(13,-5);
 \draw[msg,dashed] (13,-5.8)--node[above]{Resultado observado}(4,-5.8);
 \end{tikzpicture}
-\caption{Recuperación con un intento autorizado. Si falla la escritura se interrumpe la secuencia antes del arranque. Elaboración propia.}
+\fuente
 \end{figure}

@@ -1,23 +1,22 @@
-% !TeX program = pdflatex
-\documentclass[11pt,a4paper,oneside]{report}
+% !TeX program = xelatex
+\documentclass[12pt,a4paper,oneside]{report}
 \input{formato}
 \newcommand{\titulo}{Diseño, desarrollo y evaluación de una plataforma de administración autónoma de servicios contenerizados mediante agentes de inteligencia artificial}
 \newcommand{\autor}{Fernando Giganto}
 \hypersetup{pdftitle={\titulo},pdfauthor={\autor}}
 \begin{document}
 \input{portada}
-\pagenumbering{roman}
+\setcounter{page}{2}
 \input{capitulos/resumen}
 \tableofcontents
-\clearpage
-\pagenumbering{arabic}
-\input{capitulos/01-contexto}
-\input{capitulos/02-requisitos}
-\input{capitulos/03-diseno}
-\input{capitulos/04-evaluacion}
-\clearpage
-\phantomsection
-\addcontentsline{toc}{chapter}{Bibliografía}
-\bibliographystyle{plain}
-\bibliography{referencias}
+\listoffigures
+\listoftables
+\input{capitulos/01-introduccion}
+\input{capitulos/02-contexto}
+\input{capitulos/03-objetivos}
+\input{capitulos/04-requisitos}
+\input{capitulos/05-diseno}
+\input{capitulos/06-evaluacion}
+\input{capitulos/07-conclusiones}
+\printbibliography[heading=bibintoc,title={Referencias bibliográficas}]
 \end{document}

@@ -5,3 +5,8 @@
 *.bbl
 *.blg
 main.pdf
+*.bcf
+*.run.xml
+*.lof
+*.lot
+/figuras/unir.png

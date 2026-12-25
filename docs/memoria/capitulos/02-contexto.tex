@@ -1,0 +1,19 @@
+\chapter{Contexto y estado del arte}
+
+La revisión dirigida de la propuesta inicial identificó precedentes tanto en herramientas para servidores domésticos como en investigación sobre operación de sistemas. La selección siguiente explica qué decisión de diseño se deriva de cada trabajo. Las funciones de los productos se han contrastado con su documentación publicada, sin realizar una comparación experimental entre productos.
+
+\section{Administración de servicios y asistentes conversacionales}
+
+\textcite{runtipi} permite instalar aplicaciones desde una interfaz web. Ese recorrido motiva medir el esfuerzo desde una máquina limpia hasta una primera respuesta funcional. En el ámbito académico, \textcite{perez} estudia la gestión de contenedores Docker desde una plataforma web. En NEXUS la gestión incluye también la elección explícita de qué hacer tras una caída.
+
+\textcite{robles} presentan un agente conversacional para operar Docker. El proyecto homelab-ai \parencite{homelab} documenta un panel con chat, monitorización y reparación escalonada. Ambos antecedentes indican que la interfaz conversacional y la recuperación automatizada ya tienen precedentes. La contribución que se evaluará es la diferencia observada al cambiar el mecanismo de decisión y mantener constantes la autorización, las herramientas y la comprobación final.
+
+\section{Evaluación del diagnóstico y la recuperación}
+
+\textcite{chen} describen en AIOpsLab un entorno que coordina despliegue, inyección de fallos, carga y observación. En el laboratorio previsto, un controlador externo conservará la causa introducida y puntuará el resultado. La investigación de \textcite{baron} sobre diagnóstico con observabilidad limitada distingue la identificación de una causa del respaldo que aportan las evidencias. NEXUS recogerá también si se propuso una acción apropiada y si esta restableció el servicio.
+
+\section{Procedencia y alcance}
+
+El homelab previo aporta experiencias de administración, la referencia visual, los archivos de OpenMono Nerd y los símbolos SVG. Las licencias acompañan a los recursos. El nuevo repositorio contiene el ejecutor, el canal de comunicación, las políticas, la interfaz de laboratorio y las pruebas. Esta separación permite reproducir las operaciones sin disponer del NAS, cuentas o aplicaciones domésticas.
+
+La versión 0.4 administra un proyecto de Nginx en una máquina Linux. La ampliación del catálogo, el chat, la coordinación de perfiles y la reversión de actualizaciones siguen previstos. La generalización a otros tipos de servicio requerirá comprobar sus dependencias y sus propias condiciones de éxito.

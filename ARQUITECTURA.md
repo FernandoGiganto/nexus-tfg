@@ -14,7 +14,10 @@ flowchart TD
     main --> compose
     main --> storage
     gateway --> application
+    gateway --> assistant
+    assistant --> domain
     gateway --> ollama
+    ollama --> assistant
     ollama --> application
     compose --> docker_resources
     docker_resources --> application
@@ -48,7 +51,7 @@ El componente más expuesto interpreta HTTP y sirve la interfaz. Arranca sin pri
 
 ## Contrato de comunicación
 
-El frontal transmite una lista JSON de dos cadenas por línea, con la ruta y la autorización. El ejecutor responde con el código HTTP y un objeto JSON. El canal usa la entrada y salida estándar del contenedor con el registro de Docker desactivado. Se evita abrir otro puerto para el ejecutor. Nunca se debe imprimir información de depuración por este canal.
+El frontal transmite una lista JSON por línea con la ruta y la autorización. Las rutas de cuentas y chat admiten un tercer elemento con campos específicos. El ejecutor responde con el código HTTP y un objeto JSON. El canal usa la entrada y salida estándar del contenedor con el registro de Docker desactivado. Se evita abrir otro puerto para el ejecutor. Nunca se debe imprimir información de depuración por este canal.
 
 Desde 0.4 cada petición admite hasta 4096 bytes contando el salto de línea. Una trama truncada o excesiva cierra el canal. El ejecutor acepta el canje inicial, la lectura del estado, el diagnóstico y las acciones enumeradas en el dominio. El panel no selecciona proyecto, imagen, modelo, volumen ni argumentos de Compose. La IA devuelve texto. El monitor solo se activa desde el anfitrión.
 
@@ -102,7 +105,7 @@ El proceso gestionado requiere los archivos del alta previa y comparte el bloque
 
 El nombre del proyecto permite encontrar candidatos, pero se puede reutilizar. Antes del alta se comprueba que el espacio de nombres esté libre. Compose crea los recursos sin arrancar el contenedor, con una etiqueta aleatoria de instalación compartida entre este y la red. El ejecutor contrasta ambos identificadores completos y los guarda en el estado antes de solicitar el primer arranque. Un error de escritura interrumpe el alta. Pueden quedar recursos detenidos que requieren revisión manual.
 
-El dominio conserva los identificadores como un valor inmutable. El ejecutor los pasa a las operaciones del adaptador. La pasarela los excluye del estado público y el modelo recibe únicamente las observaciones resumidas. El adaptador consulta el inventario de Docker, los vínculos de red y los parámetros de la plantilla antes de actuar. El arranque, la parada y la retirada utilizan identificadores completos. La retirada vuelve a verificar la red una vez eliminado el contenedor. Esta estrategia añade llamadas al motor y evita que una operación colectiva sobre el proyecto afecte a un recurso recién añadido.
+El dominio conserva los identificadores como un valor inmutable. El ejecutor los pasa a las operaciones del adaptador. La pasarela los excluye del estado público y el contexto automático del modelo contiene observaciones resumidas. El adaptador consulta el inventario de Docker, los vínculos de red y los parámetros de la plantilla antes de actuar. El arranque, la parada y la retirada utilizan identificadores completos. La retirada vuelve a verificar la red una vez eliminado el contenedor. Esta estrategia añade llamadas al motor y evita que una operación colectiva sobre el proyecto afecte a un recurso recién añadido.
 
 La falta de correspondencia cancela el permiso automático y oculta el puerto. El monitor continúa observando y un administrador puede conceder otro permiso tras resolver la incidencia. Para estados anteriores sin identificadores, la vinculación por terminal exige reconocer la plantilla, confirmar el identificador y repetir la inspección. No se asigna retroactivamente la etiqueta de instalación a un contenedor antiguo.
 
@@ -145,3 +148,13 @@ La receta fija el destino del volumen. En Gitea el mismo volumen contiene la con
 La sonda de Gitea exige una respuesta satisfactoria de la base de datos y de la caché en `/api/healthz`. La prueba de integración verifica por separado el contenido y el historial Git. El supervisor puede así trabajar sin una cuenta de la aplicación.
 
 Permitir que el primer visitante se registrase expondría el alta a otros procesos locales. La plantilla bloquea la instalación interactiva y el registro. Tras verificar la disponibilidad de una instalación nueva, el adaptador comprueba de nuevo el contenedor e invoca la utilidad de Gitea con argumentos fijos. La contraseña aleatoria viaja como resultado de la operación hasta el administrador. El estado del laboratorio y el registro de eventos quedan fuera de ese recorrido. En una reinstalación se omite el alta. Una interrupción entre la creación de la cuenta y la entrega de la respuesta exige intervención local.
+
+# Decisión 011 · Consultas y planes comunes a los servicios
+
+**Estado** — Adoptada en 0.8.
+
+El catálogo del servidor suministra al panel el nombre de cada instancia, el símbolo, los avisos y el tipo de almacenamiento. La navegación y la asignación de lectores se construyen con los servicios autorizados. Dos instancias de una misma aplicación comparten plantilla y pueden tener permisos diferentes. Los identificadores y las recetas siguen definidos en el servidor. Admitir perfiles aportados por el usuario requerirá validar sus recursos y definir cómo verificar su funcionamiento.
+
+El asistente recibe el destino en la ruta y la pregunta en el cuerpo de la petición. El módulo `assistant` consulta una instantánea inmutable y reconoce un conjunto limitado de expresiones. Una petición de instalación válida devuelve la misma vista que usa el formulario. El navegador abre la revisión en observación. Confirmar es una segunda petición que pasa por las comprobaciones ordinarias del ejecutor. El permiso automático nunca se deduce del texto.
+
+En el modo opcional de modelo se remite a Ollama una pregunta independiente y un resumen del servicio. La respuesta del modelo solo puede aportar texto. NEXUS calcula el permiso a partir de la misma instantánea, se lo facilita al modelo y lo presenta de forma independiente para poder contrastar la interpretación. NEXUS descarta cualquier otro campo generado. Mantener el historial breve en la vista reduce los datos que recibe el modelo, a costa de tener que repetir el contexto de una pregunta anterior. Mientras responde se ocupa el canal del panel. Los monitores se ejecutan por separado.

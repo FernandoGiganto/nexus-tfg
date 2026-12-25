@@ -17,6 +17,9 @@ class Recipe:
     path: str
     retries: int
     data_path: str | None = None
+    storage: str = ""
+    icon: str = "server"
+    notice: str = "La política se activa tras verificar la respuesta HTTP."
 
     @property
     def persistent(self) -> bool:
@@ -43,6 +46,9 @@ KUMA = Recipe(
     "/api/entry-page",
     35,
     data_path="/app/data",
+    storage="SQLite",
+    icon="radar",
+    notice="Crea el administrador de Kuma al terminar. Retirar el servicio conserva sus datos.",
 )
 GITEA = Recipe(
     "Gitea",
@@ -54,8 +60,15 @@ GITEA = Recipe(
     "/api/healthz",
     45,
     data_path="/var/lib/gitea",
+    storage="SQLite",
+    icon="layers",
+    notice="Repositorios privados. Al terminar verás la contraseña inicial una sola vez.",
 )
 CATALOG = {Site.FIRST: NGINX, Site.SECOND: NGINX, Site.KUMA: KUMA, Site.GITEA: GITEA}
+
+
+def label(site: Site) -> str:
+    return {Site.FIRST: "Sitio 1", Site.SECOND: "Sitio 2"}.get(site, CATALOG[site].name)
 
 
 def matches(recipe: Recipe, project: str, body: bytes) -> bool:

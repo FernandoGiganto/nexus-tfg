@@ -3,6 +3,7 @@
 <meta name="theme-color" content="#121212"><title>NEXUS</title>
 <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
 <body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <symbol id="i-send" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.035000 0 0 -0.035000 1.5000 23.9000)" d="M0 83L600 340L0 597L0 398L428 340L0 283L0 83Z"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.031661 0 0 -0.031661 2.5035 22.7647)" d="M201 266Q233 266 261 245Q289 224 297 192H573Q583 192 591 184Q600 176 600.0 166.0Q600 156 593 150Q586 144 578 140H297Q289 108 261 87Q233 66 199 66Q166 66 138 87Q111 108 103 140H26Q16 140 7 147Q-1 154 0 165Q2 176 7 182Q13 188 21 192H103Q111 224 138 245Q166 266 198 266ZM201 216Q179 216 164 201Q150 186 150 166Q150 146 165 131Q180 116 200 116Q220 116 234 131Q249 146 249 166Q249 186 234 201Q220 216 198 216ZM401 614Q433 614 460 593Q488 572 496 540H573Q583 540 591 533Q600 526 600.0 516.0Q600 506 593 499Q586 492 578 490H496Q488 458 460 436Q432 414 398 414Q365 414 337 436Q310 458 302 490H26Q16 490 9 498Q2 506 2 515Q2 524 7 531Q13 538 21 540H302Q310 572 338 593Q367 614 401 614ZM401 564Q379 564 364 549Q350 534 350 514Q350 494 364 480Q379 466 399 466Q419 466 433 480Q448 494 448 514Q448 534 433 549Q419 564 397 564Z"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.031667 0 0 -0.031667 2.5000 22.7667)" d="M600 276V148Q600 102 569.0 71.0Q538 40 492 40H108Q62 40 31.0 71.0Q0 102 0 148V532Q0 578 31.0 609.0Q62 640 108 640H236Q245 640 251.0 634.5Q257 629 257.0 619.5Q257 610 251.0 604.5Q245 599 236 599H108Q81 599 62.5 579.5Q44 560 44 532V148Q44 121 62.0 102.5Q80 84 108 84H492Q519 84 538.5 102.5Q558 121 558 148V276Q558 285 563.5 291.0Q569 297 578.5 297.0Q588 297 594.0 291.0Q600 285 600 276ZM579 640H364Q355 640 349.0 634.5Q343 629 343.0 619.5Q343 610 349.0 604.5Q355 599 364 599H526L350 421Q343 414 343.0 404.5Q343 395 349.0 389.0Q355 383 364.0 383.0Q373 383 380 390L558 567V404Q558 395 563.5 389.0Q569 383 578.5 383.0Q588 383 594.0 389.0Q600 395 600 404V620Q600 629 594.0 634.5Q588 640 579 640Z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" transform="matrix(0.031667 0 0 -0.031667 2.5000 22.7667)" d="M322 616Q322 626 316.0 632.0Q310 638 300.5 638.0Q291 638 283.5 632.0Q276 626 276 616V362H22Q12 362 6.0 355.0Q0 348 0.0 338.0Q0 328 6.5 322.0Q13 316 22 316H276V64Q276 54 283.5 48.0Q291 42 300.5 42.0Q310 42 316.0 47.0Q322 52 322 64V316H575Q585 316 592.5 322.0Q600 328 600.0 338.0Q600 348 592.5 355.0Q585 362 575 362H322Z"/></symbol>
@@ -53,7 +54,7 @@
 <form id="new-viewer" method="post">
   <label>Usuario<input name="name" required autocomplete="off" pattern="[a-z][a-z0-9_\-]{2,31}" maxlength="32" placeholder="lector"></label>
   <label>Contraseña<input name="password" type="password" required autocomplete="new-password" minlength="15" maxlength="128" placeholder="Mínimo 15 caracteres"></label>
-  <label>Servicio<select name="site"><option value="web">Sitio 1</option><option value="web-2">Sitio 2</option><option value="kuma">Uptime Kuma</option><option value="gitea">Gitea</option></select></label>
+  <label>Servicio<select name="site" required></select></label>
   <button>Crear lector</button>
 </form>
 <div id="viewers"></div>
@@ -110,9 +111,17 @@
 <button class="sub" id="reset" data-action="auto">Rearmar regla</button>
 </section>
 </div>
-<section id="ai" hidden><h2><svg><use href="#i-radar"/></svg>Diagnóstico local</h2>
-<p id="model"></p><button class="sub" id="diagnose">Analizar estado</button>
-<p aria-live="polite" id="report"></p></section>
+<details id="assistant" hidden>
+  <summary>Asistente</summary>
+  <div id="thread" role="log" aria-label="Conversación" aria-live="polite"></div>
+  <form id="chat" method="post" autocomplete="off">
+    <input id="question" aria-label="Mensaje al asistente" placeholder="Estado, historial o plan" maxlength="300" required spellcheck="false">
+    <button id="send" aria-label="Enviar"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+  </form>
+  <label id="model-option" hidden><input type="checkbox" id="use-model"><span id="model"></span></label>
+  <p id="privacy" hidden>Se enviarán la pregunta y hasta 8 eventos a Ollama. Evita incluir secretos.</p>
+  <p id="chat-status" role="status"></p>
+</details>
 <section id="log" hidden><h2><svg><use href="#i-terminal"/></svg>Historial</h2>
 <div id="events"></div></section>
 </div>
@@ -120,10 +129,10 @@
 </main>
 </div>
 <dialog id="first-login" aria-labelledby="login-title" aria-describedby="login-note">
-  <h2 id="login-title">Primer acceso a Gitea</h2>
+  <h2 id="login-title">Primer acceso a <span id="login-service"></span></h2>
   <p id="login-note">Cambia la contraseña al entrar. NEXUS solo la muestra una vez.</p>
-  <strong id="git-user"></strong>
-  <code id="git-password"></code>
+  <strong id="initial-user"></strong>
+  <code id="initial-password"></code>
   <button id="dismiss-login">Cerrar</button>
 </dialog>
 </body></html>

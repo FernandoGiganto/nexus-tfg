@@ -4,12 +4,14 @@ history.replaceState(null, "", "/");
 let timer;
 let busy = false;
 let selected = null;
-const siteNames = {web:"Sitio 1", "web-2":"Sitio 2", kuma:"Uptime Kuma", gitea:"Gitea"};
+let siteNames = {};
+let persistent = false;
+let installed = false;
 const endpoint = (site, action) => "/api/services/" + site + "/" + action;
 
 function clearLogin() {
-  el("git-user").textContent = "";
-  el("git-password").textContent = "";
+  el("initial-user").textContent = "";
+  el("initial-password").textContent = "";
   el("first-login").close();
 }
 el("dismiss-login").onclick = clearLogin;
@@ -36,7 +38,9 @@ function signIn() {
   el("submit-auth").textContent = link ? "Crear administrador" : "Entrar";
   el("credentials").reset();
   el("new-viewer").reset();
-  el("report").textContent = "";
+  clearChat();
+  siteNames = {};
+  el("new-viewer").elements.site.replaceChildren();
   el("viewers").replaceChildren();
   delete el("viewers").dataset.names;
 }
@@ -107,7 +111,7 @@ function showAccounts(open) {
     button.setAttribute("aria-pressed", String(!open && button.id === "site-" + selected));
   if (!open) el("new-viewer").reset();
 }
-el("accounts").onclick = () => showAccounts(el("directory").hidden);
+el("accounts").onclick = () => { if (!busy) showAccounts(el("directory").hidden); };
 
 function displayIdentity(d) {
   const admin = d.role === "admin";
@@ -157,14 +161,15 @@ el("deploy").onclick = async () => {
   }
 };
 function displaySites(d) {
+  siteNames = Object.fromEntries(d.sites.map(site => [site.id,site.label]));
   for (const site of d.sites) {
     let button = el("site-" + site.id);
     if (!button) {
       button = el("site-button").content.firstElementChild.cloneNode(true);
       button.id = "site-" + site.id;
       button.querySelector("span").textContent = siteNames[site.id];
-      if (site.id === "kuma") button.querySelector("use").setAttribute("href","#i-radar");
-      if (site.id === "gitea") button.querySelector("use").setAttribute("href","#i-layers");
+      button.querySelector("use").setAttribute("href","#i-" + site.icon);
+      if (d.role === "admin") el("new-viewer").elements.site.add(new Option(site.label,site.id));
       button.onclick = () => {
         if (busy) return;
         if (site.id !== selected) request("state", site.id);
@@ -187,15 +192,13 @@ function displayPlan(d) {
   el("setup-title").textContent = plan.persistent
     ? (d.retained ? "Reinstalación" : "Instalación") : "Configura " + plan.name;
   el("description").hidden = !plan.persistent;
-  el("description").textContent = d.retained ? "Volumen conservado · SQLite" : "SQLite · Almacenamiento local";
+  el("description").textContent = d.retained ? "Volumen conservado" : plan.storage;
   el("image").textContent = plan.image;
   el("limits").textContent = plan.memory + " MiB · " + plan.processes + " procesos";
   el("data-plan").textContent = d.retained ? "Reutilizar volumen conservado"
-    : plan.persistent ? "Nuevo volumen local · SQLite" : "Sin volumen persistente";
-  el("verification").textContent = d.retained ? "Accede con tu cuenta anterior."
-    : d.site === "gitea" ? "Repositorios privados. Al terminar verás la contraseña inicial una sola vez."
-    : plan.persistent ? "Crea el administrador de Kuma al terminar. Retirar el servicio conserva sus datos."
-    : "La política se activa tras verificar la respuesta HTTP.";
+    : plan.persistent ? "Nuevo volumen local · " + plan.storage : "Sin volumen persistente";
+  persistent = plan.persistent;
+  el("verification").textContent = d.retained ? "Accede con tu cuenta anterior." : plan.notice;
   el("install-label").textContent = (d.retained ? "Reinstalar " : "Instalar ") + plan.name;
   el("application").textContent = plan.name;
   el("application").hidden = siteNames[d.site] === plan.name;
@@ -204,7 +207,8 @@ function displayPlan(d) {
 
 function render(d) {
   const changed = selected !== d.site;
-  if (changed || !d.installed) el("report").textContent = "";
+  if (changed || installed !== d.installed) clearChat();
+  installed = d.installed;
   if (changed) {
     el("error").hidden = true;
     el("events").scrollTop = 0;
@@ -224,8 +228,9 @@ function render(d) {
   el("setup").hidden = d.installed || d.role !== "admin";
   el("project").textContent = d.project;
   el("managed").hidden = !d.installed;
-  el("ai").hidden = !d.model || !d.installed;
-  el("model").textContent = d.model + " · Solo lectura · Últimos 8 eventos";
+  el("assistant").hidden = d.role !== "admin";
+  el("model-option").hidden = !d.model || !d.installed;
+  el("model").textContent = d.model ? "Preguntar a " + d.model + " · Solo lectura" : "";
   el("workspace").hidden = false;
   el("connection").textContent = "";
   el("status").textContent = d.status;
@@ -294,8 +299,9 @@ async function request(action = "state", site = selected) {
     if (site && site !== data.site) throw new Error("Respuesta de otro sitio.");
     render(data);
     if (data.first_login) {
-      el("git-user").textContent = data.first_login.username;
-      el("git-password").textContent = data.first_login.password;
+      el("login-service").textContent = data.plan.name;
+      el("initial-user").textContent = data.first_login.username;
+      el("initial-password").textContent = data.first_login.password;
       el("first-login").showModal();
     }
     if (el("error").dataset.transient === "true") el("error").hidden = true;
@@ -314,30 +320,78 @@ const prompts = {
 };
 buttons.forEach(b => b.onclick = () => {
   const action = b.dataset.action;
-  const prompt = ["kuma","gitea"].includes(selected) && action === "remove"
+  const prompt = persistent && action === "remove"
     ? "Se conservará el volumen con los datos. ¿Retirar el contenedor y su red?" : prompts[action];
   if (!prompt || confirm(siteNames[selected] + " · " + prompt)) request(action);
 });
-connect();
+function setChatMode() {
+  const model = el("use-model").checked;
+  el("privacy").hidden = !model;
+  el("question").placeholder = model ? "Pregunta sobre este servicio" : "Estado, historial o plan";
+}
 
-el("diagnose").onclick = async () => {
-  if (busy) return;
+function clearChat() {
+  el("thread").replaceChildren();
+  el("question").value = "";
+  el("chat-status").textContent = "";
+  el("assistant").open = false;
+  el("use-model").checked = false;
+  setChatMode();
+}
+
+function appendExchange(question, reply, source) {
+  const thread = el("thread");
+  const prompt = document.createElement("p");
+  const response = document.createElement("p");
+  prompt.textContent = "› " + question;
+  if (source) {
+    const annotation = document.createElement("b");
+    annotation.textContent = source;
+    response.append(annotation, "Ollama · ");
+  }
+  response.append(reply);
+  thread.append(prompt, response);
+  while (thread.childElementCount > 12) thread.firstElementChild.remove();
+  thread.scrollTop = thread.scrollHeight;
+}
+
+window.addEventListener("pagehide", clearChat);
+el("use-model").onchange = setChatMode;
+el("chat").onsubmit = async event => {
+  event.preventDefault();
+  const message = el("question").value.trim();
+  if (busy || !message) return;
+  const site = selected;
+  const mode = el("use-model").checked ? "model" : "local";
   busy = true;
-  buttons.forEach(b => b.disabled = true);
-  el("diagnose").disabled = true;
-  el("report").textContent = "Consultando Ollama…";
+  el("send").disabled = el("use-model").disabled = true;
+  el("question").value = "";
+  el("chat-status").textContent = mode === "model" ? "Consultando Ollama…" : "";
   try {
-    const response = await fetch(endpoint(selected, "diagnose"), {
-      method: "POST", headers: {Authorization: "Bearer " + sessionStorage.token}
+    const response = await fetch(endpoint(site,"chat"), {
+      method:"POST",
+      headers:{"Content-Type":"application/json", Authorization:"Bearer "+sessionStorage.token},
+      body:JSON.stringify({message,mode})
     });
+    if (response.status === 401) return signIn();
     if (!response.ok) throw new Error();
-    const result = await response.json();
-    el("report").textContent = "Estado analizado · " + result.status + " — " + result.report;
+    const data = await response.json();
+    if (data.site !== selected || site !== selected) return;
+    if (mode === "local" && data.review && data.review.site === site && !data.review.installed) {
+      render(data.review);
+      document.querySelector('input[value="observe"]').checked = true;
+      showPlan(true);
+    } else {
+      el("question").focus();
+    }
+    const source = mode === "model" ? "NEXUS · " + data.status + " · " + data.recovery : "";
+    appendExchange(message, data.text, source);
+    el("chat-status").textContent = "";
   } catch {
-    el("report").textContent = "No se pudo obtener el informe. Comprueba Ollama y el modelo local.";
+    el("chat-status").textContent = mode === "model" ? "Consulta fallida. Comprueba Ollama y el modelo." : "No se pudo consultar el servicio.";
   } finally {
-    el("diagnose").disabled = false;
+    el("send").disabled = el("use-model").disabled = false;
     busy = false;
-    await request();
   }
 };
+connect();

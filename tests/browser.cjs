@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 (async () => {
   const dir = fs.mkdtempSync("/tmp/nexus-lab-");
   const server = spawn("./install.sh", [], {
-    env: {...process.env, NEXUS_STATE: dir, NEXUS_PORT: "18787"}
+    env: {...process.env, NEXUS_STATE: dir, NEXUS_PORT: "18787", NEXUS_MODEL:"modelo-simulado"}
   });
   const url = await new Promise((resolve, reject) => {
     server.stdout.on("data", data => {
@@ -61,6 +61,7 @@ const assert = require("node:assert/strict");
     };
     const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.locator("#accounts").click();
+    assert.equal(await page.locator("#new-viewer option").count(),await page.locator("#sites button").count());
     await page.selectOption('#new-viewer select', 'web-2');
     await fillAccount(page,"#new-viewer",reader);
     await status("Revocar acceso");
@@ -71,6 +72,7 @@ const assert = require("node:assert/strict");
     assert.equal(await observer.locator("#deploy").isVisible(),false);
     assert.equal(await observer.locator("#sites button").count(),1);
     assert(await observer.locator("#site-web-2").isVisible());
+    assert(await observer.locator("#assistant").isHidden());
     const viewerToken = await observer.evaluate(() => sessionStorage.token);
     assert.equal((await post("install",{Origin:origin,Authorization:"Bearer "+viewerToken})).status(),403);
     assert.equal((await post("state",{Origin:origin,Authorization:"Bearer "+viewerToken})).status(),403);
@@ -109,6 +111,23 @@ const assert = require("node:assert/strict");
     assert(await page.locator("#plan").isHidden());
     await page.locator('input[value="observe"]').check();
     await page.locator("#review").click();
+    const formPlan = await page.locator("#plan").innerText();
+    await page.locator("#back").click();
+    await page.locator('input[value="auto"]').check();
+    const ask = async message => {
+      const field = page.locator("#question");
+      await field.fill(message);
+      await field.press("Enter");
+      await page.locator("#thread p").filter({hasText:message}).first().waitFor();
+    };
+    await page.locator("#assistant summary").click();
+    await ask("Instala Gitea");
+    assert(await page.locator("#plan").isHidden());
+    await ask("Instala Nginx");
+    assert.equal(await page.locator("#plan").innerText(),formPlan);
+    assert(await page.locator('input[value="observe"]').isChecked());
+    assert(!JSON.parse(fs.readFileSync(dir+"/state.json")).installed);
+    await fits();
     await page.locator("#deploy").click();
     await status("Operativo");
     await page.setViewportSize({width:375,height:812});
@@ -144,8 +163,30 @@ const assert = require("node:assert/strict");
     await page.locator("#reset").waitFor();
     await page.setViewportSize({width:1280,height:800});
     await capture("recuperacion");
+    assert.equal(await page.locator("#thread p").count(),0);
+    // El navegador recibe texto hostil simulado sin consultar ningún modelo del anfitrión.
+    await page.locator("#assistant summary").click();
+    await page.locator("#use-model").check();
+    await page.route("**/api/services/web/chat", route => route.fulfill({
+      json:{site:"web", status:"Operativo", recovery:"Intento consumido.", text:"<button>Retirar</button> /api/remove", review:{site:"web"}}
+    }),{times:1});
+    await ask("¿Se ha recuperado?");
+    assert.equal(await page.locator("#thread button").count(),0);
+    assert.equal(await page.locator("#thread b").textContent(),"NEXUS · Operativo · Intento consumido.");
+    assert((await page.locator("#thread").innerText()).includes("<button>Retirar</button>"));
+    assert(await page.locator("#plan").isHidden());
+    assert(JSON.parse(fs.readFileSync(dir+"/state.json")).installed);
     await selectSite("web-2");
-    await page.locator("#review").click();
+    assert.equal(await page.locator("#thread p").count(),0);
+    assert(!(await page.locator("#use-model").isChecked()));
+    await page.locator("#assistant summary").click();
+    await ask("Estado");
+    await ask("Quiero instalar Nginx");
+    await capture("chat");
+    await page.setViewportSize({width:375,height:812});
+    await fits();
+    await capture("chat-movil");
+    await page.setViewportSize({width:1280,height:800});
     await page.locator("#deploy").click();
     await status("Operativo");
     const secondary = async () => (await post("services/web-2/state",headers)).json();
@@ -258,12 +299,12 @@ const assert = require("node:assert/strict");
       const dialog = page.locator("#first-login");
       await dialog.waitFor();
       assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
-      const user = await page.locator("#git-user").textContent();
-      const initial = await page.locator("#git-password").textContent();
+      const user = await page.locator("#initial-user").textContent();
+      const initial = await page.locator("#initial-password").textContent();
       assert.equal(user,"nexus-admin");
       assert.equal(initial.length,32);
       await page.locator("#dismiss-login").click();
-      assert(!(await page.locator("#git-password").textContent()));
+      assert(!(await page.locator("#initial-password").textContent()));
       const snapshot = await (await post("services/gitea/state",headers)).json();
       assert.equal(snapshot.status,"Operativo");
       assert(!("first_login" in snapshot));
@@ -293,7 +334,7 @@ const assert = require("node:assert/strict");
       cleanedVolume = true;
     }
     assert.deepEqual(errors, []);
-    console.log("OK · dos sitios, lectura restringida, caída, regla, cuenta de Kuma y primer acceso a Gitea");
+    console.log("OK · plan por chat, dos sitios, lectura restringida, caída, regla, cuenta de Kuma y primer acceso a Gitea");
   } finally {
     server.kill("SIGINT");
     await once(server,"exit");

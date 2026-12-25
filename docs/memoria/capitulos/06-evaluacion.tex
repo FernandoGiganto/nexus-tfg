@@ -2,7 +2,7 @@
 
 La evidencia disponible permite examinar la instalación, los permisos y una recuperación basada en reglas. Para valorar el efecto de los agentes se propone un experimento separado con un controlador externo.
 
-\section{Evidencia disponible en la versión 0.7}
+\section{Evidencia disponible en la versión 0.8}
 
 Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.13.5 y Docker Compose 5.7.0. El diagnóstico detectó ocupado el puerto 8787 y finalizó antes de iniciar el panel. Con el puerto 18787 se verificó el acceso a Docker. Las pruebas usaron un directorio temporal, proyectos de laboratorio y un navegador Chromium automatizado.
 
@@ -18,11 +18,11 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 80 pruebas superadas, incluidas cinco con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 86 pruebas superadas, incluidas cinco con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
-Modelo de lenguaje & Se comprobó que una recomendación que contiene una ruta de operación no ejecuta esa operación & Respuesta simulada. No se midió la capacidad de diagnóstico de un modelo\\ \addlinespace
+Modelo de lenguaje & Se aisló el texto de una respuesta simulada y se consultó a Qwen3 con un historial sintético & Un solo caso de diagnóstico. Sin comparación de eficacia\\ \addlinespace
 \bottomrule
 \end{longtable}}
 \fuente
@@ -38,6 +38,16 @@ En Chromium se creó un administrador de prueba en Kuma. Tras la retirada y la r
 \textbf{Historial de Gitea.} Para comprobar RF13 se creó un repositorio privado con un archivo inicial y se añadió otro archivo en un segundo cambio. Una cuenta sin privilegios de administración consultó la API en tres momentos, antes de la parada, después del arranque autorizado y tras reinstalar el servicio con el volumen conservado. El contenido del segundo archivo y la secuencia de identificadores de ambos cambios coincidieron en las tres lecturas. La consulta anónima del historial se rechazó en cada caso. Esta prueba presupone un volumen intacto.
 
 En Chromium se verificó la entrega inicial de la contraseña al administrador, el cambio obligatorio y el acceso a la API con la nueva contraseña. Al cerrar el diálogo se borró su contenido. La consulta posterior del estado omitió la contraseña. Las pruebas de la pasarela comprobaron que una cuenta de lectura carecía de acceso al puerto y recibía una denegación al solicitar la instalación.
+
+\textbf{Equivalencia del plan.} Para RF14 se comparó la vista de instalación solicitada por chat con la del formulario en los cuatro proyectos mediante dobles del laboratorio. En Chromium se registró el texto del plan en observación y se volvió al formulario para seleccionar un arranque automático. Al solicitar la instalación por chat, el plan coincidió con el registrado inicialmente. El servicio permaneció sin instalar hasta confirmar la operación.
+
+\textbf{Respuesta simulada del modelo.} En la prueba del navegador se sustituyó una respuesta por otra con una etiqueta de botón, una ruta de retirada y un campo de revisión. El mensaje apareció como texto. El panel mantuvo el servicio instalado y la revisión cerrada. La prueba de la pasarela verificó por separado que un lector careciera de acceso al chat y que el adaptador del modelo recibiera únicamente el contexto de la instancia elegida.
+
+\textbf{Prueba de integración con un modelo local.} Se utilizó Ollama con el modelo \texttt{qwen3:8b} (identificador local \texttt{500a1f067a9f}), temperatura cero y un límite de 256 tokens de generación. La pasarela recibió el estado de un servicio simulado con cuatro eventos. Se había observado una parada, se había consumido el único intento, el servicio había vuelto a estar operativo y se había detectado otra parada. La pregunta solicitaba explicar por qué seguía detenido y qué permiso quedaba. Los eventos permitían determinar el permiso disponible, pero carecían de información sobre el origen de la segunda parada.
+
+En la primera ejecución la pasarela devolvió el código 503. Al reproducir la petición, Ollama respondió con el código 200, indicó que había alcanzado el límite de generación y devolvió el campo de respuesta vacío. Al desactivar la opción \texttt{think} se obtuvo texto. El modelo atribuyó la parada a posibles problemas de configuración o permisos sin pruebas que sustentaran esa explicación. Tampoco identificó el intento consumido a partir de los dos indicadores lógicos de la política.
+
+Se modificó el adaptador para expresar el permiso en lenguaje natural y pedir que se distinguiera entre la causa de la caída y la ausencia de otro arranque. En la repetición el modelo identificó que el intento se había consumido, aunque describió el propio estado detenido como causa de la parada. La pasarela devolvió el permiso calculado por separado. En ningún caso se invocaron operaciones del laboratorio. El ensayo se puede repetir mediante el ensayo de chat descrito en el repositorio. Se cambiaron tanto el contexto como las instrucciones, por lo que esta observación aislada no permite atribuir el resultado a un único factor ni estimar la precisión del modelo.
 
 \textbf{Volumen compartido.} Se creó un segundo contenedor con el volumen de prueba montado en modo de lectura. El monitor desactivó el permiso automático y el ejecutor rechazó la retirada. La consulta a Docker confirmó que Kuma seguía en ejecución. Al eliminar el segundo contenedor se mantuvo el modo de observación hasta que se autorizó otro intento. La ausencia del volumen, el cambio de etiquetas y los montajes inesperados se comprobaron por separado con dobles o datos de inspección simulados.
 

@@ -1,4 +1,4 @@
-# Manual de NEXUS 0.7
+# Manual de NEXUS 0.8
 
 [Repositorio](../../README.md) · [Memoria](../memoria/README.md) · [Seguridad](../../SECURITY.md)
 
@@ -86,6 +86,27 @@ Selecciona **Sitio 1**. Al actualizar desde 0.4 encontrarás aquí el proyecto a
 ![Plan de instalación con un intento autorizado](capturas/revision-movil.png)
 
 </details>
+
+### Asistente por servicio
+
+Abre **Asistente** en el servicio que quieres consultar. Solo está disponible con una cuenta de administración. La selección de la barra lateral o las pestañas determina a qué proyecto se aplica la consulta.
+
+| Mensaje local | Resultado |
+|---|---|
+| `estado` | Último estado observado y permiso de arranque |
+| `historial` | Hasta cinco eventos recientes, del más nuevo al más antiguo |
+| `recuperación` | Indica si el arranque es manual, está autorizado, se ha consumido o está bloqueado |
+| `plan` o `instalar` | Abre la revisión en observación si el servicio aún no está instalado |
+
+Prueba **Sitio 2** con el mensaje `Quiero instalar Nginx`. Compara el proyecto, la imagen, la red, los límites y los datos con el formulario. La revisión vuelve a **Solo observar** incluso si habías marcado un arranque. Para cambiar esa política pulsa **Volver**, elige la opción y revisa de nuevo el plan. Solo al pulsar **Instalar** se solicita el despliegue. Escribir el nombre de otra aplicación no cambia de servicio.
+
+![Plan del segundo sitio solicitado por chat](capturas/chat.png)
+
+[Ver el asistente en móvil](capturas/chat-movil.png)
+
+**Consulta opcional a Ollama.** Con el modelo local configurado y un servicio instalado, marca **Preguntar a…** y escribe, por ejemplo, `¿Por qué no se intentó otro arranque?`. La opción se mantiene hasta desmarcarla o cambiar de servicio. Mientras esté activa, las respuestas son texto de diagnóstico. Contrasta el texto de Ollama con la línea de NEXUS que muestra el estado y el permiso al formular la pregunta. Si la situación cambia, comprueba el historial y vuelve a consultar. No incluyas contraseñas, tokens ni información privada. Si el modelo falla, desmarca la opción para volver a las consultas locales.
+
+El asistente muestra hasta seis intercambios. Cada pregunta es independiente. Cambiar de servicio, instalar, retirar, recargar la página o cerrar sesión borra la conversación de la vista. Los eventos del servicio se conservan por separado.
 
 ### Comparar dos sitios
 
@@ -175,6 +196,7 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 - [ ] Instalar Nginx en observación, comprobar el identificador desde un cliente y guardar la evidencia sin credenciales.
 - [ ] Reiniciar el panel y comprobar que conserva el identificador y la política sin reinstalar paquetes.
 - [ ] Comprobar el segundo sitio tras retirar el primero y verificar que se conserva su historial. Retirar el segundo sitio.
+- [ ] Comparar el plan solicitado por chat con el formulario y comprobar que el servicio sigue sin instalar antes de confirmar.
 - [ ] En Kuma, crear una cuenta y acceder con ella en una sesión nueva tras reinstalar.
 - [ ] En Gitea, cambiar la contraseña inicial y comparar el contenido y el historial de un repositorio privado tras recuperar y reinstalar.
 

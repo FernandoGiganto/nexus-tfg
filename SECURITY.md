@@ -86,3 +86,11 @@ La [imagen rootless de Gitea](https://docs.gitea.com/installation/install-with-d
 Gitea genera la contraseña de su administrador y exige cambiarla en el primer acceso. La contraseña inicial puede usarse hasta ese cambio. Solo se devuelve en la respuesta de instalación al administrador y se borra del diálogo al cerrarlo. El navegador, las herramientas de desarrollo, las extensiones y el canal de administración deben ser de confianza. Evita trazas HTTP y capturas durante el alta. Para el acceso remoto utiliza un túnel SSH al anfitrión.
 
 La configuración, el secreto de aplicación, las cuentas y los repositorios comparten el volumen. Protege las copias con el mismo nivel de acceso. Una cuenta lectora de NEXUS no recibe el puerto ni la contraseña. La aplicación aplica su propia autenticación incluso a clientes locales. Una entrega interrumpida requiere revisar la cuenta desde la consola de la VM. El panel carece de una operación para leer o restablecer esa contraseña.
+
+## Asistente por servicio en 0.8
+
+La ruta de chat exige una sesión de administrador, un servicio del catálogo y los campos exactos `mode` y `message`. Admite hasta 300 caracteres imprimibles dentro de los límites de transporte. La consulta local usa una instantánea del servicio. La revisión del plan no crea recursos, no selecciona otra aplicación ni concede permisos de recuperación. La API sigue exigiendo autorización en la petición de instalación.
+
+El modo de modelo requiere una aplicación instalada, un modelo configurado por el administrador del servidor y una selección explícita. Solo se envían la pregunta actual, el nombre de la aplicación, el estado, la política y hasta ocho mensajes de eventos al adaptador local. NEXUS no incorpora credenciales ni el resto de la conversación al contexto. No pegues secretos en la pregunta. El operador de Ollama controla el tratamiento de esos datos. Usa un modelo local de confianza y revisa su configuración de red y registros.
+
+La respuesta del modelo se limita a 2000 caracteres y se presenta como texto plano. Puede contener sugerencias equivocadas o engañosas. No ejecutes instrucciones sin comprobarlas. Las pruebas de `tests/test_assistant.py` y `tests/browser.cjs` cubren la denegación de acceso, el aislamiento de cada servicio y el tratamiento de respuestas simuladas que aparentan ser operaciones o controles.

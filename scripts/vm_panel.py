@@ -68,6 +68,10 @@ def reconnect():
 def exercise(stage):
     token = reconnect()
     if stage == "install":
+        before = api(SECOND + "state", token)
+        result = api(SECOND + "chat", token, {"mode": "local", "message": "Instalar"})
+        assert result["review"] == before == api(SECOND + "state", token)
+        print("Plan por chat idéntico al del panel. Sin cambios antes de confirmar.")
         state = api("install-armed", token)
         assert state["status"] == "Operativo" and state["auto"] and not state["attempted"]
         other = api(SECOND + "install", token)

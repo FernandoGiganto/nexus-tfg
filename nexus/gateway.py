@@ -1,4 +1,4 @@
-"""Frontera de confianza del ejecutor. Solo acepta una ruta y una credencial."""
+"""Frontera de confianza del ejecutor. Valida la sesión y el contrato de cada ruta."""
 
 import json
 from dataclasses import asdict
@@ -7,7 +7,8 @@ from typing import IO
 from .access import Access, Throttled
 from .accounts import Role
 from .application import Conflict, Lab, OwnershipError, Unavailable
-from .catalog import CATALOG
+from .assistant import answer, recovery_summary
+from .catalog import CATALOG, label
 from .domain import Action, Site
 from .ollama import diagnose
 
@@ -35,6 +36,8 @@ class Gateway:
             return 400, {}
         try:
             if len(request) == 3:
+                if path.endswith("/chat"):
+                    return self._chat(path, auth, request[2])
                 return self._account(path, auth, request[2])
             return self._command(path, auth)
         except Throttled:
@@ -43,6 +46,51 @@ class Gateway:
             return 400, {}
         except (Unavailable, OSError):
             return 503, {}
+
+    def _chat(self, path: str, auth: str, fields: object) -> Reply:
+        identity = self.access.identify(auth)
+        if not identity:
+            return 401, {}
+        if identity[1] is not Role.ADMIN:
+            return 403, {}
+        match path.split("/"):
+            case ["", "api", "services", key, "chat"]:
+                try:
+                    site = Site(key)
+                except ValueError:
+                    return 404, {}
+            case _:
+                return 404, {}
+        if site not in self.labs:
+            return 404, {}
+        if not isinstance(fields, dict) or set(fields) != {"message", "mode"}:
+            return 400, {}
+        message, mode = fields["message"], fields["mode"]
+        if (
+            not isinstance(message, str)
+            or not message.strip()
+            or len(message) > 300
+            or not message.isprintable()
+            or mode not in ("local", "model")
+        ):
+            return 400, {}
+        state = self.labs[site].state
+        application = CATALOG[site].name
+        if mode == "model":
+            if not self.model or not state.installed:
+                return 409, {}
+            result = diagnose(state, self.model, application, question=message)
+            return 200, dict(
+                site=site.value,
+                text=result["report"],
+                status=state.status.value,
+                recovery=recovery_summary(state),
+            )
+        reply = answer(state, application, label(site), message)
+        data: dict[str, object] = dict(site=site.value, text=reply.text)
+        if reply.review:
+            data["review"] = self._snapshot(site, identity[0], identity[1])
+        return 200, data
 
     def _account(self, path: str, auth: str, fields: object) -> Reply:
         if path not in (
@@ -147,6 +195,8 @@ class Gateway:
             memory=recipe.memory_mb,
             processes=recipe.processes,
             persistent=recipe.persistent,
+            notice=recipe.notice,
+            storage=recipe.storage,
         )
         data.update(
             site=site.value,
@@ -154,6 +204,8 @@ class Gateway:
                 dict(
                     id=key.value,
                     name=CATALOG[key].name,
+                    label=label(key),
+                    icon=CATALOG[key].icon,
                     status=state.status,
                     auto=state.auto,
                     attempted=state.attempted,

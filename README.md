@@ -1,6 +1,6 @@
 # NEXUS · Laboratorio de servicios
 
-Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.7 permite gestionar dos sitios Nginx, Uptime Kuma y Gitea. Las dos aplicaciones utilizan SQLite. Cada servicio tiene su propio proyecto, historial, lectores y permiso de recuperación. La recuperación funciona mediante reglas y el diagnóstico opcional de IA es de solo lectura.
+Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR. El prototipo permite estudiar la recuperación de servicios Docker Compose mediante reglas y agentes de IA. La versión 0.8 incorpora un asistente por servicio. El administrador puede consultar el estado, preparar un plan de instalación y pedir un diagnóstico opcional a un modelo local. Los dos sitios Nginx, Uptime Kuma y Gitea son casos de prueba para evaluar políticas, permisos y persistencia. El objetivo es que cada usuario elija los servicios de su servidor.
 
 [Manual con capturas](docs/manual/README.md) · [Memoria del TFG en LaTeX](docs/memoria/README.md) · [Arquitectura](ARQUITECTURA.md) · [Seguridad](SECURITY.md)
 
@@ -56,9 +56,11 @@ Detén NEXUS con Ctrl+C o con `sudo systemctl stop nexus-tfg.service`. Desde una
 
 La operación funciona sin Docker ni sudo. Durante la parada se interrumpe la vigilancia. Se conservan el proyecto, la política y los lectores. Consulta el [procedimiento y sus límites](docs/manual/README.md#recuperar-el-acceso-de-administración).
 
-## Diagnóstico opcional
+## Asistente por servicio
 
-Con Ollama ya en ejecución en 127.0.0.1:11434 y un modelo local disponible, inicia el panel con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. Pulsa **Analizar estado**. Se envían al modelo el estado, la política y los últimos ocho eventos del sitio seleccionado. La respuesta se muestra como texto y puede contener errores. El monitor funciona independientemente del modelo.
+Selecciona el servicio y abre **Asistente**. Escribe `estado`, `historial`, `recuperación` o `plan`. Para preparar una instalación también puedes escribir `instalar`. Revisa la propuesta en **Solo observar** y confirma con el botón de instalación. El [manual](docs/manual/README.md#asistente-por-servicio) incluye capturas y las condiciones para cambiar la política.
+
+Si ya tienes Ollama en 127.0.0.1:11434, inicia NEXUS con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. En un servicio instalado, activa **Preguntar a…** para hacer una pregunta libre. El modelo recibe la pregunta, el nombre de la aplicación, el estado, la política y hasta ocho eventos. Evita introducir secretos. NEXUS muestra el permiso calculado junto a la respuesta del modelo para poder contrastarlos. El monitor funciona independientemente del modelo.
 
 ## Estado y límites
 
@@ -74,12 +76,14 @@ python3 -m unittest discover -s tests -v
 NEXUS_LIVE=1 python3 -m unittest discover -s tests -v
 ```
 
-La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y cuatro proyectos Compose temporales. El recorrido crea una cuenta de prueba en Kuma y verifica que puede iniciar sesión después de reinstalar. También comprueba el cambio obligatorio de contraseña de Gitea.
+La primera orden utiliza pruebas locales y simulaciones. La segunda incluye despliegues temporales con Docker, un conflicto de red y la vinculación del proyecto anterior. Para validar la interfaz con Node.js, playwright-core y Chromium disponibles, ejecuta `CHROME_PATH=/ruta/a/chromium node tests/browser.cjs`. Usa un directorio temporal, el puerto 18787 y cuatro proyectos Compose temporales. El recorrido compara el plan por chat con el formulario y prueba una respuesta simulada del modelo. También crea una cuenta de prueba en Kuma y verifica que puede iniciar sesión después de reinstalar. También comprueba el cambio obligatorio de contraseña de Gitea.
+
+Para probar la conexión con Ollama de forma independiente, ejecuta `NEXUS_MODEL=qwen3:8b python3 -m scripts.test_chat` con ese modelo ya disponible. El ensayo combina el modelo real con un servicio simulado. Verifica que la respuesta incluye texto, que el permiso se calcula por separado y que se mantienen intactos los recursos. Revisa manualmente si el diagnóstico explica que se ha consumido el intento y que la causa de la segunda parada se desconoce.
 
 ## Próximos hitos
 
-1. Ampliar el catálogo con Jellyfin. Chat y formulario compartirán un plan sujeto a aprobación.
-2. Incorporar tres perfiles de agente y reversión verificada para Nginx.
+1. Permitir que cada usuario defina sus servicios mediante perfiles validados, con recursos, datos, comprobaciones y permisos explícitos. Las nuevas aplicaciones concretas quedan aplazadas.
+2. Separar las propuestas de los agentes de las decisiones del ejecutor y verificar la reversión de cambios.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 
 ## Desarrollo y calidad

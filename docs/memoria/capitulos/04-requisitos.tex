@@ -4,7 +4,7 @@ El recorrido de instalación sirve de hilo conductor para especificar las funcio
 
 \section{Actores y límites}
 
-El administrador inicia NEXUS, elige una política y puede detener el ensayo o retirar el servicio. El monitor examina el estado en segundo plano. El motor Docker ejecuta los cambios y la aplicación gestionada proporciona una respuesta que puede observarse desde fuera del contenedor. El proveedor de IA, cuando está configurado, recibe observaciones resumidas y elabora una recomendación.
+El administrador inicia NEXUS, elige una política y puede detener el ensayo o retirar el servicio. El monitor examina el estado en segundo plano. El motor Docker ejecuta los cambios y la aplicación gestionada proporciona una respuesta que puede observarse desde fuera del contenedor. El proveedor de IA, cuando está configurado, recibe la consulta y observaciones resumidas del servicio elegido y elabora una recomendación.
 
 El prototipo se limita a un administrador y cuentas de lectura por instancia, una VM Linux privada y cuatro proyectos de prueba. Se considera de confianza al administrador de la máquina. El navegador, la red y el modelo no deben poder elegir la ruta de un archivo del servidor, el nombre de una imagen arbitraria ni los argumentos de un comando.
 
@@ -43,12 +43,14 @@ La comprobación de los puertos abiertos por sí sola sería insuficiente, ya qu
 
 \textbf{CU-05. Recuperar un repositorio privado.} El administrador instala Gitea y cambia la contraseña inicial. Un usuario crea un repositorio privado y modifica su contenido. Tras una parada y tras sustituir el contenedor, el usuario debe poder consultar los mismos cambios y recuperar el archivo. La consulta anónima del historial debe seguir bloqueada.
 
-\section{Matriz de trazabilidad de la versión 0.7}
+\textbf{CU-06. Revisar una instalación por chat.} El administrador selecciona una instancia y solicita la instalación desde el asistente. El plan debe coincidir con el del formulario en observación. Antes de confirmar se puede volver al formulario sin crear recursos. El texto de una pregunta o de una respuesta del modelo carece de autoridad para cambiar el destino o conceder un arranque.
+
+\section{Matriz de trazabilidad de la versión 0.8}
 
 {\singlespacing\fontsize{10}{12}\selectfont
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{@{}L{1.4cm}L{1.7cm}L{5.7cm}L{5cm}@{}}
-\caption{Requisitos y comprobaciones de la versión 0.7}\\
+\caption{Requisitos y comprobaciones de la versión 0.8}\\
 \toprule
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
@@ -62,7 +64,7 @@ RF02 & OE1 & Solicitar confirmación antes de usar APT en Ubuntu 24.04 & Pruebas
 RF03 & OE1 & Revisar el plan, volver y desplegar con la política elegida & Recorrido en Chromium con ambas políticas\\ \addlinespace
 RF04 & OE2 & Conservar la observación si la primera verificación falla & Prueba de sonda fallida con motor simulado\\ \addlinespace
 RF05 & OE2 & Arrancar como máximo una vez por permiso y verificar el servicio & Ciclo Docker, fallo de escritura e interrupción simulada\\ \addlinespace
-RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada. Pendiente el modelo real\\ \addlinespace
+RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada y consulta a un modelo local\\ \addlinespace
 RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace
 RF08 & OE2 & Restablecer el acceso del administrador sin modificar lectores ni permisos de servicio & Terminal, bloqueo y persistencia\\ \addlinespace
 RF09 & OE1, OE2 & Reiniciar el panel con Linux sin reabrir el alta ni renovar permisos consumidos & Unidad de systemd y reinicio en VM\\ \addlinespace
@@ -70,6 +72,7 @@ RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de interven
 RF11 & OE2 & Separar por sitio el estado, la recuperación, los eventos y los lectores & Pasarela, dos sitios en Chromium y reinicio en VM\\ \addlinespace
 RF12 & OE1, OE2 & Conservar los datos al reinstalar Kuma y bloquear volúmenes ajenos o compartidos & Cuenta en Chromium, marcador en Docker y pruebas de identidad\\ \addlinespace
 RF13 & OE1, OE2 & Restringir el alta de Gitea y conservar un repositorio privado tras reinstalar & Primer acceso en Chromium, historial, contenido y consulta anónima en Docker\\ \addlinespace
+RF14 & OE2, OE3 & Revisar por chat el mismo plan en observación sin ejecutar cambios & Pasarela, comparación en Chromium y denegación a lectores\\ \addlinespace
 RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace
 RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace
 RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace
@@ -79,4 +82,4 @@ RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto
 
 \section{Criterios aún pendientes}
 
-El catálogo ampliado deberá desplegar cuatro aplicaciones y distinguir las que admiten reversión. Una petición por chat y una selección equivalente en el catálogo deberán producir el mismo plan de operaciones. La comparación del OE4 exigirá que un evaluador pueda reconstruir para cada ensayo qué conocía el agente, qué propuso, qué se autorizó y qué observó el cliente.
+El usuario deberá poder definir servicios mediante perfiles validados que especifiquen los recursos necesarios, la comprobación funcional y los cambios que admiten reversión. El número de aplicaciones incluidas en el catálogo de prueba no mide esa capacidad. La comparación del OE4 exigirá que un evaluador pueda reconstruir para cada ensayo qué conocía el agente, qué propuso, qué se autorizó y qué observó el cliente.

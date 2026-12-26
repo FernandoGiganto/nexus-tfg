@@ -106,7 +106,7 @@ test "$(stat -c %u .state/accounts.json)" = "$(id -u)"
 docker compose version
 test "$(stat -c %u .state/state.json)" = "$(id -u)"
 python3 -m unittest discover -s tests -p test_recovery.py
-for suite in test_lab.py test_ownership.py test_kuma.py test_gitea.py test_patches.py test_profiles.py test_updates.py test_decisions.py; do
+for suite in test_lab.py test_ownership.py test_kuma.py test_gitea.py test_patches.py test_profiles.py test_updates.py test_decisions.py test_tailnet.py; do
   sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" NEXUS_LIVE=1 python3 -m unittest discover -s tests -p "$suite"
 done
 echo 'Piloto local con reglas · un arranque autorizado y tres controles.'

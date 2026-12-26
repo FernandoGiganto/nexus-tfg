@@ -196,3 +196,13 @@ El panel mantiene el supervisor basado en reglas y el diagnóstico de solo lectu
 La consulta transcurre fuera del bloqueo de la instancia. Al volver, el ejecutor exige la misma instantánea en memoria y repite la sonda. Incluso si el operador anuló y volvió a conceder el permiso, la instantánea ha cambiado y se descarta la propuesta. Antes del arranque se guarda el veredicto y se persiste el intento consumido. Un fallo de escritura interrumpe la acción. La autorización registrada por sí sola no acredita una llamada al motor.
 
 El controlador examina la fecha del último arranque en Docker y comprueba por HTTP el identificador de proyecto sin consumir el diagnóstico como evidencia. Ambos verificadores usan el mismo anfitrión y motor. Una comparación de dos instantes detecta cambios del último arranque, aunque no cuenta todos los eventos intermedios. El objetivo del siguiente protocolo será recogerlos desde un observador separado.
+
+# Decisión 015 · Acceso privado opcional al panel
+
+**Estado** — Integración en laboratorio. Pendiente el ensayo entre dispositivos.
+
+El túnel SSH sigue disponible para la primera alta. Para consultas frecuentes desde el móvil, [Tailscale Serve](https://tailscale.com/kb/1312/serve) permite conservar una dirección HTTPS privada. El administrador debe aprobar el nodo y controlar la política de red. La disponibilidad pasa a depender de un proveedor externo y el nombre del certificado se registra públicamente.
+
+`nexus/tailnet.py` gestiona un nodo propio en espacio de usuario. Así se evita modificar la VPN, las rutas o el DNS del anfitrión. La contrapartida es otro contenedor con estado persistente. El nodo publica el puerto local de Docker. El panel comparte su espacio de red y mantiene los dos montajes originales de lectura. Serve termina TLS en el puerto 443 del nodo y reenvía al mismo puerto del bucle interno. Así, la aplicación evita abrir un segundo puerto de destino en la red privada. El umbral para puertos sin privilegios se fija en 443 dentro del espacio de red. El acceso local rechaza conexiones al bucle interno cuando se comparte la red, ya que el cliente en espacio de usuario puede reenviar allí tráfico de otros puertos. Separar las dos entradas permite restringir el alta al canal local sin deducir la procedencia de cabeceras reenviadas.
+
+La opción predeterminada conserva la instalación local. Tras la autorización interactiva se guarda la identidad verificada en `remote.json`. Un arranque posterior comprueba el mismo nodo y destino. Si falla la preparación, se retira el contenedor creado y el panel vuelve al modo local. Si Docker no confirma la retirada, se interrumpe el arranque. La opción `--local` retira la preferencia y deja la revocación del nodo en manos del propietario de la red.

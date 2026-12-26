@@ -2,7 +2,7 @@
 
 ## Ámbito de confianza
 
-Versión experimental para un administrador en una VM Linux privada. Se confía en el usuario del sistema, el directorio de instalación, el navegador, el motor Docker local y su configuración. La red externa, las páginas de otros orígenes, los servicios gestionados y las respuestas del modelo quedan fuera de ese perímetro. Mantén el panel en bucle local. Para acceder desde otro equipo utiliza el túnel SSH del README.
+Versión experimental para un administrador en una VM Linux privada. Se confía en el usuario del sistema, el directorio de instalación, el navegador, el motor Docker local y su configuración. La red externa, las páginas de otros orígenes, los servicios gestionados y las respuestas del modelo quedan fuera de ese perímetro. Mantén la publicación de Docker en bucle local. Para acceder desde otro equipo utiliza el túnel SSH del README o habilita el acceso privado descrito en el manual.
 
 ## Amenazas y controles
 
@@ -22,6 +22,14 @@ Versión experimental para un administrador en una VM Linux privada. Se confía 
 - Si se filtra una sesión, detén el proceso para invalidarla. Una contraseña filtrada exige retirar el acceso a la instancia hasta sustituir las credenciales. Revisa los contenedores y el estado del laboratorio antes de volver a arrancar. La caducidad de la sesión no cancela permisos de mantenimiento concedidos. Selecciona Observar para desactivar la recuperación.
 - El endurecimiento del contenedor se aplica a nuevas instalaciones. Para actualizar un Nginx de prueba antiguo, revisa primero la compatibilidad con el procedimiento de vinculación del manual. El digest garantiza reproducibilidad y requiere actualizar la referencia deliberadamente. Queda pendiente evaluar vulnerabilidades de la imagen antes de cualquier despliegue fuera del laboratorio.
 - Comunica problemas de forma privada al responsable del repositorio. Incluye revisión, comportamiento observado y pasos mínimos sin credenciales ni datos domésticos.
+
+## Acceso privado opcional
+
+La red de Tailscale, sus administradores y el contenedor que termina TLS forman parte de la frontera de confianza si se activa esta opción. Limita la política de acceso del nodo al personal autorizado y al puerto TCP 443. La identidad de red por sí sola no concede una sesión de NEXUS. El nombre DNS puede aparecer en [registros públicos de transparencia de certificados](https://tailscale.com/kb/1153/enabling-https). El proxy puede ver credenciales y contenido. No actives el acceso en una red que no controles.
+
+El alta requiere terminal y consentimiento. El contenedor del nodo ejecuta la imagen oficial por digest, con el usuario del instalador, sin capacidades, dispositivo TUN, socket Docker ni rutas anunciadas. Solo monta su estado privado. El panel comparte red con el nodo y carece de acceso a sus archivos. La publicación local sigue ligada a 127.0.0.1. La entrada local rechaza las conexiones por el bucle interno cuando comparte red con el nodo. El segundo servidor HTTP escucha en el puerto 443 del bucle interno, exige el nombre esperado, comprueba el origen HTTPS en cada POST y deniega el registro. Las cabeceras de identidad reenviadas carecen de autoridad.
+
+En cada arranque, NEXUS comprueba el identificador, el nombre DNS y la configuración completa de Serve antes de conectar el panel. Rechaza Funnel y destinos adicionales. Las pruebas de `tests/test_tailnet.py` cubren el rechazo y la separación de accesos. La validación no detecta cambios posteriores hechos por el administrador de Docker. Conservar `.state/tailscale/` equivale a conservar la identidad del nodo. No compartas ese directorio ni los enlaces de alta. Tras un cierre forzado revisa en Docker si ha quedado un nodo en ejecución. Ante una filtración, revócalo en Tailscale, detén el panel, arranca con `--local` y revisa las cuentas.
 
 ## Riesgos pendientes
 

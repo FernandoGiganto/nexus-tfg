@@ -17,6 +17,7 @@ from .registry import Registry
 from .registry import security_patch as security_patch
 from .security import Component, SecurityAgent, component
 from .storage import locked_directory, state_directory
+from .tailnet import connection
 
 
 def open_labs(directory: Path, *, create: bool) -> dict[ServiceId, Lab]:
@@ -94,14 +95,18 @@ def main(*, service: bool = False) -> None:
             if service and notify:
                 notify_ready(notify)
             else:
+                if remote:
+                    print(f"\n  Tailscale · https://{remote.identity.host}/")
+                    if token:
+                        print("  Primero crea tu cuenta desde el enlace local.")
                 if token:
                     print(
                         f"\n  Alta de administrador · Un solo uso · {LINK_SECONDS // 60} min"
                         "\n  No compartas el enlace ni lo incluyas en capturas."
                     )
+                local = f"http://127.0.0.1:{port}/"
                 print(
-                    f"\n  Acceso privado\n  http://127.0.0.1:{port}/{fragment}\n"
-                    "\n  Ctrl+C para detener NEXUS.\n",
+                    f"\n  Acceso privado\n  {local}{fragment}\n\n  Ctrl+C para detener NEXUS.\n",
                     flush=True,
                 )
 
@@ -110,9 +115,10 @@ def main(*, service: bool = False) -> None:
             )
 
         try:
-            if not service:
-                print("  ›  Iniciando el panel…", flush=True)
-            serve_panel(port, ready, verbose=verbose)
+            with connection(directory, port, first=not accounts.users, service=service) as remote:
+                if not service:
+                    print("  ›  Iniciando el panel…", flush=True)
+                serve_panel(port, ready, verbose=verbose, remote=remote)
         except KeyboardInterrupt:
             logging.info("Cerrando el panel")
         finally:

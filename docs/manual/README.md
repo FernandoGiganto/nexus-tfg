@@ -79,13 +79,26 @@ Desde **Accesos**, el administrador puede crear cuentas de consulta. Elige el se
 
 ![Administración de lectores](capturas/accesos.png)
 
-Para acceder desde otro equipo, abre en él un túnel con el mismo puerto en ambos extremos.
+Para hacer el alta desde otro equipo, abre en él un túnel con el mismo puerto en ambos extremos.
 
 ```sh
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 ```
 
 Si el puerto está ocupado, puedes probar `NEXUS_PORT=18787 ./install.sh --check` y luego `NEXUS_PORT=18787 ./install.sh`. Sustituye también ambos números del túnel. Mantén en privado el enlace y no lo incluyas en capturas o informes.
+
+### Tailscale
+
+Esta opción permite administrar NEXUS desde el móvil o un portátil. El acceso a los sitios y aplicaciones conserva su configuración local. No abras puertos en el router.
+
+1. En el primer arranque interactivo, responde `s` a **¿Activar Tailscale?**. Pulsa Intro para continuar en local. Si ya tienes administrador, detén el panel y usa `./install.sh --tailscale` en la misma instalación. Conserva el directorio de estado y el puerto si los personalizaste.
+2. Abre en privado el enlace de autorización que muestra Tailscale. Comprueba la red y aprueba el nodo de NEXUS. Si Tailscale solicita habilitar HTTPS, revisa la autorización. El nombre DNS del nodo figurará en el [registro público de certificados](https://tailscale.com/kb/1153/enabling-https). Restringe el puerto 443 del nodo a los dispositivos o usuarios previstos mediante la política de tu red.
+3. Si falta el administrador, créalo con el enlace local de cinco minutos. En el otro dispositivo, instala [Tailscale](https://tailscale.com/download), conéctalo a la misma red y abre la dirección HTTPS que aparece junto a **Tailscale**. Introduce el usuario y la contraseña de NEXUS. El enlace de alta solo funciona por el acceso local.
+4. Prueba con el móvil usando datos móviles. Comprueba que puedes iniciar sesión y que el panel muestra el proyecto. Desconecta Tailscale en el móvil y comprueba que una pestaña privada nueva ya no carga el panel. El botón para abrir el puerto local de una aplicación se oculta en HTTPS.
+
+El instalador recuerda el nodo y lo comprueba al arrancar, también con systemd. En WSL mantén activos Windows, Docker Desktop, la distribución y NEXUS. Si ves **Solo acceso local**, comprueba la conexión, la aprobación y la vigencia del nodo. Detén NEXUS y reintenta con `./install.sh --tailscale`. Si cambió el nombre o la identidad del nodo, revisa el cambio en Tailscale antes de volver a vincularlo.
+
+Para desactivar el acceso, detén NEXUS y ejecuta `./install.sh --local`. Si usas systemd, detén antes la unidad y vuelve a arrancarla después de cerrar la ejecución manual. El instalador conserva las claves locales del nodo. Para revocarlo, elimínalo también en **Machines** de la consola de Tailscale. Protege las copias del directorio de estado.
 
 ### Arranque persistente con systemd
 

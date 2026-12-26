@@ -1,5 +1,6 @@
+const remote = location.protocol === "https:";
 const el = id => document.getElementById(id);
-let link = location.hash.slice(1);
+let link = remote ? "" : location.hash.slice(1);
 history.replaceState(null, "", "/");
 let timer;
 let refresh;
@@ -373,12 +374,13 @@ function render(d) {
   el("status").className = d.status === "Operativo" ? "ok" : "";
   el("info").textContent = blocked
     ? d.project + " · Revisa los recursos en Docker."
-    : d.role === "viewer" && d.plan.persistent ? d.project
+    : remote || (d.role === "viewer" && d.plan.persistent) ? d.project
     : d.installed
     ? d.project + " · " + (d.port ? "127.0.0.1:" + d.port : "Sin puerto activo")
     : "";
-  el("open").hidden = !d.port;
-  el("open").href = "http://127.0.0.1:" + d.port;
+  el("open").hidden = remote || !d.port;
+  if (remote || !d.port) el("open").removeAttribute("href");
+  else el("open").href = "http://127.0.0.1:" + d.port;
   for (const b of buttons) {
     const a = b.dataset.action;
     if (b.closest("#security")) {

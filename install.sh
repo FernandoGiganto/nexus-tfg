@@ -11,8 +11,10 @@ if [ "${1:-}" = --verbose ]; then
 fi
 mode=${1:-run}
 module=nexus
+export NEXUS_REMOTE=auto
 case "$mode" in
-    --help) echo "Uso: ./install.sh [--verbose] [--check | --reset-admin | --enable-service | --disable-service | --link-project | --help]"; exit 0 ;;
+    --help) echo "Uso: ./install.sh [--verbose] [--tailscale | --local | --check | --reset-admin | --enable-service | --disable-service | --link-project | --help]"; exit 0 ;;
+    --tailscale|--local) export NEXUS_REMOTE="${mode#--}"; mode=run ;;
     --link-project) module=nexus.link ;;
     run|--check|--reset-admin|--enable-service|--disable-service) ;;
     *) fail "Opción desconocida. Consulta ./install.sh --help." ;;
@@ -70,7 +72,7 @@ if ! docker info >/dev/null 2>&1; then
     [ -x /usr/bin/setpriv ] || fail "Se necesita setpriv de util-linux."
     exec sudo -- /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs \
         /usr/bin/env HOME="$HOME" DOCKER_HOST="$endpoint" NEXUS_PORT="${NEXUS_PORT:-8787}" \
-        NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" NEXUS_VERBOSE="$NEXUS_VERBOSE" \
+        NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" NEXUS_VERBOSE="$NEXUS_VERBOSE" NEXUS_REMOTE="$NEXUS_REMOTE" \
         /usr/bin/python3 -B -m "$module"
 fi
 completed "Motor Docker local accesible."

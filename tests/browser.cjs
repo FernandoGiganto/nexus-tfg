@@ -179,6 +179,27 @@ const assert = require("node:assert/strict");
     const state = await (await post("state",headers)).json();
     assert.equal(state.role,"admin");
     assert(!("resources" in state));
+    // Origen HTTPS simulado con recursos locales. El ensayo no sale a la red privada.
+    const vpn = await browser.newPage();
+    await vpn.route("**/*", async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.startsWith("/api/")) return route.abort();
+      await route.fulfill({response:await page.request.get(origin+path)});
+    });
+    await vpn.goto("https://nexus-lab.example.ts.net/#descartar");
+    await vpn.locator("#access-title").waitFor();
+    assert.equal(await vpn.locator("#access-title").innerText(),"Iniciar sesión");
+    assert.equal(new URL(vpn.url()).hash,"");
+    assert(state.port);
+    await vpn.evaluate(snapshot => render(snapshot),state);
+    for (const width of [1280,375]) {
+      await vpn.setViewportSize({width,height:812});
+      assert(await vpn.locator("#open").isHidden());
+      assert.equal(await vpn.locator("#open").getAttribute("href"),null);
+      assert(!(await vpn.locator("#info").textContent()).includes("127.0.0.1"));
+      assert(await vpn.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await vpn.close();
     const ids = JSON.parse(fs.readFileSync(dir+"/state.json")).resources;
     const docker = (...args) => execFileSync("docker",args,{encoding:"utf8",timeout:20000}).trim();
     const image = docker("container","inspect","--format","{{.Image}}",ids.container);

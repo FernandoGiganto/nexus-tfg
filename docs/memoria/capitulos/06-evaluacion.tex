@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 145 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 155 pruebas superadas, incluidas siete con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -26,6 +26,8 @@ Modelo de lenguaje & Se aisló el texto de una respuesta simulada y se consultó
 \bottomrule
 \end{longtable}}
 \fuente
+
+\textbf{Acceso privado (RF21).} Se inició el cliente de Tailscale en Docker sin salida a Internet y se comprobó que solicitaba el alta. Un tercer contenedor consultó los dos puertos del panel y obtuvo el código 403 al presentar el nombre local en el puerto reservado al proxy. Con un origen HTTPS simulado, Chromium mostró el inicio de sesión y ocultó los enlaces a los puertos locales. La prueba entre dos dispositivos queda pendiente. Deberá verificar la emisión del certificado, el acceso con la red privada activa y la denegación tras desconectar el cliente.
 
 \textbf{Separación de los sitios.} Para comprobar RF11 se desplegaron dos proyectos con puertos locales distintos. Tras recuperar el primero y detener el segundo, se retiró el primero. El segundo permaneció detenido y su historial coincidió con el registrado antes de la retirada. Su arranque manual permitió comprobar que seguía disponible para la administración. La cuenta de lectura del segundo solo vio ese sitio y recibió el código HTTP 403 al consultar la ruta anterior del primero.
 

@@ -60,6 +60,7 @@ def validate_directory(directory: Path) -> None:
         "lock",
         *STATE_FILES.values(),
         "accounts.json",
+        "remote.json",
         "profiles.json",
         "patches.json",
         "patch-authority.pub",

@@ -36,7 +36,15 @@ def forward(path: str, authorization: str, body: bytes) -> tuple[int, bytes]:
         channel.release()
 
 
-def panel(port: int) -> ThreadingHTTPServer:
+def panel(
+    port: int, remote: str | None = None, *, bridge_only: bool = False
+) -> ThreadingHTTPServer:
+    origins = (
+        {remote: "https://" + remote}
+        if remote
+        else {host: "http://" + host for host in (f"127.0.0.1:{port}", f"localhost:{port}")}
+    )
+
     class Handler(BaseHTTPRequestHandler):
         timeout = 10
 
@@ -61,7 +69,16 @@ def panel(port: int) -> ThreadingHTTPServer:
             self.end_headers()
             self.wfile.write(body)
 
+        def _via_bridge(self) -> bool:
+            # Docker entrega el puerto publicado a la interfaz del puente. El nodo en
+            # espacio de usuario puede reenviar otros puertos al bucle interno.
+            return not bridge_only or not self.connection.getsockname()[0].startswith("127.")
+
         def do_GET(self) -> None:
+            if not self._via_bridge():
+                return self.reply({}, 403)
+            if remote and self.headers.get_all("Host") != [remote]:
+                return self.reply({}, 403)
             assets = {
                 "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "text/javascript"),
@@ -76,10 +93,12 @@ def panel(port: int) -> ThreadingHTTPServer:
             self.reply((ROOT / name).read_bytes(), mime=mime)
 
         def do_POST(self) -> None:
-            hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
-            if self.headers.get_all("Host") not in [[host] for host in hosts]:
+            hosts = self.headers.get_all("Host", [])
+            if not self._via_bridge() or len(hosts) != 1 or hosts[0] not in origins:
                 return self.reply({}, 403)
-            if self.headers.get("Origin") != "http://" + self.headers["Host"]:
+            if self.headers.get_all("Origin") != [origins[hosts[0]]]:
+                return self.reply({}, 403)
+            if remote and self.path == "/api/register":
                 return self.reply({}, 403)
             if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
                 return self.reply({}, 403)
@@ -102,7 +121,8 @@ def panel(port: int) -> ThreadingHTTPServer:
             code, body = forward(self.path, self.headers.get("Authorization", ""), incoming)
             self.reply(body, code)
 
-    return ThreadingHTTPServer(("0.0.0.0", 8787), Handler)
+    address = ("127.0.0.1", 443) if remote else ("0.0.0.0", 8787)
+    return ThreadingHTTPServer(address, Handler)
 
 
 def verify_isolation() -> None:
@@ -123,6 +143,11 @@ def verify_isolation() -> None:
 
 if __name__ == "__main__":
     verify_isolation()
-    with panel(int(os.environ["NEXUS_PORT"])) as server:
+    port = int(os.environ["NEXUS_PORT"])
+    host = os.getenv("NEXUS_HTTPS_HOST")
+    with panel(port, bridge_only=bool(host)) as server:
+        if host:
+            private = panel(port, host)
+            threading.Thread(target=private.serve_forever, daemon=True).start()
         print("ready", flush=True)
         server.serve_forever()

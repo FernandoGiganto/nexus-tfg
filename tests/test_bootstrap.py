@@ -86,3 +86,56 @@ class InstallerTests(unittest.TestCase):
             env=dict(os.environ, DOCKER_HOST="tcp://example.invalid:2375"),
         )
         self.assertNotEqual(result.returncode, 0)
+
+    def inspect_context(self, reply, status, *args, wsl=True):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            env = {
+                "PATH": folder + ":/usr/bin:/bin",
+                "NEXUS_STATE": str(root / "state"),
+                "REPLY": reply,
+                "STATUS": str(status),
+            }
+            if wsl:
+                env["WSL_DISTRO_NAME"] = "Ubuntu"
+            for name, script in {
+                "id": "echo 1000",
+                "uname": 'if [ "$1" = -r ]; then echo 6.8.0-generic; else echo Linux; fi',
+                "docker": (
+                    'if [ "$1 $2" = "context inspect" ]; then\n'
+                    '    echo "$REPLY"; exit "$STATUS"\n'
+                    "fi\necho unexpected >&2; exit 1"
+                ),
+                "sudo": "echo unexpected >&2; exit 1",
+                "python3": "echo unexpected >&2; exit 1",
+            }.items():
+                path = root / name
+                path.write_text("#!/bin/sh\n" + script + "\n")
+                path.chmod(0o700)
+            result = subprocess.run(
+                ["./install.sh", *args], env=env, input="", text=True, capture_output=True
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("NEXUS ·", result.stdout)
+            self.assertNotIn("unexpected", result.stderr)
+            self.assertFalse((root / "state").exists())
+            return result
+
+    def test_failed_context_prints_wsl_guidance_even_when_docker_only_writes_stdout(self):
+        for args in ((), ("--check",)):
+            with self.subTest(args=args):
+                result = self.inspect_context("private diagnostic", 1, *args)
+                self.assertIn("WSL Integration", result.stderr)
+                self.assertIn("docker context inspect", result.stderr)
+                self.assertNotIn("private diagnostic", result.stdout + result.stderr)
+
+    def test_context_failure_never_falls_back_to_default_socket(self):
+        for reply, status in (("", 0), ("", 1), ("unix:///var/run/docker.sock", 1)):
+            with self.subTest(reply=reply, status=status):
+                result = self.inspect_context(reply, status, "--check", wsl=False)
+                self.assertIn("docker context inspect", result.stderr)
+                self.assertNotIn("WSL", result.stderr)
+
+    def test_wsl_still_requires_local_endpoint(self):
+        result = self.inspect_context("tcp://example.invalid:2375", 0)
+        self.assertIn("socket Unix", result.stderr)

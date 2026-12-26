@@ -16,6 +16,8 @@ cd nexus-tfg
 ./install.sh
 ```
 
+**En WSL 2 con Docker Desktop**, inicia Docker Desktop en Windows y habilita la [integración con tu distribución](https://docs.docker.com/desktop/features/wsl/). Comprueba el acceso desde la terminal de Linux con `./install.sh --check`. Si falla, consulta el [diagnóstico de WSL](docs/manual/README.md#diagnóstico-en-wsl-2).
+
 Abre la URL privada impresa en la terminal. En el primer inicio utiliza el enlace de cinco minutos para crear el administrador. A partir de entonces se accede con usuario y contraseña. La sesión dura hasta ocho horas. Desde **Accesos** puedes crear y revocar lectores. Evita compartir el enlace o incluirlo en capturas. El panel escucha en 127.0.0.1, puerto 8787. Para abrirlo desde tu equipo, mantén este túnel activo en otra terminal y usa la misma URL.
 
 ```sh

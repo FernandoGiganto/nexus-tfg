@@ -13,10 +13,20 @@ confirm_change() {
     esac
 }
 
+docker_hint() {
+    if [ -z "${WSL_DISTRO_NAME:-}${WSL_INTEROP:-}" ]; then
+        case "$(uname -r)" in
+            *microsoft*|*Microsoft*) ;;
+            *) return 0 ;;
+        esac
+    fi
+    printf '%s\n' "WSL · Si usas Docker Desktop, inícialo en Windows y activa esta distribución en Settings > Resources > WSL Integration. Evita instalar otro motor con APT." >&2
+}
+
 require_local_endpoint() {
     case "$1" in
         unix:///*) ;;
-        *) fail "NEXUS requiere un socket Unix de Docker local." ;;
+        *) docker_hint; fail "NEXUS requiere un socket Unix de Docker local." ;;
     esac
 }
 

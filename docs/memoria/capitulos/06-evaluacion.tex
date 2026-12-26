@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 131 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 134 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -140,6 +140,10 @@ La \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51857582944}{
 \textbf{Perfiles y firmas en Ubuntu.} En la \href{https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51864846762}{ejecución de la revisión cf76dcc} se creó un perfil antes de activar el servicio de sistema. Se comprobó que seguía sin instalar y conservaba proyecto, memoria y procesos tras reiniciar la máquina y después el panel. La baja eliminó la instancia del inventario. La misma VM ejecutó las pruebas de firma con claves efímeras y manifiestos de laboratorio.
 
 El ensayo de la VM verifica el procedimiento de instalación. El tiempo total del flujo incluye la preparación del entorno de integración y no estima el esfuerzo del usuario. La medición de ese esfuerzo requiere separar las descargas, las intervenciones y el tiempo hasta la primera respuesta funcional.
+
+\textbf{Diagnóstico de arranque en WSL 2.} En una primera prueba en Windows, el instalador devolvió el control a la terminal sin mostrar la cabecera. Para estudiar RF01 se sustituyó el cliente Docker por un programa que escribió un aviso en la salida estándar y terminó con código 1. El instalador capturó el aviso al consultar el contexto y salió sin mostrarlo. El ensayo reproduce el síntoma, aunque se desconoce la respuesta del cliente original.
+
+Tras la corrección, el arranque y el modo de comprobación identifican la consulta fallida. Las pruebas verifican que un contexto vacío, una consulta fallida y una dirección remota interrumpen la preparación antes de crear estado. Queda pendiente comprobar el recorrido completo en WSL 2.
 
 \section{Piloto de coordinación sobre Docker}
 

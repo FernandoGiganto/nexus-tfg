@@ -26,6 +26,23 @@ Para inspeccionar antes de arrancar, usa `./install.sh --check`. Si faltan depen
 
 En Ubuntu se utilizan los paquetes de la distribución [docker.io](https://packages.ubuntu.com/noble/docker.io) y [docker-compose-v2](https://packages.ubuntu.com/noble/docker-compose-v2). Revisa los cambios que propone APT. Puedes cancelar antes de instalar. El script no modifica permanentemente los grupos del usuario. Consulta las [implicaciones del acceso al motor](https://docs.docker.com/engine/install/linux-postinstall/).
 
+### Diagnóstico en WSL 2
+
+Si el instalador vuelve al prompt antes de mostrar la cabecera en una revisión anterior, actualiza el clon con `git pull --ff-only`. Desde la misma distribución en la que has clonado el repositorio, ejecuta las comprobaciones por separado.
+
+```sh
+docker context inspect --format '{{.Endpoints.docker.Host}}'
+docker version
+docker compose version
+./install.sh --check
+```
+
+La primera orden debe indicar un socket Unix local. La segunda debe mostrar tanto el cliente como el servidor. Si solo aparece el cliente, comprueba el motor y los permisos. Evita publicar la salida completa o el enlace privado del panel.
+
+Si usas Docker Desktop, abre **Settings → Resources → WSL Integration** en Windows. Activa la distribución que utilizas y aplica los cambios. Docker recomienda [evitar dos instalaciones en la misma distribución](https://docs.docker.com/desktop/features/wsl/). Si ya usas Desktop y NEXUS ofrece instalar Docker con APT, cancela y revisa la integración.
+
+Cuando aparezca «Motor Docker local accesible», ejecuta `./install.sh` y mantén la terminal abierta. La prueba automática de instalación completa se realiza en Ubuntu Server con QEMU. La regresión de WSL simula la respuesta de la CLI.
+
 ## 2. Registrar el administrador y gestionar el acceso
 
 Conserva la terminal abierta. En el primer inicio, el enlace privado permite crear un administrador durante cinco minutos. Elige un nombre de 3 a 32 caracteres que empiece por una letra minúscula y contenga únicamente letras de la a a la z, números, guiones o guiones bajos. Utiliza una contraseña única de 15 a 128 caracteres y guárdala en tu gestor de contraseñas.

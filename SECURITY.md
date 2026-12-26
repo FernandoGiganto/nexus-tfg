@@ -33,6 +33,8 @@ Referencias de diseño sobre [permisos del motor Docker](https://docs.docker.com
 
 Ejecuta el instalador desde un clon de confianza con una cuenta ordinaria. En Ubuntu 24.04 se presenta la lista de paquetes antes de modificar índices o iniciar la instalación. El script utiliza los repositorios configurados en la máquina y solicita a APT que no retire paquetes. Los paquetes pueden iniciar servicios y alterar la red del anfitrión. La cancelación posterior a la actualización de índices no revierte esa actualización.
 
+Si la consulta del contexto de Docker falla, el instalador descarta su salida estándar y termina sin elegir un motor alternativo. La indicación para WSL depende del entorno y de la versión del núcleo. No concede permisos ni modifica el contexto. Comprueba qué motor controla el socket local antes de autorizar cambios, especialmente si varias distribuciones usan Docker Desktop.
+
 Si la cuenta carece de acceso al socket convencional, el instalador puede solicitar ejecutar el proceso con el grupo docker durante esa sesión. La [documentación de Docker](https://docs.docker.com/engine/install/linux-postinstall/) advierte que ese permiso equivale a disponer de privilegios de root sobre el anfitrión. El script no amplía los permisos del socket y no incorpora la cuenta al grupo de forma permanente. Si no deseas conceder acceso, cancela el inicio.
 
 ## Cuentas y revocación en 0.4

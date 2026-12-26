@@ -21,11 +21,18 @@ fi
 if [ "$mode" = --enable-service ] || [ "$mode" = --disable-service ]; then
     exec /usr/bin/python3 -B -E -s -m nexus.service "$mode"
 fi
+. /etc/os-release
+printf 'NEXUS · %s\n' "${PRETTY_NAME:-Linux}"
 [ -z "${DOCKER_HOST:-}" ] || require_local_endpoint "$DOCKER_HOST"
 if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "${DOCKER_HOST:-}" ]; then
     if command -v docker >/dev/null; then
-        endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+        # La CLI puede escribir el aviso en stdout, capturado por la asignación.
+        if ! endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || [ -z "$endpoint" ]; then
+            docker_hint
+            fail "No se pudo leer el contexto de Docker. Comprueba 'docker context inspect' y 'docker version'."
+        fi
     else
+        docker_hint
         [ -z "${DOCKER_CONTEXT:-}" ] || fail "No se puede validar el contexto Docker."
         endpoint=unix:///var/run/docker.sock
     fi
@@ -35,8 +42,6 @@ fi
 require_local_endpoint "$endpoint"
 unset DOCKER_CONTEXT
 export DOCKER_HOST="$endpoint"
-. /etc/os-release
-printf 'NEXUS · %s\n' "$PRETTY_NAME"
 if [ "$mode" = --link-project ]; then
     prepare_packages "$ID:${VERSION_ID:-}" --check
 else
@@ -46,6 +51,7 @@ python3 --version
 docker compose version
 python3 -B -m nexus.preflight
 if ! docker info >/dev/null 2>&1; then
+    docker_hint
     [ "$mode" != "--check" ] || fail "El usuario no tiene acceso al motor Docker o el servicio está detenido."
     [ "$endpoint" = unix:///var/run/docker.sock ] && [ -S /var/run/docker.sock ] &&
         [ ! -w /var/run/docker.sock ] && command -v sudo >/dev/null ||

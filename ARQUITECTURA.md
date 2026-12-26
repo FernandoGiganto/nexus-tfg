@@ -65,6 +65,8 @@ Hay una solicitud en curso por canal. Las operaciones largas pueden dejar la int
 
 El arranque se divide en una parte POSIX que puede ejecutarse antes de disponer de Python y una comprobación local en Python que valida puerto y estado. Se restringe la instalación automática a los paquetes de Ubuntu 24.04. En otros sistemas compatibles se reutiliza el entorno existente. Esta elección reduce las combinaciones de gestores de paquetes que hay que mantener y probar.
 
+La cabecera se muestra antes de consultar el contexto de Docker. El script captura la salida estándar para obtener el socket y comprueba por separado el código de salida. Si falla la consulta o falta la dirección, muestra un diagnóstico propio y se detiene. La detección de WSL solo añade orientación al mensaje. El usuario debe verificar la integración antes de reintentar el arranque.
+
 El asistente de alta presenta dos planes cerrados. Ambas órdenes comienzan en observación. En la variante con autorización se persiste el permiso únicamente tras verificar la primera respuesta funcional. Si la verificación falla, el usuario conserva la posibilidad de revisar el servicio desde el panel. El contrato de comunicación mantiene la prohibición de enviar argumentos libres al ejecutor.
 
 La configuración persiste al volver a ejecutar el instalador. El inicio manual conserva el proceso en primer plano. La decisión 006 describe la ejecución opcional como servicio tras completar el alta.

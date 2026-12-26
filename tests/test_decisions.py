@@ -212,6 +212,7 @@ class ExportTests(unittest.TestCase):
             for model in (None, "codex"):
                 trial = Trial(self.directory, case, model)
                 trial.save(
+                    protocol="pilot-1",
                     diagnosis="healthy",
                     proposal="abstain",
                     verdict="abstain",

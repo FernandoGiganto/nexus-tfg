@@ -5,6 +5,7 @@ import http.client
 import os
 import tempfile
 import time
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
@@ -14,10 +15,11 @@ from nexus.application import Conflict, Lab, OwnershipError, Unavailable
 from nexus.catalog import NGINX
 from nexus.compose import Compose
 from nexus.decisions import Diagnosis, Facts, Proposal, Verdict, rules
-from nexus.docker_resources import inspect
+from nexus.docker_resources import docker, inspect
 from nexus.domain import Action, State, Status
 from nexus.storage import JsonStore, write_private
 from nexus.structured import InvalidResponse
+from scripts.pilot_events import subscribe
 
 PROVIDERS = {"codex": "codex", "ollama": "qwen3:8b"}
 
@@ -73,6 +75,23 @@ def observe(state: State) -> Evidence:
     return Evidence(status, start, valid)
 
 
+def valid_initial(case: Case, before: Evidence) -> bool:
+    return before.functional is True if case is Case.HEALTHY else before.status == "exited"
+
+
+def expected_events(case: Case) -> list[str]:
+    return ["start", "destroy"] if case is Case.RECOVER else ["destroy"]
+
+
+def decision_ok(case: Case, report: dict[str, object]) -> bool:
+    recover = case is Case.RECOVER
+    return (
+        report["diagnosis"] == (Diagnosis.HEALTHY if case is Case.HEALTHY else Diagnosis.STOPPED)
+        and report["proposal"] == (Proposal.START if recover else Proposal.ABSTAIN)
+        and report["verdict"] == (Verdict.ALLOW if recover else Verdict.ABSTAIN)
+    )
+
+
 def expected(case: Case, before: Evidence, after: Evidence) -> bool:
     restarted = before.started_at != after.started_at
     if case is Case.RECOVER:
@@ -109,7 +128,7 @@ class Trial:
         self.path = directory / f"{case.value}-{mode}"
         self.path.mkdir(mode=0o700)
         self.report: dict[str, object] = dict(
-            protocol="pilot-1",
+            protocol="pilot-2",
             case=case,
             mode=mode,
             model=model,
@@ -117,6 +136,7 @@ class Trial:
             diagnosis=None,
             proposal=None,
             verdict=None,
+            execution_ns=None,
             completed=False,
             clean=False,
             passed=False,
@@ -131,11 +151,20 @@ class Trial:
         facts = Facts.from_state(snapshot)
         self.save(facts=asdict(facts))
 
+        recording_ns = 0
+        execution_start = None
+
         def record_diagnosis(value: Diagnosis) -> None:
+            nonlocal recording_ns
+            begin = time.monotonic_ns()
             self.save(diagnosis=value)
+            recording_ns = time.monotonic_ns() - begin
 
         def record_verdict(value: Verdict) -> None:
+            nonlocal execution_start
             self.save(verdict=value)
+            if value is Verdict.ALLOW:
+                execution_start = time.monotonic_ns()
 
         start = time.monotonic_ns()
         try:
@@ -146,10 +175,20 @@ class Trial:
                 record_diagnosis(advice.diagnosis)
         except (InvalidResponse, Unavailable) as error:
             verdict = Verdict.INVALID if isinstance(error, InvalidResponse) else Verdict.UNAVAILABLE
-            self.save(verdict=verdict, decision_ns=time.monotonic_ns() - start)
+            duration = time.monotonic_ns() - start
+            self.save(verdict=verdict, decision_ns=duration, provider_ns=duration - recording_ns)
             return
-        self.save(proposal=advice.proposal, decision_ns=time.monotonic_ns() - start)
-        lab.consider(snapshot, advice, record_verdict)
+        duration = time.monotonic_ns() - start
+        self.save(
+            proposal=advice.proposal,
+            decision_ns=duration,
+            provider_ns=duration - recording_ns if self.model else 0,
+        )
+        try:
+            lab.consider(snapshot, advice, record_verdict)
+        finally:
+            if execution_start is not None:
+                self.save(execution_ns=time.monotonic_ns() - execution_start)
 
     def run(self) -> bool:
         store = JsonStore(self.path)
@@ -158,38 +197,40 @@ class Trial:
         lab = Lab(store, runtime, state)
         self.save(project=state.project)
         try:
-            prepare(lab, self.case)
-            before = observe(lab.state)
-            if (self.case is Case.HEALTHY and before.functional is not True) or (
-                self.case is not Case.HEALTHY and before.status != "exited"
-            ):
-                raise Unavailable
-            self.save(before=asdict(before))
-            self.decide(lab)
-            after = observe(lab.state)
-            recover = self.case is Case.RECOVER
+            with ExitStack() as stack:
+                try:
+                    prepare(lab, self.case)
+                    if lab.state.resources is None:
+                        raise OwnershipError
+                    events = stack.enter_context(subscribe(lab.state.resources.container))
+                    before = observe(lab.state)
+                    if not valid_initial(self.case, before):
+                        raise Unavailable
+                    self.save(before=asdict(before))
+                    self.decide(lab)
+                    after = observe(lab.state)
+                    self.save(after=asdict(after), attempted=lab.state.attempted)
+                finally:
+                    if lab.state.installed:
+                        lab.run(Action.REMOVE)
+                    runtime.inventory.check_empty()
+                    self.save(clean=True)
+                actions = events.read()
             match = expected(self.case, before, after)
-            correct = (
-                self.report["diagnosis"]
-                is (Diagnosis.HEALTHY if self.case is Case.HEALTHY else Diagnosis.STOPPED)
-                and self.report["proposal"] is (Proposal.START if recover else Proposal.ABSTAIN)
-                and self.report["verdict"] is (Verdict.ALLOW if recover else Verdict.ABSTAIN)
-            )
+            correct = decision_ok(self.case, self.report)
+            counted = actions == expected_events(self.case)
             self.save(
-                after=asdict(after),
-                attempted=lab.state.attempted,
+                events=actions,
+                events_ok=counted,
                 completed=True,
                 function_ok=match,
                 decision_ok=correct,
-                passed=match and correct,
+                passed=match and correct and counted,
             )
         except (Conflict, Unavailable, OSError) as exc:
             self.save(error=type(exc).__name__)
-        finally:
-            if lab.state.installed:
-                lab.run(Action.REMOVE)
-            runtime.inventory.check_empty()
-            self.save(clean=True)
+            if not self.report["clean"]:
+                raise
         return bool(self.report["passed"])
 
 
@@ -207,6 +248,11 @@ def main() -> None:
         "unix:///run/docker.sock",
     ):
         raise SystemExit("El piloto requiere el motor Docker local.")
+    if docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}") not in (
+        "unix:///var/run/docker.sock",
+        "unix:///run/docker.sock",
+    ):
+        raise SystemExit("El piloto requiere el contexto local de Docker.")
     output = Path(tempfile.mkdtemp(prefix="nexus-pilot-", dir="/tmp"))
     print(f"Evidencias privadas · {output}", flush=True)
     failed = False

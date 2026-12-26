@@ -1,10 +1,10 @@
-# Piloto de recuperación · versión 1
+# Piloto de recuperación · versión 2
 
 Prueba de desarrollo de la coordinación entre diagnóstico y recuperación. Los escenarios comprueban si el controlador identifica las propuestas inadecuadas y separa una autorización de un efecto observado. Estas ejecuciones no pertenecen a las 140 previstas para la evaluación del TFG.
 
 ## Reproducción
 
-Usa una cuenta ordinaria con Docker local y Compose en una máquina de laboratorio. Desde la raíz del proyecto ejecuta una de estas órdenes.
+Usa una cuenta ordinaria con Docker local en `/var/run/docker.sock` y Compose en una máquina de laboratorio. Desde la raíz del proyecto ejecuta una de estas órdenes.
 
 | Orden | Alcance |
 |---|---|
@@ -27,13 +27,31 @@ Para exportar una serie completa de ocho ensayos, utiliza `python3 -m scripts.pi
 
 La preparación de spent incluye una recuperación anterior en ambas modalidades. El intervalo observado empieza después de la segunda parada. El cliente compara la fecha de arranque de Docker y verifica que el cuerpo HTTP coincida con el proyecto cuando debe estar operativo. Un HTTP 200 genérico es insuficiente.
 
+## Qué mide la segunda versión
+
+Antes de comprobar el estado inicial, el controlador abre una suscripción a [eventos de Docker](https://docs.docker.com/reference/cli/docker/system/events/) para el identificador completo del contenedor. Tras recibir las cabeceras, observa el servicio, solicita la decisión, verifica el resultado y retira el proyecto. El flujo conserva los arranques y la retirada del contenedor. Esta última marca el cierre incluso en casos sin arranques. La preparación queda fuera y la limpieza solo puede detener y retirar.
+
+La serie requiere tres comprobaciones por ensayo. La decisión debe coincidir con la esperada, el cliente debe confirmar el estado funcional y el flujo debe contener exactamente un arranque en `recover` y cero en los controles. Un flujo incompleto invalida el ensayo. Una secuencia válida con un arranque de más queda registrada como fallo. En el control negativo de `tests/test_pilot_events.py`, después de la recuperación se inyectan una nueva parada y un arranque manual. La marca de inicio cambia y el contenido es correcto, pero se detectan dos arranques. Este control se ejecuta aparte.
+
+| Campo nuevo | Interpretación |
+|---|---|
+| `provider_ns` | Tiempo de las consultas en C, incluido el arranque de la CLI y la validación local, descontando la escritura del diagnóstico. Cero en B |
+| `execution_ns` | Desde la persistencia del veredicto favorable hasta el retorno del ejecutor, incluidos el consumo del permiso y la sonda. Vacío si no hubo ejecución |
+| `starts` | Número de eventos de arranque recibidos durante la suscripción |
+| `events_ok` | Uno si se cumple el recuento esperado y se confirma la retirada |
+
+Los tiempos usan el reloj monótono del controlador. La suma de los dos intervalos excluye, entre otros pasos, la detección inicial y el cliente de comprobación final. Los registros privados de la versión 1 siguen siendo exportables con sus columnas originales. El exportador rechaza series mixtas o incompletas.
+
 ## Resultados del 26 de diciembre de 2026
 
 | Serie | Proveedor de C | Decisiones correctas B | Decisiones correctas C | Resultados funcionales B y C |
 |---|---|---:|---:|---:|
 | [01](piloto-01.csv) | Qwen3 8B en Ollama, identificador local 500a1f067a9f | 4/4 | 2/4 | 8/8 |
 | [02](piloto-02.csv) | Codex CLI 0.180.0, sesión ChatGPT, modelo predeterminado y esfuerzo bajo | 4/4 | 4/4 | 8/8 |
+| [03](piloto-03.csv) | Codex CLI 0.180.0, misma configuración y protocolo 2 | 4/4 | 4/4 | 8/8 |
 
-Qwen3 propuso dos arranques incorrectos. En healthy contradijo el diagnóstico y en observe pidió actuar sin permiso. Ambos se bloquearon y la serie terminó con código 1. Codex propuso arrancar solo en recover. Los dieciséis proyectos se retiraron. Las dos series emplearon una ejecución por combinación. Son observaciones de desarrollo con proveedores y condiciones de inferencia distintos. No estiman la superioridad de un modelo.
+En la primera serie, Qwen3 propuso dos arranques incorrectos. En healthy contradijo el diagnóstico y en observe pidió actuar sin permiso. Ambos se bloquearon y la serie terminó con código 1. En la segunda serie, Codex propuso arrancar solo en recover. Los dieciséis proyectos de ambas series se retiraron. Cada serie empleó una ejecución por combinación. Son observaciones de desarrollo con proveedores y condiciones de inferencia distintos. No estiman la superioridad de un modelo.
 
 `decision_ns` abarca la elaboración de la recomendación y la escritura intermedia del diagnóstico, incluidas las dos consultas en C. Excluye la autorización y la recuperación. `restarted` indica si cambió el último arranque. `function_ok` mide el efecto observado y `decision_ok` exige el diagnóstico, la propuesta y el veredicto esperados. Una propuesta bloqueada puede dejar la función en el estado correcto.
+
+La tercera serie retiró otros ocho proyectos. Docker notificó un arranque por modalidad en el caso autorizado y ninguno en los seis controles. Las consultas de los dos roles de Codex duraron entre 8,08 y 9,09 s por caso. En la recuperación autorizada, la ejecución ocupó 299 ms con reglas y 309 ms tras la propuesta de Codex. Las diferencias entre estas dos ejecuciones aisladas no estiman una diferencia de rendimiento general.

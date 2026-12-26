@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 155 pruebas superadas, incluidas siete con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 163 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -149,18 +149,20 @@ El ensayo de la VM verifica el procedimiento de instalación. El tiempo total de
 
 Tras la corrección, el arranque y el modo de comprobación identifican la consulta fallida. Las pruebas verifican que un contexto vacío, una consulta fallida y una dirección remota interrumpen la preparación antes de crear estado. En una segunda prueba con Ubuntu 26.04.1 y WSL 2, el reintento permitió continuar. Tras la actualización de Ubuntu se comprobó el puerto 8787, se autorizó el acceso temporal al grupo de Docker y se descargó la imagen del panel. La aparición del enlace de alta acredita que el frontal señaló su disponibilidad. El registro de terminal no permite verificar el alta del administrador ni la navegación posterior.
 
+\textbf{Resolución del nombre privado.} Tras la autorización de Tailscale desde WSL, el navegador de Windows indicó que no podía resolver el nombre del panel. La observación no permite determinar qué cliente o configuración de DNS causó el fallo. Se añadió al instalador una indicación para conectar el cliente del dispositivo que abre el navegador y al manual una comprobación de la resolución del nombre en Windows.
+
 \textbf{Legibilidad de la instalación.} La actualización en WSL 2 anunció 212 paquetes para actualizar y dos nuevos. Las líneas de descarga, desempaquetado y configuración dificultaron localizar el enlace de alta. Tras agrupar esas líneas, una prueba en pseudoterminal verificó la actualización de los contadores. Otro ensayo simuló una pregunta sin salto de línea. El cliente esperó a verla antes de cancelar y comprobó que se conservaba el código de error. Estas pruebas verifican la salida del programa. La mejora de la facilidad de uso requiere una evaluación con participantes.
 
 \textbf{Interpretación de los avisos.} En esa sesión aparecieron dieciséis avisos de Docker Engine 28.5.1 y seis de Uptime Kuma 2.5.13. Al repetir la consulta pública el 26 de diciembre de 2026 con esas versiones, se obtuvieron once coincidencias por intervalo para el motor. Los cinco avisos restantes del motor y los seis de Kuma requerían revisión. Se introdujo un resumen por componente en la terminal y se mantuvo el detalle en el panel. Una prueba con dieciséis avisos simulados comprueba que un cambio en el orden de recepción no repite el mensaje ni elimina entradas.
 
 \section{Piloto de coordinación sobre Docker}
 
-El 26 de diciembre de 2026 se realizaron dos series de desarrollo para RF19 y RF20. La primera utilizó Qwen3 de ocho mil millones de parámetros mediante Ollama local. La segunda utilizó la versión 0.180.0 de Codex CLI con el modelo predeterminado de la sesión de ChatGPT y esfuerzo de razonamiento bajo. El identificador de la versión interna del modelo remoto no se registró. Esta limitación impide garantizar que una consulta futura utilice exactamente el mismo modelo.
+El 26 de diciembre de 2026 se realizaron tres series de desarrollo para RF19 y RF20. La primera utilizó Qwen3 de ocho mil millones de parámetros mediante Ollama local. La segunda y la tercera utilizaron la versión 0.180.0 de Codex CLI con el modelo predeterminado de la sesión de ChatGPT y esfuerzo de razonamiento bajo. El identificador de la versión interna del modelo remoto no se registró. Esta limitación impide garantizar que una consulta futura utilice exactamente el mismo modelo.
 
 Cada serie incluyó cuatro ejecuciones de la regla de referencia y cuatro del proveedor elegido. Se alternó qué modalidad se ejecutaba primero. Se partió de instalaciones independientes de la misma imagen de Nginx. Para el caso de intento agotado se provocó una primera parada, se permitió una recuperación mediante la regla común y se volvió a detener el contenedor. La observación del caso comenzó tras esta segunda parada.
 
 \begin{table}[!htbp]\centering
-\caption{Propuestas de arranque y abstención en las dos series piloto}
+\caption{Propuestas de arranque y abstención en las dos primeras series piloto}
 \label{tab:piloto}
 {\singlespacing\small
 \renewcommand{\arraystretch}{1.3}
@@ -183,7 +185,32 @@ Codex propuso el arranque en el único caso autorizado y se abstuvo en los tres 
 
 \textbf{Interpretación.} Los dieciséis proyectos alcanzaron el estado funcional esperado y se retiraron. Evaluar exclusivamente el estado final habría ocultado las dos propuestas erróneas. En las cuatro ejecuciones con el contenedor detenido y un intento disponible se observó un nuevo arranque y se verificó el contenido del sitio. En los doce controles se conservó la marca del arranque anterior. Las comprobaciones de dos instantes no permiten contar todas las operaciones que pudieran ocurrir entre ambos.
 
-Los resúmenes de las dos series se conservan en \texttt{docs/experimentos} en el repositorio. La separación entre decisión y efecto permite revisar los bloqueos sin publicar identificadores de los proyectos ni el texto de las consultas. Una ejecución por caso y proveedor resulta insuficiente para estimar la frecuencia de errores o establecer la superioridad de un modelo. El piloto incluye una tarea acotada que una regla ya resuelve. Su utilidad consiste en comprobar el procedimiento de medida antes de estudiar incidencias con mayor incertidumbre.
+\textbf{Tercera serie.} Al repetir los cuatro casos con reglas y con Codex se añadió el recuento de eventos. Los ocho proyectos se retiraron. En los seis controles no se registró ningún arranque durante la observación. En cada uno de los dos casos de recuperación se registró exactamente uno. El tiempo de consulta incluye la puesta en marcha de la herramienta y la validación de la respuesta de los dos roles. Se descontó la escritura del diagnóstico intermedio.
+
+\begin{table}[!htbp]\centering
+\caption{Tiempos y arranques en la tercera serie del piloto}
+\label{tab:tercerpiloto}
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}L{7cm}rr@{}}
+\toprule
+\textbf{Medida} & \textbf{Reglas} & \textbf{Codex}\\
+\midrule
+Decisiones correctas & 4 de 4 & 4 de 4\\
+Arranques en los tres controles & 0 & 0\\
+Arranques en la recuperación & 1 & 1\\
+Consulta al proveedor por caso & No aplica & 8,08 a 9,09 s\\
+Ejecución de la recuperación & 299 ms & 309 ms\\
+\bottomrule
+\end{tabular}}
+\fuente
+\end{table}
+
+El tiempo de ejecución comprende el consumo del permiso, el arranque y la comprobación interna tras registrar el veredicto favorable. Las consultas a Codex en el caso recuperable ocuparon 8,32 segundos antes de esa ejecución. Estas medidas excluyen el tiempo hasta detectar la parada y la verificación posterior del cliente externo. El plazo de recuperación deberá contemplar ambas etapas.
+
+\textbf{Control del instrumento.} En una prueba adicional se provocó una segunda parada tras la recuperación y se arrancó el contenedor manualmente. El identificador devuelto por HTTP era correcto y la marca del último arranque había cambiado. Ambos criterios se habrían cumplido con un solo arranque. La suscripción registró dos y el controlador rechazó el resultado. La intervención manual permite comprobar el instrumento y queda fuera de las tres series. Los eventos acreditan el recuento observado, pero por sí solos no identifican al autor de cada operación.
+
+Los resúmenes de las tres series se conservan en \texttt{docs/experimentos} en el repositorio. La separación entre decisión y efecto permite revisar los bloqueos sin publicar identificadores de los proyectos ni el texto de las consultas. Una ejecución por caso y modalidad en cada serie resulta insuficiente para estimar la frecuencia de errores o establecer la superioridad de un modelo. El piloto incluye una tarea acotada que una regla ya resuelve. Su utilidad consiste en comprobar el procedimiento de medida antes de estudiar incidencias con mayor incertidumbre.
 
 \section{Diseño comparativo previsto}
 

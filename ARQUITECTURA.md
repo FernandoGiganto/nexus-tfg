@@ -195,7 +195,7 @@ El panel mantiene el supervisor basado en reglas y el diagnóstico de solo lectu
 
 La consulta transcurre fuera del bloqueo de la instancia. Al volver, el ejecutor exige la misma instantánea en memoria y repite la sonda. Incluso si el operador anuló y volvió a conceder el permiso, la instantánea ha cambiado y se descarta la propuesta. Antes del arranque se guarda el veredicto y se persiste el intento consumido. Un fallo de escritura interrumpe la acción. La autorización registrada por sí sola no acredita una llamada al motor.
 
-El controlador examina la fecha del último arranque en Docker y comprueba por HTTP el identificador de proyecto sin consumir el diagnóstico como evidencia. Ambos verificadores usan el mismo anfitrión y motor. Una comparación de dos instantes detecta cambios del último arranque, aunque no cuenta todos los eventos intermedios. El objetivo del siguiente protocolo será recogerlos desde un observador separado.
+El controlador examina la fecha del último arranque en Docker y comprueba por HTTP el identificador de proyecto sin consumir el diagnóstico como evidencia. Ambos verificadores usan el mismo anfitrión y motor. Una comparación de dos instantes detecta cambios del último arranque, aunque no cuenta todos los eventos intermedios. La decisión 016 incorpora el recuento al segundo protocolo del piloto.
 
 # Decisión 015 · Acceso privado opcional al panel
 
@@ -206,3 +206,13 @@ El túnel SSH sigue disponible para la primera alta. Para consultas frecuentes d
 `nexus/tailnet.py` gestiona un nodo propio en espacio de usuario. Así se evita modificar la VPN, las rutas o el DNS del anfitrión. La contrapartida es otro contenedor con estado persistente. El nodo publica el puerto local de Docker. El panel comparte su espacio de red y mantiene los dos montajes originales de lectura. Serve termina TLS en el puerto 443 del nodo y reenvía al mismo puerto del bucle interno. Así, la aplicación evita abrir un segundo puerto de destino en la red privada. El umbral para puertos sin privilegios se fija en 443 dentro del espacio de red. El acceso local rechaza conexiones al bucle interno cuando se comparte la red, ya que el cliente en espacio de usuario puede reenviar allí tráfico de otros puertos. Separar las dos entradas permite restringir el alta al canal local sin deducir la procedencia de cabeceras reenviadas.
 
 La opción predeterminada conserva la instalación local. Tras la autorización interactiva se guarda la identidad verificada en `remote.json`. Un arranque posterior comprueba el mismo nodo y destino. Si falla la preparación, se retira el contenedor creado y el panel vuelve al modo local. Si Docker no confirma la retirada, se interrumpe el arranque. La opción `--local` retira la preferencia y deja la revocación del nodo en manos del propietario de la red.
+
+# Decisión 016 · Recuento de arranques en el piloto
+
+**Estado** — Aplicada al segundo protocolo del piloto.
+
+Las marcas de inicio permiten detectar que hubo un arranque. Dos arranques consecutivos también producen una marca nueva. Para comprobar el límite de RF20 se añade una suscripción a los [eventos del motor](https://docs.docker.com/reference/cli/docker/system/events/) antes de la observación inicial. El historial retrospectivo del motor es limitado. La suscripción evita tener que recuperar ese historial o sincronizar el reloj del motor con el controlador.
+
+El adaptador `scripts/pilot_events.py` consulta la versión de la API local y abre un flujo HTTP por el socket Unix. Filtra por tipo, identificador completo del contenedor y acciones `start` y `destroy`. El controlador espera la confirmación HTTP antes de decidir y lee el flujo después de retirar el proyecto. El evento de retirada permite distinguir una abstención observada de un flujo truncado. Los límites de lectura protegen frente a respuestas incompletas o excesivas. Si falla la observación se intenta la limpieza y el ensayo queda incompleto.
+
+El piloto conserva la comprobación HTTP y la comparación de marcas. El recuento aporta una medida adicional independiente de la propuesta del agente. Los tres mecanismos comparten anfitrión y confían en el motor. La suscripción cubre un solo contenedor por ensayo. No atribuye una operación a una persona ni garantiza la recepción de todos los eventos bajo saturación.

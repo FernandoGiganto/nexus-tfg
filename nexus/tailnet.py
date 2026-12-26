@@ -104,8 +104,13 @@ def _identity(cid: str, interactive: bool, previous: Identity | None) -> Identit
         if status["BackendState"] == "Running":
             return Identity(status["Self"]["DNSName"].removesuffix("."), status["Self"]["ID"])
         if status["BackendState"] in ("NeedsLogin", "Stopped") and interactive:
-            print("  ›  Autoriza el nodo en Tailscale. No compartas el enlace.", flush=True)
             name = previous.host.split(".")[0] if previous else "nexus-" + secrets.token_hex(4)
+            print(
+                f"  ›  Abre el siguiente enlace y autoriza {name} en 4 minutos."
+                "\n     Si aparece «Needs approval», usa Machines → … → Approve."
+                "\n     Mantén abierta la terminal. No compartas el enlace.",
+                flush=True,
+            )
             _interactive(
                 cid,
                 "up",
@@ -126,7 +131,7 @@ def _serve(cid: str, host: str, interactive: bool) -> None:
 
     config = configuration()
     if config == {} and interactive:
-        print("  ›  Preparando HTTPS privado. Tailscale puede pedir autorización.", flush=True)
+        print("  ›  Autoriza HTTPS si se solicita. Deja Funnel desactivado.", flush=True)
         _interactive(cid, "serve", "--bg", "--https=443", TARGET)
         config = configuration()
     # Rechazar cualquier otro destino, puerto, servicio o permiso de Funnel.

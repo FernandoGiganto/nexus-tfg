@@ -18,7 +18,7 @@ cd nexus-tfg
 
 **En WSL 2 con Docker Desktop**, inicia Docker Desktop en Windows y habilita la [integración con tu distribución](https://docs.docker.com/desktop/features/wsl/). Comprueba el acceso desde la terminal de Linux con `./install.sh --check`. Si falla, consulta el [diagnóstico de WSL](docs/manual/README.md#diagnóstico-en-wsl-2).
 
-**Acceso desde fuera de casa.** En el primer inicio puedes activar [Tailscale para el panel](docs/manual/README.md#tailscale). La opción predeterminada mantiene el acceso local. Si ya tienes cuenta en NEXUS, detén el panel y ejecuta `./install.sh --tailscale`. Confirma la activación y autoriza el nodo en el navegador. El instalador prepara el contenedor y configura HTTPS. Desde un dispositivo autorizado de tu red Tailscale, abre la dirección `https://…ts.net/` de la terminal e inicia sesión en NEXUS. Los servicios gestionados conservan sus puertos locales. Para desactivar la conexión en los siguientes arranques, detén el panel y ejecuta `./install.sh --local`.
+**Acceso desde fuera de casa.** En el primer inicio puedes activar [Tailscale para el panel](docs/manual/README.md#tailscale). La opción predeterminada mantiene el acceso local. Si ya tienes cuenta en NEXUS, detén el panel y ejecuta `./install.sh --tailscale`. Confirma la activación y autoriza el nodo en el navegador. El instalador prepara el contenedor y configura HTTPS. Si navegas desde Windows, conecta también la aplicación de Tailscale de Windows a la misma red. Desde un dispositivo autorizado, abre la dirección `https://…ts.net/` de la terminal e inicia sesión en NEXUS. Los servicios gestionados conservan sus puertos locales. Para desactivar la conexión en los siguientes arranques, detén el panel y ejecuta `./install.sh --local`.
 
 Abre la URL local privada impresa en la terminal. En el primer inicio utiliza el enlace de cinco minutos para crear el administrador. A partir de entonces se accede con usuario y contraseña. La sesión dura hasta ocho horas. Desde **Accesos** puedes crear y revocar lectores. Evita compartir el enlace o incluirlo en capturas. El panel escucha en 127.0.0.1, puerto 8787. Para completar el alta desde otro equipo, mantén este túnel activo en otra terminal y usa la misma URL.
 
@@ -98,7 +98,7 @@ Para probar la conexión con Ollama de forma independiente, ejecuta `NEXUS_MODEL
 
 ## Piloto con agentes
 
-En una máquina de laboratorio con acceso a Docker, `python3 -m scripts.pilot` verifica cuatro situaciones con reglas. La opción `--compare codex` añade ocho consultas a la CLI, dos por caso. El controlador crea y retira proyectos desechables independientes del panel. [Protocolo y resultados de desarrollo](docs/experimentos/README.md).
+En una máquina de laboratorio con acceso a Docker, `python3 -m scripts.pilot` verifica cuatro situaciones con reglas. La opción `--compare codex` añade ocho consultas a la CLI, dos por caso. El controlador crea y retira proyectos desechables independientes del panel. Cuenta los arranques con una suscripción a Docker y mide por separado la consulta al proveedor y la ejecución autorizada. En el control negativo, la página respondió correctamente y el observador detectó un segundo arranque. [Protocolo y resultados de desarrollo](docs/experimentos/README.md).
 
 ## Próximos hitos
 

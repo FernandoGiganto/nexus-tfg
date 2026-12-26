@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 ruff check nexus tests scripts
 ruff format --check nexus tests scripts
-python3 -m mypy --explicit-package-bases nexus scripts/pilot.py scripts/pilot_results.py
+python3 -m mypy --explicit-package-bases nexus scripts/pilot.py scripts/pilot_events.py scripts/pilot_results.py
 sh -n install.sh
 sh -n scripts/bootstrap.sh
 bash -n scripts/apt-progress.sh

@@ -92,13 +92,26 @@ Si el puerto está ocupado, puedes probar `NEXUS_PORT=18787 ./install.sh --check
 Esta opción permite administrar NEXUS desde el móvil o un portátil. El acceso a los sitios y aplicaciones conserva su configuración local. No abras puertos en el router.
 
 1. En el primer arranque interactivo, responde `s` a **¿Activar Tailscale?**. Pulsa Intro para continuar en local. Si ya tienes administrador, detén el panel y usa `./install.sh --tailscale` en la misma instalación. Conserva el directorio de estado y el puerto si los personalizaste.
-2. Abre en privado el enlace de autorización que muestra Tailscale. Comprueba la red y aprueba el nodo de NEXUS. Si Tailscale solicita habilitar HTTPS, revisa la autorización. El nombre DNS del nodo figurará en el [registro público de certificados](https://tailscale.com/kb/1153/enabling-https). Restringe el puerto 443 del nodo a los dispositivos o usuarios previstos mediante la política de tu red.
+2. Abre en privado el enlace de autorización que muestra Tailscale. Comprueba la red y el nombre del nodo que aparece en la terminal. Dispones de cuatro minutos para autorizarlo. Si aparece **Needs approval**, revisa el dispositivo en **Machines → … → Approve**. Habilita HTTPS si se solicita y deja **Funnel** desactivado. El nombre DNS del nodo figurará en el [registro público de certificados](https://tailscale.com/kb/1153/enabling-https). Restringe el puerto 443 del nodo a los dispositivos o usuarios previstos mediante la política de tu red.
 3. Si falta el administrador, créalo con el enlace local de cinco minutos. En el otro dispositivo, instala [Tailscale](https://tailscale.com/download), conéctalo a la misma red y abre la dirección HTTPS que aparece junto a **Tailscale**. Introduce el usuario y la contraseña de NEXUS. El enlace de alta solo funciona por el acceso local.
 4. Prueba con el móvil usando datos móviles. Comprueba que puedes iniciar sesión y que el panel muestra el proyecto. Desconecta Tailscale en el móvil y comprueba que una pestaña privada nueva ya no carga el panel. El botón para abrir el puerto local de una aplicación se oculta en HTTPS.
 
 El instalador recuerda el nodo y lo comprueba al arrancar, también con systemd. En WSL mantén activos Windows, Docker Desktop, la distribución y NEXUS. Si ves **Solo acceso local**, comprueba la conexión, la aprobación y la vigencia del nodo. Detén NEXUS y reintenta con `./install.sh --tailscale`. Si cambió el nombre o la identidad del nodo, revisa el cambio en Tailscale antes de volver a vincularlo.
 
 Para desactivar el acceso, detén NEXUS y ejecuta `./install.sh --local`. Si usas systemd, detén antes la unidad y vuelve a arrancarla después de cerrar la ejecución manual. El instalador conserva las claves locales del nodo. Para revocarlo, elimínalo también en **Machines** de la consola de Tailscale. Protege las copias del directorio de estado.
+
+#### Si Windows muestra DNS_PROBE_FINISHED_NXDOMAIN
+
+El navegador necesita resolver el nombre antes de contactar con el panel. Comprueba primero que responde la dirección local de la terminal. Mantén en marcha NEXUS. Si abres la dirección HTTPS desde Windows, instala y conecta el [cliente de Windows](https://tailscale.com/docs/install/windows) con la misma red que el nodo. El navegador y el contenedor de WSL tienen conexiones independientes.
+
+Abre PowerShell en Windows. Sustituye el ejemplo por el nombre completo de tu nodo, sin el prefijo HTTPS ni la barra final.
+
+```powershell
+tailscale status
+Resolve-DnsName -Name nexus-ejemplo.red.ts.net
+```
+
+Comprueba que el cliente ve el nodo de NEXUS. Si falla la [resolución del nombre](https://tailscale.com/docs/reference/dns-in-tailscale), revisa [MagicDNS](https://tailscale.com/docs/features/magicdns) y la aceptación del DNS de Tailscale en Windows. Si el nombre se resuelve, vuelve a probar en el navegador. Evita publicar el inventario de equipos, los enlaces de alta o las credenciales.
 
 ### Arranque persistente con systemd
 
@@ -320,6 +333,6 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba las dependencias, omite la actualización general, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto y sus límites tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales. La VM ejecuta también los cuatro casos del piloto con reglas, sin credenciales de Codex ni consultas a proveedores de modelos.
+Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto y sus límites tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales. La VM ejecuta también los cuatro casos del piloto con reglas y un control que introduce un segundo arranque manual. El observador debe detectar ese arranque aunque el sitio responda correctamente. La VM no necesita credenciales de Codex ni consulta proveedores de modelos.
 
 Antes de activar systemd se prueban la recuperación y reinstalación de Kuma y de Gitea con datos temporales y la sustitución del proyecto estático por la versión corregida de Nginx. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

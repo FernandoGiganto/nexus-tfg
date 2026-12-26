@@ -96,7 +96,11 @@ def main(*, service: bool = False) -> None:
                 notify_ready(notify)
             else:
                 if remote:
-                    print(f"\n  Tailscale · https://{remote.identity.host}/")
+                    print(
+                        f"\n  Tailscale · https://{remote.identity.host}/"
+                        "\n  Conecta Tailscale en el dispositivo donde abras el enlace."
+                        "\n  En WSL, conecta también Windows. Si falla el nombre, revisa MagicDNS."
+                    )
                     if token:
                         print("  Primero crea tu cuenta desde el enlace local.")
                 if token:

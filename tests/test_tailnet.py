@@ -65,6 +65,31 @@ class TailnetTests(unittest.TestCase):
 
     @patch("nexus.tailnet._interactive")
     @patch("nexus.tailnet.docker")
+    def test_setup_explains_approval_and_never_requests_funnel(self, run, interactive):
+        run.side_effect = [
+            CID,
+            CID,
+            '{"BackendState":"NeedsLogin"}',
+            RUNNING,
+            "{}",
+            json.dumps(SERVE),
+            CID,
+        ]
+        with self.terminal(mode="tailscale"), patch("builtins.print") as output, self.open():
+            messages = " ".join(call.args[0] for call in output.call_args_list)
+            hostname = next(
+                arg.split("=")[1]
+                for arg in interactive.call_args_list[0].args
+                if arg.startswith("--hostname=")
+            )
+            self.assertIn(hostname, messages)
+            self.assertIn("4 minutos", messages)
+            self.assertIn("Needs approval", messages)
+            self.assertIn("Funnel desactivado", messages)
+            self.assertNotIn("funnel", str(interactive.call_args_list))
+
+    @patch("nexus.tailnet._interactive")
+    @patch("nexus.tailnet.docker")
     def test_authorize_verify_persist_and_disable(self, run, interactive):
         run.side_effect = [
             CID,

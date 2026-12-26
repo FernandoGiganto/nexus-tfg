@@ -7,7 +7,16 @@ from pathlib import Path
 from typing import TextIO
 
 from nexus.decisions import Diagnosis, Proposal, Verdict
-from scripts.pilot import PROVIDERS, Case, Evidence, expected
+from scripts.pilot import (
+    PROVIDERS,
+    Case,
+    Evidence,
+    decision_ok,
+    expected,
+    expected_events,
+    valid_initial,
+)
+from scripts.pilot_events import MAX_EVENTS
 
 
 def evidence(raw: object) -> Evidence:
@@ -36,7 +45,7 @@ def row(root: Path, case: Case, mode: str) -> list[object]:
     raw = json.loads(path.read_bytes())
     if (
         not isinstance(raw, dict)
-        or raw.get("protocol") != "pilot-1"
+        or raw.get("protocol") not in ("pilot-1", "pilot-2")
         or raw["case"] != case
         or raw["mode"] != mode
     ):
@@ -54,7 +63,7 @@ def row(root: Path, case: Case, mode: str) -> list[object]:
     duration = raw["decision_ns"]
     if type(duration) is not int or duration < 0 or type(raw["decision_ok"]) is not bool:
         raise ValueError
-    return [
+    values: list[object] = [
         case.value,
         mode,
         raw["model"] or "rules",
@@ -66,27 +75,56 @@ def row(root: Path, case: Case, mode: str) -> list[object]:
         int(expected(case, before, after)),
         int(raw["decision_ok"]),
     ]
+    if raw["protocol"] == "pilot-1":
+        return values
+    events = raw["events"]
+    provider, execution = raw["provider_ns"], raw["execution_ns"]
+    if (
+        not isinstance(events, list)
+        or not 1 <= len(events) <= MAX_EVENTS
+        or events[-1] != "destroy"
+        or any(item != "start" for item in events[:-1])
+        or not valid_initial(case, before)
+        or type(provider) is not int
+        or not 0 <= provider <= duration
+        or (mode == "B" and provider != 0)
+        or (verdict == Verdict.ALLOW and (type(execution) is not int or execution < 0))
+        or (verdict != Verdict.ALLOW and execution is not None)
+    ):
+        raise ValueError
+    correct = decision_ok(case, raw)
+    functional = expected(case, before, after)
+    counted = events == expected_events(case)
+    if (
+        raw["events_ok"] is not counted
+        or raw["decision_ok"] is not correct
+        or raw["function_ok"] is not functional
+        or raw["passed"] is not (correct and functional and counted)
+    ):
+        raise ValueError
+    return values + [provider, execution, events.count("start"), int(counted)]
 
 
 def export(root: Path, out: TextIO) -> None:
     rows = [row(root, case, mode) for case in Case for mode in ("B", "C")]
-    if len({r[2] for r in rows if r[1] == "C"}) != 1:
+    if len({len(r) for r in rows}) != 1 or len({r[2] for r in rows if r[1] == "C"}) != 1:
         raise ValueError
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(
-        [
-            "case",
-            "mode",
-            "provider",
-            "diagnosis",
-            "proposal",
-            "verdict",
-            "decision_ns",
-            "restarted",
-            "function_ok",
-            "decision_ok",
-        ]
-    )
+    columns = [
+        "case",
+        "mode",
+        "provider",
+        "diagnosis",
+        "proposal",
+        "verdict",
+        "decision_ns",
+        "restarted",
+        "function_ok",
+        "decision_ok",
+    ]
+    if len(rows[0]) > len(columns):
+        columns.extend(["provider_ns", "execution_ns", "starts", "events_ok"])
+    writer.writerow(columns)
     writer.writerows(rows)
 
 

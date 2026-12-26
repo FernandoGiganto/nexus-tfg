@@ -49,7 +49,7 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 
 \textbf{CU-09. Incorporar un parche.} El propietario instala una clave de confianza e importa una revisión firmada con el panel detenido. Una firma incorrecta, una revisión caducada o una referencia de partida distinta deben dejar intacto el catálogo. Las instancias conservan su política de parcheo.
 
-\textbf{CU-10. Evaluar una propuesta de recuperación.} El responsable del laboratorio prepara una parada y permite un único arranque. Un primer rol clasifica el estado y un segundo propone una actuación. Si el responsable retira el permiso durante la consulta, la respuesta queda obsoleta. El controlador debe distinguir el rechazo de la propuesta de un arranque fallido.
+\textbf{CU-10. Evaluar una propuesta de recuperación.} El responsable del laboratorio prepara una parada y permite un único arranque. Un primer rol clasifica el estado y un segundo propone una actuación. Si el responsable retira el permiso durante la consulta, la respuesta queda obsoleta. El controlador debe distinguir el rechazo de la propuesta de un arranque fallido y detectar si se produce más de un arranque aunque el servicio se recupere.
 
 \textbf{CU-11. Acceder desde otra red.} Durante la instalación el administrador puede autorizar un nodo privado para el panel. El alta inicial de la cuenta se completa por el canal local. En el móvil, el usuario debe conectarse a la red privada e iniciar sesión en NEXUS. Si el nodo cambia de identidad, el panel debe conservar el acceso local y rechazar la conexión remota.
 
@@ -86,7 +86,7 @@ RF16 & OE1, OE2 & Aplicar solo parches autorizados y conservar el original ante 
 RF17 & OE1, OE2 & Crear perfiles con recursos acotados, permisos y estado independientes & Pasarela, Chromium e inspección de Docker\\ \addlinespace[3pt]
 RF18 & OE2 & Incorporar revisiones firmadas sin alterar el catálogo ante un rechazo & Firmas locales y manifiestos de prueba\\ \addlinespace[3pt]
 RF19 & OE2, OE3 & Separar diagnóstico, propuesta y autorización de un arranque & Dos roles, propuestas contradictorias y cambios de permiso\\ \addlinespace[3pt]
-RF20 & OE4 & Contrastar la decisión con el efecto observado por un cliente independiente & Piloto sobre Docker y resumen de cada serie\\ \addlinespace[3pt]
+RF20 & OE4 & Contrastar la decisión con el resultado funcional y el número de arranques & Cliente HTTP, eventos de Docker y control de doble arranque\\ \addlinespace[3pt]
 RF21 & OE1 & Habilitar el panel en una red privada con autorización y mantener el alta local & Nodo aislado en Docker, origen simulado y prueba entre equipos pendiente\\ \addlinespace[3pt]
 RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[3pt]
 RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace[3pt]

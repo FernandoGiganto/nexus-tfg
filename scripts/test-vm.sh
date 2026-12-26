@@ -67,7 +67,8 @@ mkfifo answers
 exec 3<>answers
 ./install.sh < answers >startup.log 2>&1 &
 launcher=$!
-printf 's\ny\n' >&3
+# Aceptar las dependencias y conservar la versión base del sistema para el ensayo.
+printf 's\nn\ny\n' >&3
 for _ in {1..120}; do
     if grep -q 'grupo docker mediante sudo' startup.log; then
         printf 's\n' >&3
@@ -85,6 +86,12 @@ if ! grep -q 'Acceso privado' startup.log; then
     grep -vE 'Acceso privado|http://127.0.0.1' startup.log | tail -25
     exit 1
 fi
+for step in 'Actualizando los índices' 'APT · Instalando' 'Conectando al motor' 'Iniciando el panel'; do
+    grep -Fq "$step" startup.log
+    echo "Fase verificada · $step"
+done
+# Resolver la actualización completa sin alterar el sistema base del ensayo.
+sudo apt-get --simulate --no-remove --with-new-pkgs upgrade >upgrade.log
 python3 -c 'from urllib.request import urlopen; assert b"NEXUS" in urlopen("http://127.0.0.1:8787/").read()'
 python3 scripts/vm_panel.py register
 kill -TERM "$launcher"

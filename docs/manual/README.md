@@ -4,7 +4,7 @@
 
 ## 1. Preparar una máquina de laboratorio
 
-Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. El primer destino de instalación automática es Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El camino con dependencias ya presentes se ha probado en Debian 13. La [instalación en VM limpia](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51855494884) verificó la persistencia de Kuma al reinstalar, el arranque del panel y la recuperación de un sitio Nginx mientras el otro seguía detenido tras reiniciar Ubuntu.
+Usa una VM Linux privada con Git, una cuenta ordinaria y acceso a los registros de imágenes. La instalación de referencia usa Ubuntu Server 24.04 con sudo y el componente Universe de APT disponible. El instalador también admite preparar paquetes en Ubuntu 22.04 y 26.04 cuando los repositorios los ofrecen. En estas dos versiones se ha simulado la gestión de paquetes. El camino con dependencias ya presentes se ha probado en Debian 13. La [instalación en VM limpia](https://github.com/FernandoGiganto/nexus-tfg/actions/runs/51855494884) verificó la persistencia de Kuma al reinstalar, el arranque del panel y la recuperación de un sitio Nginx mientras el otro seguía detenido tras reiniciar Ubuntu.
 
 El repositorio es privado y requiere una cuenta autorizada. No escribas credenciales en la URL.
 
@@ -19,12 +19,22 @@ Para inspeccionar antes de arrancar, usa `./install.sh --check`. Si faltan depen
 | Situación | Qué hace el instalador |
 |---|---|
 | Python 3.10 o posterior, Docker y Compose disponibles | Comprueba el puerto, la ruta de estado y el acceso al motor |
-| Faltan dependencias en Ubuntu 24.04 | Indica los paquetes pendientes y pregunta antes de actualizar índices e instalar mediante APT |
+| Faltan dependencias en una versión de Ubuntu admitida | Indica los paquetes pendientes y pregunta antes de actualizar índices e instalar mediante APT |
 | Docker de otro proveedor sin Compose | Se detiene para evitar mezclar paquetes de orígenes diferentes |
 | Usuario sin escritura sobre el socket convencional | Puede ofrecer iniciar el proceso con el grupo docker mediante sudo. Esta autorización concede control sobre el anfitrión durante la ejecución |
 | Otra distribución sin dependencias | Muestra los requisitos pendientes y se detiene |
 
 En Ubuntu se utilizan los paquetes de la distribución [docker.io](https://packages.ubuntu.com/noble/docker.io) y [docker-compose-v2](https://packages.ubuntu.com/noble/docker-compose-v2). Revisa los cambios que propone APT. Puedes cancelar antes de instalar. El script no modifica permanentemente los grupos del usuario. Consulta las [implicaciones del acceso al motor](https://docs.docker.com/engine/install/linux-postinstall/).
+
+### Primer arranque en Ubuntu
+
+1. Ejecuta `./install.sh` como usuario habitual. La terminal muestra la distribución, comprueba el contexto Docker y enumera los paquetes que faltan. Si necesitas instalarlos, responde `s` a la pregunta sobre APT.
+2. Elige si quieres actualizar también Ubuntu. Con `s`, el instalador actualiza los índices y solicita a APT las actualizaciones disponibles que se puedan aplicar sin retirar paquetes. Con `n`, continúa con las dependencias que hayas autorizado. Si ya hay administrador y se cumplen los requisitos, el arranque omite esta pregunta.
+3. Revisa las propuestas de APT en la terminal. La actualización puede reiniciar servicios. Si Ubuntu señala que el equipo necesita reiniciarse, programa el reinicio cuando puedas detenerlo. NEXUS no reinicia la máquina.
+4. El instalador muestra las versiones, comprueba el puerto y el estado, y conecta con Docker. Si el motor de Ubuntu está detenido y falta el socket convencional, puede ofrecer iniciar el servicio mediante systemd. La solicitud de acceso al grupo docker es independiente.
+5. Docker descarga la imagen del panel si falta. Espera al mensaje **Acceso privado** antes de abrir el navegador. Los servicios del catálogo se descargan cuando los elijas.
+
+Si APT falla, revisa el último mensaje y vuelve a ejecutar el instalador tras resolver el problema. Los paquetes ya instalados se detectarán en la siguiente ejecución.
 
 ### Diagnóstico en WSL 2
 
@@ -39,7 +49,7 @@ docker compose version
 
 La primera orden debe indicar un socket Unix local. La segunda debe mostrar tanto el cliente como el servidor. Si solo aparece el cliente, comprueba el motor y los permisos. Evita publicar la salida completa o el enlace privado del panel.
 
-Si usas Docker Desktop, abre **Settings → Resources → WSL Integration** en Windows. Activa la distribución que utilizas y aplica los cambios. Docker recomienda [evitar dos instalaciones en la misma distribución](https://docs.docker.com/desktop/features/wsl/). Si ya usas Desktop y NEXUS ofrece instalar Docker con APT, cancela y revisa la integración.
+Si usas Docker Desktop, abre **Settings → Resources → WSL Integration** en Windows. Activa la distribución que utilizas y aplica los cambios. Si el instalador te ofrece reintentar, responde `s` después de aplicar los cambios. Docker recomienda [evitar dos instalaciones en la misma distribución](https://docs.docker.com/desktop/features/wsl/). Si ya usas Desktop y NEXUS ofrece instalar Docker con APT, cancela y revisa la integración.
 
 Cuando aparezca «Motor Docker local accesible», ejecuta `./install.sh` y mantén la terminal abierta. La prueba automática de instalación completa se realiza en Ubuntu Server con QEMU. La regresión de WSL simula la respuesta de la CLI.
 
@@ -279,7 +289,7 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 
 En **Actions → Instalación en VM limpia → Run workflow**, selecciona la revisión que quieres comprobar. El ensayo usa una VM QEMU desechable en un runner de GitHub. La máquina recibe los archivos de la revisión por un archivo de Git, sin credenciales del repositorio. El registro conserva la versión y el resumen SHA-256 de la imagen.
 
-Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba la instalación, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
+Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba las dependencias, omite la actualización general, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
 Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto y sus límites tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales. La VM ejecuta también los cuatro casos del piloto con reglas, sin credenciales de Codex ni consultas a proveedores de modelos.
 

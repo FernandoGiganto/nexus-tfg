@@ -30,7 +30,9 @@ Una tercera opción consistiría en guardar cada operación pendiente y contrast
 
 \section{Alta guiada y principio de mínimo privilegio}
 
-El instalador separa la comprobación de requisitos, la preparación de paquetes y el arranque. En el navegador se han definido dos órdenes de alta sin argumentos libres. Una instala en observación y la otra solicita un arranque futuro condicionado a una primera verificación correcta. Frente a instalar y conceder el permiso en dos solicitudes HTTP independientes, la orden única permite al ejecutor controlar el orden de las operaciones incluso si el navegador se cierra durante el despliegue.
+El instalador anuncia en la terminal la comprobación de requisitos, la preparación de paquetes y el arranque. La instalación de dependencias y la actualización de Ubuntu requieren decisiones independientes. Esta distinción permite preparar el laboratorio sin modificar otros servicios mediante una actualización general. APT muestra las operaciones previstas y rechaza las que impliquen retirar paquetes. Si falla la actualización de índices, se interrumpe el proceso. El administrador decide cuándo atender un aviso de reinicio.
+
+En el navegador se han definido dos órdenes de alta sin argumentos libres. Una instala en observación y la otra solicita un arranque futuro condicionado a una primera verificación correcta. Frente a instalar y conceder el permiso en dos solicitudes HTTP independientes, la orden única permite al ejecutor controlar el orden de las operaciones incluso si el navegador se cierra durante el despliegue.
 
 \captura{asistente}{Selección inicial de política}
 

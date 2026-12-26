@@ -10,23 +10,34 @@ from nexus.preflight import check
 
 
 class InstallerTests(unittest.TestCase):
-    def plan(self, platform="ubuntu:24.04", mode="run", answer="s", docker=False):
+    def plan(
+        self,
+        platform="ubuntu:24.04",
+        mode="run",
+        answer="s",
+        docker=False,
+        installed=False,
+        failure="",
+    ):
         with tempfile.TemporaryDirectory() as folder:
+            if installed:
+                (Path(folder) / "accounts.json").touch()
             # La ruta solo contiene dobles de prueba. Nunca puede ejecutar APT real.
             for name in ["sudo", "docker", "python3"] if docker else ["sudo"]:
                 path = Path(folder) / name
-                path.write_text('#!/bin/sh\necho "TEST $*"\n')
+                path.write_text('#!/bin/sh\necho "TEST $*"\n[ "$2" != "$FAIL_STEP" ]\n')
                 path.chmod(0o700)
             return subprocess.run(
                 [
                     "/bin/sh",
                     "-ec",
-                    '. ./scripts/bootstrap.sh; prepare_packages "$1" "$2"',
+                    '. ./scripts/bootstrap.sh; mode=original; prepare_packages "$1" "$2"; '
+                    'test "$mode" = original',
                     "test",
                     platform,
                     mode,
                 ],
-                env={"PATH": folder},
+                env={"PATH": folder, "NEXUS_STATE": folder, "FAIL_STEP": failure},
                 input=answer + "\n",
                 text=True,
                 capture_output=True,
@@ -48,6 +59,36 @@ class InstallerTests(unittest.TestCase):
         result = self.plan(docker=True, platform="debian:13")
         self.assertEqual(result.returncode, 0)
         self.assertNotIn("apt-get", result.stdout)
+
+    def test_upgrade_requires_separate_consent_and_runs_before_dependencies(self):
+        for version in ("22.04", "24.04", "26.04"):
+            with self.subTest(version=version):
+                plan = self.plan(platform="ubuntu:" + version, answer="s\ns")
+                self.assertEqual(plan.returncode, 0, plan.stderr)
+                output = plan.stdout
+                update = output.index("TEST apt-get update --error-on=any")
+                upgrade = output.index("TEST apt-get --no-remove --with-new-pkgs upgrade")
+                install = output.index("TEST apt-get --no-remove install")
+                self.assertLess(update, upgrade)
+                self.assertLess(upgrade, install)
+                self.assertIn("APT · Instalando", output)
+        self.assertNotIn("upgrade", self.plan(answer="s\nn").stdout)
+
+    def test_optional_upgrade_only_on_fresh_run_when_dependencies_present(self):
+        result = self.plan(docker=True, answer="s")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("upgrade", result.stdout)
+        self.assertNotIn("install", result.stdout)
+        for option in (dict(answer="n"), dict(mode="--check"), dict(installed=True)):
+            result = self.plan(docker=True, **option)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn("TEST apt-get", result.stdout)
+
+    def test_failed_apt_update_stops_before_upgrade_and_install(self):
+        plan = self.plan(answer="s\ns", failure="update")
+        self.assertNotEqual(plan.returncode, 0)
+        self.assertIn("índices", plan.stderr)
+        self.assertNotIn("--no-remove", plan.stdout)
 
     @patch("nexus.preflight.socket.socket")
     def test_port_conflict_no_writes(self, socket):
@@ -135,6 +176,59 @@ class InstallerTests(unittest.TestCase):
                 result = self.inspect_context(reply, status, "--check", wsl=False)
                 self.assertIn("docker context inspect", result.stderr)
                 self.assertNotIn("WSL", result.stderr)
+
+    def test_wsl_retry_inspects_context_again_after_confirmation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = subprocess.run(
+                [
+                    "/bin/sh",
+                    "-eu",
+                    "-c",
+                    """
+                    . ./scripts/bootstrap.sh
+                    mode=run
+                    docker() {
+                        if [ ! -f "$FLAG" ]; then
+                            : > "$FLAG"
+                            return 1
+                        fi
+                        echo unix:///var/run/docker.sock
+                    }
+                    inspect_context
+                    require_local_endpoint "$endpoint"
+                    echo "$endpoint"
+                    """,
+                ],
+                input="s\n",
+                env={"FLAG": folder + "/first", "WSL_DISTRO_NAME": "Ubuntu"},
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Reintentar", result.stderr)
+            self.assertIn("unix:///var/run/docker.sock", result.stdout)
+
+    def test_native_service_start_requires_confirmation(self):
+        for answer in ("n", "s"):
+            with self.subTest(answer=answer):
+                result = subprocess.run(
+                    [
+                        "/bin/sh",
+                        "-eu",
+                        "-c",
+                        """
+                        . ./scripts/bootstrap.sh
+                        sudo() { echo "$*"; }
+                        offer_engine_start
+                        """,
+                    ],
+                    env={"PATH": "/nonexistent"},
+                    input=answer + "\n",
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode == 0, answer == "s")
+                self.assertEqual("systemctl start docker.service" in result.stdout, answer == "s")
 
     def test_wsl_still_requires_local_endpoint(self):
         result = self.inspect_context("tcp://example.invalid:2375", 0)

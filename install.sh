@@ -23,14 +23,11 @@ if [ "$mode" = --enable-service ] || [ "$mode" = --disable-service ]; then
 fi
 . /etc/os-release
 printf 'NEXUS · %s\n' "${PRETTY_NAME:-Linux}"
+printf '%s\n' "Comprobando el contexto local de Docker…"
 [ -z "${DOCKER_HOST:-}" ] || require_local_endpoint "$DOCKER_HOST"
 if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "${DOCKER_HOST:-}" ]; then
     if command -v docker >/dev/null; then
-        # La CLI puede escribir el aviso en stdout, capturado por la asignación.
-        if ! endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || [ -z "$endpoint" ]; then
-            docker_hint
-            fail "No se pudo leer el contexto de Docker. Comprueba 'docker context inspect' y 'docker version'."
-        fi
+        inspect_context
     else
         docker_hint
         [ -z "${DOCKER_CONTEXT:-}" ] || fail "No se puede validar el contexto Docker."
@@ -42,14 +39,20 @@ fi
 require_local_endpoint "$endpoint"
 unset DOCKER_CONTEXT
 export DOCKER_HOST="$endpoint"
+printf '%s\n' "Revisando dependencias…"
 if [ "$mode" = --link-project ]; then
     prepare_packages "$ID:${VERSION_ID:-}" --check
 else
     prepare_packages "$ID:${VERSION_ID:-}" "$mode"
 fi
-python3 --version
-docker compose version
+python3 --version || fail "No se pudo ejecutar Python 3."
+docker compose version || fail "No se pudo ejecutar Docker Compose."
+printf '%s\n' "Comprobando el puerto y el directorio de estado…"
 python3 -B -m nexus.preflight
+printf '%s\n' "Conectando al motor Docker…"
+if [ "$mode" = run ]; then
+    start_local_engine
+fi
 if ! docker info >/dev/null 2>&1; then
     docker_hint
     [ "$mode" != "--check" ] || fail "El usuario no tiene acceso al motor Docker o el servicio está detenido."
@@ -58,6 +61,7 @@ if ! docker info >/dev/null 2>&1; then
         fail "Comprueba el servicio Docker y el acceso al socket local."
     printf '%s\n' "El grupo docker permite controlar el anfitrión. Solo se usará en este proceso, sin cambiar tu cuenta."
     confirm_change "¿Arrancar NEXUS con el grupo docker mediante sudo?" || fail "Inicio cancelado."
+    printf '%s\n' "Docker · Solicitando acceso temporal…"
     # sudo autoriza setpriv. Python se inicia con el UID original y sin elevar privilegios.
     [ -x /usr/bin/setpriv ] || fail "Se necesita setpriv de util-linux."
     exec sudo -- /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs \

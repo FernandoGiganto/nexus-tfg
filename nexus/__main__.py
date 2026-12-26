@@ -98,6 +98,8 @@ def main(*, service: bool = False) -> None:
             )
 
         try:
+            if not service:
+                print("Iniciando el panel. Docker descargará la imagen si falta…", flush=True)
             serve_panel(port, ready)
         except KeyboardInterrupt:
             logging.info("Cerrando el panel")

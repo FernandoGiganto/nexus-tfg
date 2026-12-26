@@ -120,6 +120,36 @@ class BulletinTests(unittest.TestCase):
         self.assertEqual(agent.reports(item)[0]["notices"], [])
         self.assertEqual(read.call_count, 3)
 
+    @patch("nexus.security.fetch")
+    @patch("nexus.security.time.monotonic")
+    def test_summary_separates_uncertainty_and_retains_details(self, clock, read):
+        agent = SecurityAgent()
+        item = component(NGINX, NGINX.image)
+        notices = [
+            Notice(f"CVE-2026-{index:04}", "https://nginx.org", "high", None, index >= 11)
+            for index in range(16)
+        ]
+        read.return_value = notices
+        clock.return_value = 0
+        with self.assertLogs(level="WARNING") as logs:
+            agent.check(item)
+            clock.return_value = INTERVAL
+            read.return_value = list(reversed(notices))
+            agent.check(item)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("11 coincidencias por versión · 5 por verificar", logs.output[0])
+        self.assertNotIn("CVE-", logs.output[0])
+        self.assertEqual(len(agent.reports(item)[0]["notices"]), 16)
+
+    @patch("nexus.security.fetch")
+    def test_uncertain_critical_notice_is_visible_without_claiming_a_match(self, read):
+        read.return_value = [Notice(KEY, "https://nginx.org", "critical", None, True)]
+        with self.assertLogs(level="WARNING") as logs:
+            SecurityAgent().check(component(NGINX, NGINX.image))
+        self.assertIn("1 por verificar", logs.output[0])
+        self.assertIn("crítica", logs.output[0])
+        self.assertNotIn("coincidencia", logs.output[0])
+
     @patch("nexus.security.platform", return_value=[])
     def test_worker_stops_with_panel(self, versions):
         stop = Mock()

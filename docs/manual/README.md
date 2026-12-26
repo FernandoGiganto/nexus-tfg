@@ -55,7 +55,7 @@ Cuando aparezca «Motor Docker local accesible», ejecuta `./install.sh` y mant�
 
 ## 2. Registrar el administrador y gestionar el acceso
 
-Conserva la terminal abierta. En el primer inicio, el enlace privado permite crear un administrador durante cinco minutos. Elige un nombre de 3 a 32 caracteres que empiece por una letra minúscula y contenga únicamente letras de la a a la z, números, guiones o guiones bajos. Utiliza una contraseña única de 15 a 128 caracteres y guárdala en tu gestor de contraseñas.
+Conserva la terminal abierta. En el primer inicio, el enlace privado permite crear un administrador durante cinco minutos. Si compartes el enlace antes de registrar tu cuenta, detén el panel con Ctrl+C y ejecuta de nuevo `./install.sh`. Utiliza el enlace recién generado. Al completar el alta, el enlace se invalida. Si aparece una cuenta que desconoces, detén el ensayo y revisa el estado antes de continuar. Elige un nombre de 3 a 32 caracteres que empiece por una letra minúscula y contenga únicamente letras de la a a la z, números, guiones o guiones bajos. Utiliza una contraseña única de 15 a 128 caracteres y guárdala en tu gestor de contraseñas.
 
 ![Alta de la cuenta inicial](capturas/alta.png)
 
@@ -149,6 +149,10 @@ Con el modelo local configurado y un servicio instalado, marca **Preguntar a…*
 El asistente muestra hasta seis intercambios. Cada pregunta es independiente. Cambiar de servicio, instalar, retirar, recargar la página o cerrar sesión borra la conversación de la vista. Los eventos del servicio se conservan por separado.
 
 ### Agente de seguridad
+
+La terminal agrupa los avisos por componente y versión. Si llega una novedad, la línea resume el conjunto actual. Las coincidencias por versión y los avisos por verificar se cuentan por separado. Una alerta de gravedad crítica se indica incluso si la aplicación del aviso está por confirmar. El detalle se conserva en el panel mientras se ejecuta NEXUS.
+
+Con Docker Desktop en WSL, revisa las [actualizaciones de Docker Desktop](https://docs.docker.com/desktop/settings-and-maintenance/settings/#updates) en Windows. Actualizar Ubuntu mediante APT solo actúa en la distribución. Para comprobar qué versión sirve las peticiones, usa `docker version --format '{{.Server.Version}}'` desde una cuenta con acceso al motor, o consulta Docker Engine en el panel. Programa la interrupción de los contenedores antes de actualizar.
 
 1. Entra como administrador y despliega **Seguridad**. El servicio seleccionado se identifica por su imagen verificada. También se consulta la versión de Docker Engine y Compose. La vigilancia sigue funcionando con el navegador cerrado mientras NEXUS esté en ejecución. Usa systemd para mantenerla después de reiniciar la VM.
 2. Despliega cada componente para revisar la hora de consulta, los identificadores y los enlaces a la fuente. Las coincidencias indican que la versión entra en el intervalo publicado. **Verificar versión** significa que el formato o las correcciones publicadas requieren revisión manual. Comprueba los módulos activos y los posibles parches de tu distribución antes de concluir que el aviso te afecta.

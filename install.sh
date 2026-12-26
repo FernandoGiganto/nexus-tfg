@@ -54,11 +54,12 @@ if [ "$mode" = run ]; then
     start_local_engine
 fi
 if ! docker info >/dev/null 2>&1; then
-    docker_hint
-    [ "$mode" != "--check" ] || fail "El usuario no tiene acceso al motor Docker o el servicio está detenido."
-    [ "$endpoint" = unix:///var/run/docker.sock ] && [ -S /var/run/docker.sock ] &&
-        [ ! -w /var/run/docker.sock ] && command -v sudo >/dev/null ||
+    if [ "$endpoint" != unix:///var/run/docker.sock ] || [ ! -S /var/run/docker.sock ] || [ -w /var/run/docker.sock ]; then
+        docker_hint
         fail "Comprueba el servicio Docker y el acceso al socket local."
+    fi
+    [ "$mode" != "--check" ] || fail "La cuenta no tiene acceso de escritura al socket Docker. Ejecuta ./install.sh para revisar el acceso temporal."
+    command -v sudo >/dev/null || fail "El acceso temporal al grupo docker requiere sudo."
     printf '%s\n' "El grupo docker permite controlar el anfitrión. Solo se usará en este proceso, sin cambiar tu cuenta."
     confirm_change "¿Arrancar NEXUS con el grupo docker mediante sudo?" || fail "Inicio cancelado."
     printf '%s\n' "Docker · Solicitando acceso temporal…"

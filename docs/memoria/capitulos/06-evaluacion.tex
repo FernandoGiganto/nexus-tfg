@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 139 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 141 pruebas superadas, incluidas seis con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -145,7 +145,9 @@ El ensayo de la VM verifica el procedimiento de instalación. El tiempo total de
 
 \textbf{Diagnóstico de arranque en WSL 2.} En una primera prueba en Windows, el instalador devolvió el control a la terminal sin mostrar la cabecera. Para estudiar RF01 se sustituyó el cliente Docker por un programa que escribió un aviso en la salida estándar y terminó con código 1. El instalador capturó el aviso al consultar el contexto y salió sin mostrarlo. El ensayo reproduce el síntoma, aunque se desconoce la respuesta del cliente original.
 
-Tras la corrección, el arranque y el modo de comprobación identifican la consulta fallida. Las pruebas verifican que un contexto vacío, una consulta fallida y una dirección remota interrumpen la preparación antes de crear estado. Queda pendiente comprobar el recorrido completo en WSL 2.
+Tras la corrección, el arranque y el modo de comprobación identifican la consulta fallida. Las pruebas verifican que un contexto vacío, una consulta fallida y una dirección remota interrumpen la preparación antes de crear estado. En una segunda prueba con Ubuntu 26.04.1 y WSL 2, el reintento permitió continuar. Tras la actualización de Ubuntu se comprobó el puerto 8787, se autorizó el acceso temporal al grupo de Docker y se descargó la imagen del panel. La aparición del enlace de alta acredita que el frontal señaló su disponibilidad. El registro de terminal no permite verificar el alta del administrador ni la navegación posterior.
+
+\textbf{Interpretación de los avisos.} En esa sesión aparecieron dieciséis avisos de Docker Engine 28.5.1 y seis de Uptime Kuma 2.5.13. Al repetir la consulta pública el 26 de diciembre de 2026 con esas versiones, se obtuvieron once coincidencias por intervalo para el motor. Los cinco avisos restantes del motor y los seis de Kuma requerían revisión. Se introdujo un resumen por componente en la terminal y se mantuvo el detalle en el panel. Una prueba con dieciséis avisos simulados comprueba que un cambio en el orden de recepción no repite el mensaje ni elimina entradas.
 
 \section{Piloto de coordinación sobre Docker}
 

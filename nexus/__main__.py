@@ -7,7 +7,7 @@ import sys
 import threading
 from pathlib import Path
 
-from .access import Access
+from .access import LINK_SECONDS, Access
 from .accounts import Accounts
 from .application import Lab, Unavailable
 from .domain import ServiceId
@@ -91,6 +91,11 @@ def main(*, service: bool = False) -> None:
             if service and notify:
                 notify_ready(notify)
             else:
+                if token:
+                    print(
+                        f"Alta de administrador · Enlace de un solo uso · {LINK_SECONDS // 60} min"
+                        "\nNo compartas el enlace ni lo incluyas en capturas o registros."
+                    )
                 print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
 
             return Gateway(

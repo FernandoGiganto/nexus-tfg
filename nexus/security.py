@@ -57,6 +57,20 @@ def platform() -> list[Component]:
     return items
 
 
+def notice_summary(notices: tuple[Notice, ...]) -> str:
+    pending = sum(n.uncertain for n in notices)
+    matches = len(notices) - pending
+    parts = []
+    if matches:
+        noun = "coincidencia" if matches == 1 else "coincidencias"
+        parts.append(f"{matches} {noun} por versión")
+    if pending:
+        parts.append(f"{pending} por verificar")
+    if any(n.severity == "critical" for n in notices):
+        parts.append("Hay avisos de gravedad crítica")
+    return " · ".join(parts)
+
+
 class SecurityAgent:
     def __init__(self) -> None:
         self._reports: dict[Component, Bulletin] = {}
@@ -77,11 +91,13 @@ class SecurityAgent:
                 logging.warning("Seguridad · no se pudieron comprobar los avisos de %s", item.name)
         else:
             report = Bulletin(notices, int(time.time()), False, time.monotonic() + INTERVAL)
-            for notice in notices:
-                if notice not in previous.notices:
-                    logging.warning(
-                        "Seguridad · revisar %s %s · %s", item.name, item.version, notice.identifier
-                    )
+            if set(notices) - set(previous.notices):
+                logging.warning(
+                    "Seguridad · %s %s · %s · Detalles en el panel",
+                    item.name,
+                    item.version,
+                    notice_summary(notices),
+                )
         with self._lock:
             self._reports[item] = report
 

@@ -86,7 +86,7 @@ if ! grep -q 'Acceso privado' startup.log; then
     grep -vE 'Acceso privado|http://127.0.0.1' startup.log | tail -25
     exit 1
 fi
-for step in 'Actualizando los índices' 'APT · Instalando' 'Conectando al motor' 'Iniciando el panel'; do
+for step in 'Actualizando los índices' 'APT · Instalando' 'Conectando al motor' 'Iniciando el panel' 'No compartas el enlace'; do
     grep -Fq "$step" startup.log
     echo "Fase verificada · $step"
 done

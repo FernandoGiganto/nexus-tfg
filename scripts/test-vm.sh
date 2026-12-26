@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 work=$(mktemp -d)
-git archive HEAD install.sh scripts/bootstrap.sh scripts/vm_panel.py scripts/pilot.py scripts/pilot_results.py nexus web tests > "$work/source.tar"
+git archive HEAD install.sh scripts/bootstrap.sh scripts/apt-progress.sh scripts/vm_panel.py scripts/pilot.py scripts/pilot_results.py nexus web tests > "$work/source.tar"
 cd "$work"
 image=noble-server-cloudimg-amd64.img
 base=https://cloud-images.ubuntu.com/noble/current
@@ -86,10 +86,14 @@ if ! grep -q 'Acceso privado' startup.log; then
     grep -vE 'Acceso privado|http://127.0.0.1' startup.log | tail -25
     exit 1
 fi
-for step in 'Actualizando los índices' 'APT · Instalando' 'Conectando al motor' 'Iniciando el panel' 'No compartas el enlace'; do
+for step in 'Actualizando los índices' 'APT · Instalando' 'Preparación con APT completada' 'Iniciando el panel' 'No compartas el enlace'; do
     grep -Fq "$step" startup.log
     echo "Fase verificada · $step"
 done
+if grep -Eq '^(Get:[0-9]+ |Setting up |Unpacking |[[:xdigit:]]+: Pull complete)' startup.log; then
+    echo 'La salida compacta contiene mensajes repetitivos de APT o Docker.' >&2
+    exit 1
+fi
 # Resolver la actualización completa sin alterar el sistema base del ensayo.
 sudo apt-get --simulate --no-remove --with-new-pkgs upgrade >upgrade.log
 python3 -c 'from urllib.request import urlopen; assert b"NEXUS" in urlopen("http://127.0.0.1:8787/").read()'

@@ -39,6 +39,9 @@ def notify_ready(address: str) -> None:
 
 
 def main(*, service: bool = False) -> None:
+    verbose = service or os.getenv("NEXUS_VERBOSE") == "1"
+    if not verbose:
+        logging.basicConfig(format="  !  %(message)s")
     directory = state_directory()
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     os.umask(0o077)
@@ -93,10 +96,14 @@ def main(*, service: bool = False) -> None:
             else:
                 if token:
                     print(
-                        f"Alta de administrador · Enlace de un solo uso · {LINK_SECONDS // 60} min"
-                        "\nNo compartas el enlace ni lo incluyas en capturas o registros."
+                        f"\n  Alta de administrador · Un solo uso · {LINK_SECONDS // 60} min"
+                        "\n  No compartas el enlace ni lo incluyas en capturas."
                     )
-                print(f"Acceso privado · http://127.0.0.1:{port}/{fragment}", flush=True)
+                print(
+                    f"\n  Acceso privado\n  http://127.0.0.1:{port}/{fragment}\n"
+                    "\n  Ctrl+C para detener NEXUS.\n",
+                    flush=True,
+                )
 
             return Gateway(
                 labs, Access(accounts, token), os.getenv("NEXUS_MODEL"), security, registry
@@ -104,8 +111,8 @@ def main(*, service: bool = False) -> None:
 
         try:
             if not service:
-                print("Iniciando el panel. Docker descargará la imagen si falta…", flush=True)
-            serve_panel(port, ready)
+                print("  ›  Iniciando el panel…", flush=True)
+            serve_panel(port, ready, verbose=verbose)
         except KeyboardInterrupt:
             logging.info("Cerrando el panel")
         finally:

@@ -10,12 +10,13 @@ ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e"
 
 
-def command(port: int) -> list[str]:
+def command(port: int, *, verbose: bool = False) -> list[str]:
     if not 1024 <= port <= 65535:
         raise ValueError("Puerto del panel fuera del intervalo 1024–65535")
     return [
         "docker",
         "run",
+        *([] if verbose else ["--quiet"]),
         "--rm",
         "-i",
         "--init",
@@ -40,9 +41,12 @@ def command(port: int) -> list[str]:
     ]
 
 
-def serve_panel(port: int, ready: Callable[[], Gateway]) -> None:
+def serve_panel(port: int, ready: Callable[[], Gateway], *, verbose: bool = False) -> None:
     with subprocess.Popen(
-        command(port), stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True
+        command(port, verbose=verbose),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        start_new_session=True,
     ) as process:
         assert process.stdin and process.stdout
         try:

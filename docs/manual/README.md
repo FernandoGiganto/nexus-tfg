@@ -36,6 +36,18 @@ En Ubuntu se utilizan los paquetes de la distribución [docker.io](https://packa
 
 Si APT falla, revisa el último mensaje y vuelve a ejecutar el instalador tras resolver el problema. Los paquetes ya instalados se detectarán en la siguiente ejecución.
 
+### Salida de terminal
+
+`./install.sh` muestra el paso actual y resume las líneas repetidas de APT en español e inglés. Durante la instalación verás los contadores de descargas, desempaquetado y configuración en una línea que se actualiza. Las preguntas de APT y sudo siguen activas. La descarga de Docker omite el progreso de cada capa. El enlace de registro se muestra en su propia línea. Evita compartirlo.
+
+| Orden | Cuándo usarla |
+|---|---|
+| `./install.sh --verbose` | Ver el listado completo de paquetes y el detalle de las descargas desde el inicio |
+| `NO_COLOR=1 ./install.sh` | Mantener el progreso sin color |
+| `NEXUS_NERD=1 ./install.sh` | Usar los iconos si tu terminal tiene OpenMono Nerd o una fuente Nerd compatible |
+
+La tipografía y el fondo se eligen en el emulador de terminal. El instalador conserva esa configuración. Si la salida está redirigida o la terminal es básica, NEXUS imprime líneas simples. Sin Bash, APT conserva su salida habitual. El modo detallado vuelve a ejecutar el instalador con las mismas comprobaciones y permisos. NEXUS no guarda una copia del registro de terminal.
+
 ### Diagnóstico en WSL 2
 
 Si el instalador vuelve al prompt antes de mostrar la cabecera en una revisión anterior, actualiza el clon con `git pull --ff-only`. Desde la misma distribución en la que has clonado el repositorio, ejecuta las comprobaciones por separado.

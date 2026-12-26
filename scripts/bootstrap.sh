@@ -1,11 +1,40 @@
 # Funciones POSIX para preparar el anfitrión. No ejecutar este archivo directamente.
+# La fuente y el fondo pertenecen al emulador de terminal.
+accent= reset= done_mark="✓" next_mark="›"
+if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
+    if [ -z "${NO_COLOR+x}" ]; then
+        accent=$(printf '\033[1;33m')
+        reset=$(printf '\033[0m')
+    fi
+    if [ "${NEXUS_NERD:-0}" = 1 ]; then
+        done_mark=""
+        next_mark=""
+    fi
+fi
+
+step() {
+    printf '  %s%s%s  %s\n' "$accent" "$next_mark" "$reset" "$1"
+}
+
+completed() {
+    printf '  %s%s%s  %s\n' "$accent" "$done_mark" "$reset" "$1"
+}
+
+run_apt() {
+    if [ "${NEXUS_VERBOSE:-0}" = 1 ] || [ ! -x /bin/bash ]; then
+        sudo apt-get "$@"
+    else
+        /bin/bash ./scripts/apt-progress.sh "$@"
+    fi
+}
+
 fail() {
     printf '%s\n' "$*" >&2
     exit 1
 }
 
 confirm_change() {
-    printf '%s [s/N] ' "$1" >&2
+    printf '  ?  %s [s/N] ' "$1" >&2
     read -r answer || return 1
     case "$answer" in
         s|S) return 0 ;;
@@ -65,10 +94,9 @@ prepare_packages() {
         set -- "$@" docker-compose-v2
     fi
     if [ "$#" -gt 0 ]; then
-        printf 'Paquetes pendientes · %s\n' "$*"
+        printf '  Paquetes pendientes · %s\n' "$*"
         [ "$package_mode" != "--check" ] || fail "Diagnóstico incompleto. Faltan dependencias."
     else
-        printf '%s\n' "Python, Docker y Compose disponibles."
         [ "$package_mode" = run ] && [ ! -e "${NEXUS_STATE:-.state}/accounts.json" ] || return 0
         command -v sudo >/dev/null || return 0
     fi
@@ -79,26 +107,30 @@ prepare_packages() {
     esac
     command -v sudo >/dev/null || fail "La instalación de paquetes requiere sudo."
     if [ "$#" -gt 0 ]; then
-        printf '%s\n' "APT actualizará su índice e instalará las dependencias. Docker puede iniciar su servicio y crear redes."
+        printf '%s\n' "  APT instalará lo que falta. Docker puede iniciar servicios y crear redes."
         confirm_change "¿Continuar con APT?" || fail "Instalación cancelada."
     fi
     upgrade=no
-    printf '%s\n' "Actualizar Ubuntu puede reiniciar servicios y requerir un reinicio del equipo."
+    printf '%s\n' "  Actualizar Ubuntu puede reiniciar servicios o requerir un reinicio."
+    if [ "${NEXUS_VERBOSE:-0}" != 1 ]; then
+        printf '%s\n' "  Para ver la lista completa, inicia con ./install.sh --verbose."
+    fi
     if confirm_change "¿Actualizar los paquetes del sistema con APT?"; then
         upgrade=yes
     elif [ "$#" -eq 0 ]; then
         return 0
     fi
-    printf '%s\n' "APT · Actualizando los índices de paquetes…"
-    sudo apt-get update --error-on=any || fail "Falló la actualización de índices. Revisa la conexión y los repositorios de APT."
+    step "Actualizando los índices de APT…"
+    run_apt update --error-on=any || fail "Falló la actualización de índices. Revisa la conexión y los repositorios de APT."
     if [ "$upgrade" = yes ]; then
-        printf '%s\n' "APT · Actualizando Ubuntu sin retirar paquetes…"
-        sudo apt-get --no-remove --with-new-pkgs upgrade || fail "Actualización interrumpida. Revisa el mensaje de APT antes de continuar."
+        step "Actualizando Ubuntu sin retirar paquetes…"
+        run_apt --no-remove --with-new-pkgs upgrade || fail "Actualización interrumpida. Revisa el mensaje de APT antes de continuar."
     fi
     if [ "$#" -gt 0 ]; then
-        printf 'APT · Instalando %s…\n' "$*"
-        sudo apt-get --no-remove install "$@" || fail "No se completó la instalación. Comprueba los paquetes disponibles y el repositorio Universe."
+        step "APT · Instalando $*…"
+        run_apt --no-remove install "$@" || fail "No se completó la instalación. Comprueba los paquetes disponibles y el repositorio Universe."
     fi
+    completed "Preparación con APT completada"
     if [ -f /var/run/reboot-required ]; then
         printf '%s\n' "Ubuntu solicita reiniciar. Hazlo cuando puedas interrumpir los servicios."
     fi
@@ -114,6 +146,6 @@ start_local_engine() {
 
 offer_engine_start() {
     confirm_change "¿Iniciar Docker con systemd? Puede activar redes y contenedores." || fail "Inicio cancelado."
-    printf '%s\n' "Docker · Iniciando el motor local…"
+    step "Iniciando el motor Docker…"
     sudo systemctl start docker.service || fail "No se pudo iniciar Docker. Revisa 'systemctl status docker.service'."
 }

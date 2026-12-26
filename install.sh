@@ -4,10 +4,15 @@ cd "$(dirname "$0")"
 umask 077
 . ./scripts/bootstrap.sh
 
+export NEXUS_VERBOSE=0
+if [ "${1:-}" = --verbose ]; then
+    export NEXUS_VERBOSE=1
+    shift
+fi
 mode=${1:-run}
 module=nexus
 case "$mode" in
-    --help) echo "Uso: ./install.sh [--check | --reset-admin | --enable-service | --disable-service | --link-project | --help]"; exit 0 ;;
+    --help) echo "Uso: ./install.sh [--verbose] [--check | --reset-admin | --enable-service | --disable-service | --link-project | --help]"; exit 0 ;;
     --link-project) module=nexus.link ;;
     run|--check|--reset-admin|--enable-service|--disable-service) ;;
     *) fail "Opción desconocida. Consulta ./install.sh --help." ;;
@@ -22,8 +27,7 @@ if [ "$mode" = --enable-service ] || [ "$mode" = --disable-service ]; then
     exec /usr/bin/python3 -B -E -s -m nexus.service "$mode"
 fi
 . /etc/os-release
-printf 'NEXUS · %s\n' "${PRETTY_NAME:-Linux}"
-printf '%s\n' "Comprobando el contexto local de Docker…"
+printf '\n  %sNEXUS ·%s %s\n\n' "$accent" "$reset" "${PRETTY_NAME:-Linux}"
 [ -z "${DOCKER_HOST:-}" ] || require_local_endpoint "$DOCKER_HOST"
 if [ -n "${DOCKER_CONTEXT:-}" ] || [ -z "${DOCKER_HOST:-}" ]; then
     if command -v docker >/dev/null; then
@@ -39,17 +43,16 @@ fi
 require_local_endpoint "$endpoint"
 unset DOCKER_CONTEXT
 export DOCKER_HOST="$endpoint"
-printf '%s\n' "Revisando dependencias…"
 if [ "$mode" = --link-project ]; then
     prepare_packages "$ID:${VERSION_ID:-}" --check
 else
     prepare_packages "$ID:${VERSION_ID:-}" "$mode"
 fi
-python3 --version || fail "No se pudo ejecutar Python 3."
-docker compose version || fail "No se pudo ejecutar Docker Compose."
-printf '%s\n' "Comprobando el puerto y el directorio de estado…"
-python3 -B -m nexus.preflight
-printf '%s\n' "Conectando al motor Docker…"
+python_version=$(python3 --version) || fail "No se pudo ejecutar Python 3."
+compose_version=$(docker compose version --short) || fail "No se pudo ejecutar Docker Compose."
+completed "$python_version  ·  Compose ${compose_version#v}"
+port_check=$(python3 -B -m nexus.preflight) || exit 1
+completed "$port_check"
 if [ "$mode" = run ]; then
     start_local_engine
 fi
@@ -62,14 +65,14 @@ if ! docker info >/dev/null 2>&1; then
     command -v sudo >/dev/null || fail "El acceso temporal al grupo docker requiere sudo."
     printf '%s\n' "El grupo docker permite controlar el anfitrión. Solo se usará en este proceso, sin cambiar tu cuenta."
     confirm_change "¿Arrancar NEXUS con el grupo docker mediante sudo?" || fail "Inicio cancelado."
-    printf '%s\n' "Docker · Solicitando acceso temporal…"
+    step "Solicitando acceso temporal a Docker…"
     # sudo autoriza setpriv. Python se inicia con el UID original y sin elevar privilegios.
     [ -x /usr/bin/setpriv ] || fail "Se necesita setpriv de util-linux."
     exec sudo -- /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs \
         /usr/bin/env HOME="$HOME" DOCKER_HOST="$endpoint" NEXUS_PORT="${NEXUS_PORT:-8787}" \
-        NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" \
+        NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" NEXUS_VERBOSE="$NEXUS_VERBOSE" \
         /usr/bin/python3 -B -m "$module"
 fi
-printf '%s\n' "Motor Docker local accesible."
+completed "Motor Docker local accesible."
 [ "$mode" != "--check" ] || exit 0
 exec python3 -B -m "$module"

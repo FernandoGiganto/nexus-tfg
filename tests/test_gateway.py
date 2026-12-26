@@ -62,6 +62,8 @@ class GatewayTests(unittest.TestCase):
 
     def test_panel_mounts_and_privileges(self):
         args = command(18787)
+        self.assertIn("--quiet", args)
+        self.assertEqual(command(18787, verbose=True), [a for a in args if a != "--quiet"])
         mounts = [arg for arg in args if arg.startswith("--mount=")]
         self.assertEqual(len(mounts), 2)
         for target in ("web", "api.py"):

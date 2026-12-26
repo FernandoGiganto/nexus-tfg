@@ -78,7 +78,7 @@ class InstallerTests(unittest.TestCase):
         result = self.plan(docker=True, answer="s")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("upgrade", result.stdout)
-        self.assertNotIn("install", result.stdout)
+        self.assertNotIn("TEST apt-get --no-remove install", result.stdout)
         for option in (dict(answer="n"), dict(mode="--check"), dict(installed=True)):
             result = self.plan(docker=True, **option)
             self.assertEqual(result.returncode, 0, result.stderr)

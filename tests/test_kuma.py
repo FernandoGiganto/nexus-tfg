@@ -182,6 +182,8 @@ class KumaTests(unittest.TestCase):
         lab.run(Action.INSTALL)
         self.assertFalse(lab.state.auto)
         self.assertEqual(lab.state.status, Status.HEALTHY)
+        extended = Compose(lab.state.project, replace(KUMA, extended=True))
+        self.assertEqual(extended.probe(lab.state.resources, wait=False).status, Status.HEALTHY)
         second = lab.state.resources
         self.assertNotEqual(first.container, second.container)
         self.assertNotEqual(first.instance, second.instance)

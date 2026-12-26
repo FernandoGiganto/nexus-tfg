@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 163 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 170 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -84,6 +84,14 @@ El historial permite distinguir la resolución del conflicto de identidad y la r
 La cronología reproduce el orden de los eventos del panel. Los intervalos incluyen las acciones del navegador automatizado y el tiempo de espera del supervisor. Se trata de una única ejecución con precisión de un segundo. Para obtener tiempos comparables se empleará el reloj del controlador externo.
 
 \textbf{Perfil de servicio.} Para RF17 se creó el perfil Biblioteca en Chromium. El registro inicial carecía de instalación. Se revisó el plan en una ventana de 375 píxeles de ancho y se confirmó el despliegue. La inspección del contenedor mostró 100663296 bytes de memoria y un límite de 48 procesos, coincidentes con los 96 MiB y 48 procesos del formulario. Tras retirar el sitio se eliminó el perfil y desapareció del selector de lectores. En la pasarela se comprobó que un lector solo recibía su instancia y que su asignación impedía eliminarla.
+
+\textbf{Degradación parcial (RF22).} Con la recuperación automática activa, el ensayo modificó la configuración temporal de Nginx para que una ruta inexistente devolviera 200. La portada seguía entregando el identificador correcto. Chromium mostró el estado degradado y el asistente local indicó que faltaba el 404. El intento de arranque permaneció disponible.
+
+\captura{degradado}{Detección de una ruta incorrecta con la portada operativa}
+
+El propio ensayo restauró el 404 y recargó la configuración. NEXUS volvió a mostrar el servicio operativo. La marca de arranque de Docker (\texttt{StartedAt}) permaneció intacta. El resultado demuestra la detección del fallo y la abstención del supervisor en este caso. La corrección fue externa.
+
+Tras reinstalar Kuma y Gitea con sus volúmenes, se verificaron los indicadores HTML del panel y del formulario de acceso, respectivamente. Esta lectura no permite saber si el navegador ejecuta correctamente la aplicación o si un usuario puede iniciar sesión.
 
 \textbf{Importación de revisiones.} Para RF18 se generaron claves temporales de Ed25519 y se firmaron dos manifiestos de prueba. Tras reconstruir el registro, el perfil conservó sus límites y reconoció las referencias anteriores. Se rechazaron, entre otros casos, el cambio de un byte, la firma con otra clave, la repetición y una revisión caducada. Los resúmenes de destino eran datos sintéticos. La prueba ejercitó la verificación de firmas y la actualización del catálogo sin descargar las imágenes descritas.
 

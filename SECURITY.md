@@ -134,3 +134,9 @@ Las propuestas admitidas son arranque y abstención. Los fallos del proveedor y 
 ## Observación del piloto
 
 El controlador requiere acceso al socket local de Docker, con los mismos privilegios sobre el anfitrión que el resto del piloto. La suscripción de observación realiza una petición GET filtrada por el identificador completo del contenedor efímero. Solo conserva las acciones de arranque y retirada. Los atributos del evento pueden incluir etiquetas y se descartan. El panel y los agentes no reciben el flujo ni el socket. Los nombres de las acciones, los tiempos y los resultados se validan antes de exportar una serie completa. El CSV no autentica el origen de la evidencia. Conserva los archivos privados y limita la ejecución a un laboratorio de confianza.
+
+## Comprobaciones funcionales por perfil
+
+El perfil solo admite la clave básica o la adicional de su plantilla. El adaptador consulta por GET el puerto de bucle local verificado en Docker. Las rutas están fijadas en el catálogo. Las peticiones no llevan cookies ni credenciales y no siguen redirecciones. El tiempo de espera del socket es de dos segundos por operación. En la prueba adicional de HTML se lee como máximo un byte más de 32 KiB para rechazar documentos que excedan ese límite. La de Nginx solo requiere el código de respuesta. El panel y el chat reciben mensajes predefinidos, sin el cuerpo de la respuesta.
+
+Un servicio que reproduzca los indicadores esperados puede superar la prueba sin funcionar correctamente. Tampoco se comprueba la ejecución de JavaScript ni la autenticación. La identificación del puerto depende del motor y del anfitrión de confianza. Una degradación requiere revisión y no concede al agente permiso para reiniciar ni cambiar la configuración.

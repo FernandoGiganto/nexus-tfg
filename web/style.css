@@ -104,6 +104,7 @@ legend,#plan-title {width:fit-content;padding:0;font-size:19px;letter-spacing:-.
 #status {font-size:13px;color:var(--warn)}
 #status.ok {color:var(--success)}
 #info,#policy {margin-top:10px}
+#check-failure {color:var(--warn);margin-top:8px}
 .switch {gap:0;margin-top:12px}
 .switch button {border-radius:0}
 .switch button:first-child {border-radius:4px 0 0 4px}

@@ -41,7 +41,9 @@ def register():
     other = api(SECOND + "state", second)
     assert other["project"] != state["project"]
     profile = api(
-        "profiles", second, dict(name="Biblioteca", template="web", memory=96, processes=48)
+        "profiles",
+        second,
+        dict(name="Biblioteca", template="web", memory=96, processes=48, check="not-found"),
     )
     assert not profile["installed"]
     with CREDENTIALS.open("x") as file:
@@ -73,6 +75,7 @@ def reconnect():
     assert api(SECOND + "state", token)["project"] == saved["other"]
     profile = api("services/" + saved["profile"] + "/state", token)
     assert profile["project"] == saved["instance"] and not profile["installed"]
+    assert profile["plan"]["check"] == "Contenido y 404"
     assert profile["plan"]["memory"] == 96 and profile["plan"]["processes"] == 48
     saved["token"] = token
     CREDENTIALS.write_text(json.dumps(saved))

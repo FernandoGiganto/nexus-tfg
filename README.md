@@ -26,7 +26,7 @@ Abre la URL local privada impresa en la terminal. En el primer inicio utiliza el
 ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 ```
 
-1. Selecciona **Sitio 1**. Elige **Solo observar**, pulsa **Revisar plan** y confirma con **Instalar Nginx**. Compose levantará un proyecto con identificador aleatorio, imagen de laboratorio `nginx:1.27-alpine` y puerto dinámico de bucle local. La primera descarga requiere acceso al registro. El panel comprueba HTTP 200 y un marcador único del proyecto.
+1. Selecciona **Sitio 1**. Elige **Solo observar**, pulsa **Revisar plan** y confirma con **Instalar Nginx**. Compose levantará un proyecto con identificador aleatorio, imagen fijada en el catálogo y puerto dinámico de bucle local. La primera descarga requiere acceso al registro. El panel comprueba HTTP 200 y un marcador único del proyecto.
 2. En **Observar**, pulsa **Simular caída**. Se detiene el contenedor. Comprueba en el historial que permanece detenido. Puedes arrancarlo manualmente.
 3. Con el servicio detenido, selecciona **Un arranque** y confirma. El monitor examina el estado cada ocho segundos más el tiempo de las comprobaciones. Solo si está detenido consumirá el permiso antes de arrancar y repetir la prueba HTTP.
 4. Simula otra caída. El permiso sigue consumido, incluso si reinicias el panel. **Rearmar regla** habilita otro intento. Un contenido HTTP incorrecto por sí solo no autoriza reiniciar.
@@ -36,7 +36,9 @@ El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otr
 
 ## Perfiles de servicio
 
-En **Servicios → +** elige la plantilla, el nombre y los límites de memoria y procesos. Puedes crear hasta doce perfiles además de los cuatro iniciales. Cada perfil tiene su propio proyecto, permisos, historial y asistentes. Revisa el plan antes de instalar. [Guía de perfiles](docs/manual/README.md#crear-un-perfil).
+En **Servicios → +** elige la plantilla, el nombre, la prueba funcional y los límites de memoria y procesos. Puedes crear hasta doce perfiles además de los cuatro iniciales. Cada perfil tiene su propio proyecto, permisos, historial y asistentes. Revisa el plan antes de instalar. [Guía de perfiles](docs/manual/README.md#crear-un-perfil).
+
+La prueba básica se mantiene en los perfiles existentes. Al crear uno puedes añadir la comprobación de una ruta inexistente en Nginx, del panel de Kuma o del formulario de Gitea. Si solo falla esta segunda prueba, verás **Degradado**. Escribe `estado` en el asistente local para consultar el motivo. El intento de arranque queda reservado para una parada del contenedor.
 
 ## Uptime Kuma
 
@@ -102,7 +104,7 @@ En una máquina de laboratorio con acceso a Docker, `python3 -m scripts.pilot` v
 
 ## Próximos hitos
 
-1. Ampliar los perfiles con comprobaciones funcionales seleccionables y extender el registro del piloto a las decisiones de mantenimiento.
+1. Extender el registro del piloto a las decisiones de mantenimiento.
 2. Automatizar la publicación y recogida de manifiestos firmados y probar las restauraciones antes de automatizar migraciones de servicios con datos.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 

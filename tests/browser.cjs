@@ -47,6 +47,7 @@ const assert = require("node:assert/strict");
     await page.goto(url);
     const click = action => page.locator('[data-action="'+action+'"]:visible').first().click();
     const status = label => page.getByText(label, {exact:true}).first().waitFor();
+    const docker = (...args) => execFileSync("docker",args,{encoding:"utf8",timeout:20000}).trim();
     const credentials = {name:"admin", password:require("node:crypto").randomBytes(24).toString("hex")};
     const reader = {name:"lector", password:require("node:crypto").randomBytes(24).toString("hex")};
     const fillAccount = async (target, form, account) => {
@@ -106,6 +107,15 @@ const assert = require("node:assert/strict");
     await status("Configura Nginx");
     await capture("asistente");
     await page.locator("#add-profile").click();
+    const template = page.locator('#new-profile [name=template]');
+    const check = page.locator('#new-profile [name=check]');
+    await check.selectOption("not-found");
+    for (const [id,extra] of [["kuma","dashboard"],["gitea","login"],["web","not-found"]]) {
+      await template.selectOption(id);
+      assert.equal(await check.inputValue(),"standard");
+      assert.deepEqual(await check.locator("option").evaluateAll(items=>items.map(i=>i.value)),["standard",extra]);
+      await check.selectOption(extra);
+    }
     await page.fill('#new-profile [name=name]', "Biblioteca");
     await page.fill('#new-profile [name=memory]', "96");
     await page.fill('#new-profile [name=processes]', "48");
@@ -120,13 +130,45 @@ const assert = require("node:assert/strict");
     const profile = Object.keys(JSON.parse(fs.readFileSync(dir+"/profiles.json")))[0];
     const profileState = () => JSON.parse(fs.readFileSync(dir+"/state-"+profile+".json"));
     assert(!profileState().installed);
+    await page.locator('input[value="auto"]').check();
     await page.locator("#review").click();
     await status("96 MiB · 48 procesos");
+    await status("Contenido y 404");
     await page.locator("#deploy").click();
     await status("Operativo");
-    const config = JSON.parse(execFileSync("docker",["container","inspect",profileState().resources.container]))[0].HostConfig;
-    assert.equal(config.Memory,96*1024*1024);
-    assert.equal(config.PidsLimit,48);
+    const cid = profileState().resources.container;
+    const instance = JSON.parse(docker("container","inspect",cid))[0];
+    assert.equal(instance.Id,cid);
+    assert.equal(instance.Config.Labels["com.docker.compose.project"],profileState().project);
+    assert.equal(instance.HostConfig.Memory,96*1024*1024);
+    assert.equal(instance.HostConfig.PidsLimit,48);
+    // Solo en el Nginx efímero. Mantener la portada válida y cambiar la respuesta de las demás rutas.
+    const changeFallback = (from,to) => {
+      docker("exec",cid,"sed","-i","s/return "+from+";/return "+to+";/","/tmp/nginx.conf");
+      docker("exec",cid,"nginx","-c","/tmp/nginx.conf","-s","reload");
+    };
+    changeFallback(404,200);
+    await status("Degradado");
+    assert.equal(profileState().auto,true);
+    assert.equal(profileState().attempted,false);
+    assert(await page.locator('[data-action="start"]').isHidden());
+    const address = await page.locator("#open").getAttribute("href");
+    assert.equal(await (await page.request.get(address)).text(),profileState().project);
+    assert.equal((await page.request.get(address+"/nexus-absent")).status(),200);
+    await page.locator("#assistant summary").click();
+    await page.locator("#question").fill("estado");
+    await page.locator("#question").press("Enter");
+    await page.locator("#thread p").filter({hasText:"ruta inexistente"}).waitFor();
+    await fits();
+    await page.setViewportSize({width:1280,height:800});
+    await capture("degradado");
+    changeFallback(200,404);
+    await page.locator("#status").filter({hasText:"Operativo"}).waitFor();
+    assert(await page.locator("#check-failure").isHidden());
+    assert.equal((await page.request.get(address+"/nexus-absent")).status(),404);
+    assert.equal(docker("container","inspect","--format","{{.State.StartedAt}}",cid),instance.State.StartedAt);
+    assert.equal(profileState().attempted,false);
+    await page.setViewportSize({width:375,height:812});
     await click("remove");
     await status("Configura Nginx");
     await page.locator("#discard-profile").click();
@@ -201,7 +243,6 @@ const assert = require("node:assert/strict");
     }
     await vpn.close();
     const ids = JSON.parse(fs.readFileSync(dir+"/state.json")).resources;
-    const docker = (...args) => execFileSync("docker",args,{encoding:"utf8",timeout:20000}).trim();
     const image = docker("container","inspect","--format","{{.Image}}",ids.container);
     const peer = docker("run","--rm","-d","--network",ids.network,"--user","101:101",
       "--read-only","--cap-drop=ALL","--security-opt=no-new-privileges:true",

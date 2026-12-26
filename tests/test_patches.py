@@ -51,7 +51,11 @@ class PatchTests(unittest.TestCase):
         self.candidate.create.assert_called_once_with(None)
 
     def test_unhealthy_or_wrong_candidate_keeps_original_and_stops_retrying(self):
-        for result in (Observation(Status.FAILED), Observation(Status.HEALTHY, 34567, "other")):
+        for result in (
+            Observation(Status.FAILED),
+            Observation(Status.DEGRADED),
+            Observation(Status.HEALTHY, 34567, "other"),
+        ):
             self.candidate.reset_mock()
             self.candidate.probe.return_value = result
             self.lab.run(Action.PATCH_ON)

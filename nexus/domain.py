@@ -41,6 +41,7 @@ class Status(str, Enum):
     STOPPED = "Detenido"
     MISSING = "Ausente"
     FAILED = "Fallo HTTP"
+    DEGRADED = "Degradado"
     OFFLINE = "Sin conexión"
     UNVERIFIED = "Identidad sin verificar"
 

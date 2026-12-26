@@ -101,6 +101,8 @@ class TestLab(unittest.TestCase):
         )
         lab.run(Action.INSTALL)
         self.assertEqual(lab.state.status, Status.HEALTHY)
+        extended = Compose(state.project, replace(NGINX, extended=True))
+        self.assertEqual(extended.probe(lab.state.resources, wait=False).status, Status.HEALTHY)
         for recipe in (replace(NGINX, memory_mb=96), replace(NGINX, processes=48)):
             with self.assertRaises(OwnershipError):
                 Compose(state.project, recipe).probe(lab.state.resources, wait=False)
@@ -128,6 +130,23 @@ class TestLab(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.lab.run(Action.INSTALL_ARMED)
         self.runtime.create.assert_called_once_with(None)
+
+    def test_degraded_service_keeps_manual_policy_and_preserves_attempt(self):
+        self.runtime.probe.return_value = Observation(Status.DEGRADED, 8000)
+        self.lab.run(Action.INSTALL_ARMED)
+        self.assertFalse(self.lab.state.auto)
+        self.runtime.provision.assert_not_called()
+        self.runtime.start.reset_mock()
+        self.lab.run(Action.ARM)
+        self.lab.monitor()
+        self.assertTrue(self.store.load().auto)
+        self.assertFalse(self.store.load().attempted)
+        self.assertEqual(self.lab.state.status, Status.DEGRADED)
+        self.runtime.probe.return_value = Observation(Status.HEALTHY, 8000)
+        self.lab.monitor()
+        self.assertEqual(self.lab.state.status, Status.HEALTHY)
+        self.assertFalse(self.lab.state.attempted)
+        self.runtime.start.assert_not_called()
 
     def test_failed_first_probe_keeps_observation(self):
         self.runtime.probe.return_value = Observation(Status.FAILED)

@@ -71,6 +71,51 @@ class Profiles(unittest.TestCase):
         self.assertNotIn(key, Registry(self.root, create=False).labs)
         self.assertEqual(self.send("viewer", dict(name="ana", password="x" * 24, site=key))[0], 400)
 
+    def test_checks_are_per_profile_and_survive_restart(self):
+        for template, base in [("web", NGINX), ("gitea", GITEA), ("kuma", KUMA)]:
+            fields = dict(template=template, memory=base.memory_mb, processes=base.processes)
+            key = self.registry.add(dict(fields, name="Base " + template))
+            code, data = self.send(
+                "profiles", dict(fields, name="Extra " + template, check=base.extra.key)
+            )
+            self.assertEqual(code, 200)
+            self.assertEqual(data["plan"]["check"], base.extra.label)
+            self.assertEqual(self.registry.entries[key].recipe, base)
+            new = data["site"]
+            self.assertEqual(
+                self.send("services/" + new + "/chat", dict(mode="local", message="plan"))[1][
+                    "review"
+                ]["plan"],
+                data["plan"],
+            )
+            restored = Registry(self.root, create=False)
+            self.assertEqual(restored.entries[new].recipe, replace(base, extended=True))
+            self.assertEqual(restored.entries[key].recipe, base)
+            project = data["project"]
+            self.assertEqual(
+                Compose(project, restored.entries[new].recipe).template(None),
+                Compose(project, base).template(None),
+            )
+
+    def test_reject_cross_template_or_arbitrary_checks_before_writing(self):
+        for value in (
+            "login",
+            "dashboard",
+            "http://example.invalid",
+            "/tmp/file",
+            {},
+            [],
+            False,
+            None,
+        ):
+            self.assertEqual(self.send("profiles", PROFILE | dict(check=value))[0], 400)
+        self.assertFalse(self.registry.file.exists())
+        self.assertFalse(list(self.root.glob("state-p-*")))
+        key = self.registry.add(PROFILE)
+        self.registry.file.write_text(json.dumps({key: PROFILE | dict(check="unknown")}))
+        with self.assertRaises(ValueError):
+            Registry(self.root, create=False)
+
     def test_only_bounded_parameters(self):
         for update in (
             dict(image="latest"),

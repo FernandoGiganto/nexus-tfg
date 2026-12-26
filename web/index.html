@@ -85,6 +85,7 @@
         <dt>Imagen</dt><dd id="image"></dd>
         <dt>Red</dt><dd>Puerto local dinámico</dd>
         <dt>Límites</dt><dd id="limits"></dd>
+        <dt>Prueba</dt><dd id="check-plan"></dd>
         <dt>Datos</dt><dd id="data-plan"></dd>
         <dt>Política</dt><dd id="choice"></dd>
       </dl>
@@ -101,6 +102,7 @@
 
 <div class="name"><h2 id="application"></h2><span id="status"></span></div>
 <p id="info"></p>
+<p id="check-failure" role="status" hidden></p>
 <div class="actions">
 
 <button data-action="start"><svg><use href="#i-play"/></svg>Arrancar</button>
@@ -155,8 +157,8 @@
       <label>Memoria (MiB)<input name="memory" type="number" required></label>
       <label>Procesos<input name="processes" type="number" required></label>
     </div>
+    <label>Prueba funcional<select name="check" required></select></label>
     <p id="profile-error" role="alert" hidden></p>
-    <p>Podrás revisar el plan antes de instalar.</p>
     <button type="submit">Crear perfil</button>
   </form>
 </dialog>

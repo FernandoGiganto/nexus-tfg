@@ -30,9 +30,13 @@ def recovery_summary(state: State) -> str:
     return "Queda un intento automático si el contenedor se detiene."
 
 
-def answer(state: State, application: str, label: str, message: str) -> Answer:
+def answer(
+    state: State, application: str, label: str, message: str, *, failure: str = ""
+) -> Answer:
     query = _normalize(message)
     if query in {"estado", "como esta", "que estado tiene", "esta operativo"}:
+        if state.status is Status.DEGRADED and failure:
+            return Answer(f"{label} · Degradado. {failure} {recovery_summary(state)}")
         return Answer(f"{label} · {state.status.value}. {recovery_summary(state)}")
     if query in {"recuperacion", "politica", "se recuperara solo", "por que no arranca"}:
         return Answer(recovery_summary(state))

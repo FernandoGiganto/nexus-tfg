@@ -10,7 +10,7 @@ from .advisor import diagnose
 from .application import Conflict, Lab, OwnershipError, Unavailable
 from .assistant import answer, recovery_summary
 from .catalog import GITEA
-from .domain import Action, ProfileId, ServiceId, Site, service_id
+from .domain import Action, ProfileId, ServiceId, Site, Status, service_id
 from .registry import MAX_PROFILES, Registry, defaults
 from .security import SecurityAgent, component
 
@@ -117,7 +117,8 @@ class Gateway:
         ):
             return 400, {}
         state = self.labs[site].state
-        application = self.entries[site].recipe.name
+        recipe = self.entries[site].recipe
+        application = recipe.name
         if mode == "model":
             if not self.model or not state.installed:
                 return 409, {}
@@ -128,7 +129,9 @@ class Gateway:
                 status=state.status.value,
                 recovery=recovery_summary(state),
             )
-        reply = answer(state, application, self.entries[site].label, message)
+        reply = answer(
+            state, application, self.entries[site].label, message, failure=recipe.extra.failure
+        )
         data: dict[str, object] = dict(site=site.value, text=reply.text)
         if reply.review:
             data["review"] = self._snapshot(site, identity[0], identity[1])
@@ -248,7 +251,10 @@ class Gateway:
             persistent=recipe.persistent,
             notice=recipe.notice,
             storage=recipe.storage,
+            check=recipe.check_label,
         )
+        if states[site].status is Status.DEGRADED:
+            data["failure"] = recipe.extra.failure
         data.update(
             site=site.value,
             sites=[
@@ -272,7 +278,11 @@ class Gateway:
                 data["templates"] = (
                     [
                         dict(
-                            id=key, name=base.name, memory=base.memory_mb, processes=base.processes
+                            id=key,
+                            name=base.name,
+                            memory=base.memory_mb,
+                            processes=base.processes,
+                            checks={"standard": base.basic_label, base.extra.key: base.extra.label},
                         )
                         for key, base in self.registry.templates.items()
                     ]

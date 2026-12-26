@@ -6,7 +6,7 @@ from typing import Any
 
 from . import gitea
 from .application import FirstLogin, OwnershipError
-from .catalog import GITEA, KUMA, NGINX, Recipe, matches
+from .catalog import GITEA, KUMA, MAX_HTML_BYTES, NGINX, Recipe, matches
 from .docker_resources import INSTANCE, Inventory, docker, require
 from .domain import Observation, Resources, Status
 from .volume import DataVolume
@@ -216,16 +216,30 @@ exec nginx -c /tmp/nginx.conf -g 'daemon off;'""",
             require(1024 <= port <= 65535)
         except (ValueError, TypeError, KeyError, AttributeError) as error:
             raise OwnershipError from error
+        if not self._check_http(port, extra=False):
+            status = Status.FAILED
+        elif self.recipe.extended and not self._check_http(port, extra=True):
+            status = Status.DEGRADED
+        else:
+            status = Status.HEALTHY
+        if self.recipe.persistent and status is not Status.HEALTHY:
+            return Observation(status, None, record["Config.Image"])
+        return Observation(status, port, record["Config.Image"])
+
+    def _check_http(self, port: int, *, extra: bool) -> bool:
+        check = self.recipe.extra
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
         try:
-            conn.request("GET", self.recipe.path)
+            conn.request("GET", check.path if extra else self.recipe.path)
             response = conn.getresponse()
-            if response.status == 200 and matches(self.recipe, self.project, response.read(1025)):
-                return Observation(Status.HEALTHY, port, record["Config.Image"])
+            if extra:
+                read_html = check.markers and response.status == check.status
+                body = response.read(MAX_HTML_BYTES + 1) if read_html else b""
+                return check.accepts(response.status, response.headers.get_content_type(), body)
+            return response.status == 200 and matches(
+                self.recipe, self.project, response.read(1025)
+            )
         except (OSError, http.client.HTTPException):
-            pass
+            return False
         finally:
             conn.close()
-        return Observation(
-            Status.FAILED, None if self.recipe.persistent else port, record["Config.Image"]
-        )

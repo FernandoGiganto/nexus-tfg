@@ -179,21 +179,24 @@ el("deploy").onclick = async () => {
 let templates = [];
 const profileForm = el("new-profile");
 const profileDialog = el("profile-dialog");
-function updateLimits() {
+function updateTemplate() {
   const base = templates.find(item => item.id === profileForm.elements.template.value);
+  profileForm.elements.check.replaceChildren(
+    ...Object.entries(base.checks).map(([id, label]) => new Option(label, id))
+  );
   for (const key of ["memory", "processes"]) {
     const field = profileForm.elements[key];
     field.min = field.value = base[key];
     field.max = 4 * base[key];
   }
 }
-profileForm.elements.template.onchange = updateLimits;
+profileForm.elements.template.onchange = updateTemplate;
 el("add-profile").onclick = () => {
   if (busy || !templates.length) return;
   profileForm.reset();
   el("profile-error").hidden = true;
   profileForm.elements.template.replaceChildren(...templates.map(t => new Option(t.name,t.id)));
-  updateLimits();
+  updateTemplate();
   profileDialog.showModal();
 };
 el("cancel-profile").onclick = () => profileDialog.close();
@@ -273,6 +276,7 @@ function displayPlan(d) {
   el("description").hidden = !plan.persistent;
   el("description").textContent = d.retained ? "Volumen conservado" : plan.storage;
   el("image").textContent = plan.image;
+  el("check-plan").textContent = plan.check;
   el("limits").textContent = plan.memory + " MiB · " + plan.processes + " procesos";
   el("data-plan").textContent = d.retained ? "Reutilizar volumen conservado"
     : plan.persistent ? "Nuevo volumen local · " + plan.storage : "Sin volumen persistente";
@@ -370,6 +374,8 @@ function render(d) {
     : "Se enviarán la pregunta y hasta 8 eventos a Ollama. Evita incluir secretos.";
   el("workspace").hidden = false;
   el("connection").textContent = "";
+  el("check-failure").hidden = !d.failure;
+  el("check-failure").textContent = d.failure || "";
   el("status").textContent = d.status;
   el("status").className = d.status === "Operativo" ? "ok" : "";
   el("info").textContent = blocked

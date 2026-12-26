@@ -5,6 +5,25 @@ from dataclasses import dataclass
 
 from .domain import Site
 
+MAX_HTML_BYTES = 32 * 1024
+
+
+@dataclass(frozen=True)
+class ExtraCheck:
+    key: str
+    label: str
+    path: str
+    status: int
+    failure: str
+    markers: tuple[bytes, ...] = ()
+
+    def accepts(self, status: int, content_type: str, body: bytes) -> bool:
+        if status != self.status or len(body) > MAX_HTML_BYTES:
+            return False
+        if not self.markers:
+            return True
+        return content_type == "text/html" and all(marker in body for marker in self.markers)
+
 
 @dataclass(frozen=True)
 class Recipe:
@@ -18,12 +37,19 @@ class Recipe:
     retries: int
     version: str
     upstream: str
+    basic_label: str
+    extra: ExtraCheck
+    extended: bool = False
     previous: str | None = None
     older: tuple[tuple[str, str], ...] = ()
     data_path: str | None = None
     storage: str = ""
     icon: str = "server"
     notice: str = "La política se activa tras verificar la respuesta HTTP."
+
+    @property
+    def check_label(self) -> str:
+        return self.extra.label if self.extended else self.basic_label
 
     def accepts(self, image: str) -> bool:
         return image in (self.image, self.previous) or any(image == ref for ref, _ in self.older)
@@ -47,6 +73,14 @@ NGINX = Recipe(
     6,
     "1.30.9",
     "nginx",
+    basic_label="Contenido",
+    extra=ExtraCheck(
+        "not-found",
+        "Contenido y 404",
+        "/nexus-absent",
+        404,
+        "No se pudo verificar el 404 de una ruta inexistente.",
+    ),
     previous=PREVIOUS_NGINX,
 )
 KUMA = Recipe(
@@ -60,6 +94,15 @@ KUMA = Recipe(
     35,
     "2.5.13",
     "louislam/uptime-kuma",
+    basic_label="API de entrada",
+    extra=ExtraCheck(
+        "dashboard",
+        "API y panel web",
+        "/dashboard",
+        200,
+        "No se pudo verificar el panel de Kuma.",
+        (b'id="app"', b"Uptime Kuma"),
+    ),
     data_path="/app/data",
     storage="SQLite",
     icon="radar",
@@ -76,6 +119,15 @@ GITEA = Recipe(
     45,
     "28.5.0",
     "go-gitea/gitea",
+    basic_label="Base de datos y caché",
+    extra=ExtraCheck(
+        "login",
+        "Datos, caché y acceso",
+        "/user/login",
+        200,
+        "No se pudo verificar el formulario de acceso de Gitea.",
+        (b'name="user_name"', b'name="password"', b'type="password"'),
+    ),
     data_path="/var/lib/gitea",
     storage="SQLite",
     icon="layers",

@@ -18,7 +18,7 @@ Cada proyecto dispone de un monitor, un bloqueo y un archivo de estado. Así, mi
 
 Una observación contiene el estado funcional y, cuando existe, el puerto local. La autorización se representa mediante dos valores separados. El primero indica si se habilitó el modo automático y el segundo si ya se consumió su intento. Así se distingue una aplicación que nunca tuvo permiso de otra que ya agotó el concedido.
 
-El dominio autoriza la recuperación cuando la aplicación está instalada, se eligió el modo automático, queda un intento disponible y el contenedor está detenido. Para los ocho estados y las tres variables booleanas existen 64 combinaciones. La prueba del dominio comprueba que únicamente una satisface la regla. Algunas combinaciones son inalcanzables durante el uso normal, pero su comprobación protege frente a decisiones permisivas con estados inconsistentes.
+El dominio autoriza la recuperación cuando la aplicación está instalada, se eligió el modo automático, queda un intento disponible y el contenedor está detenido. Para los nueve estados y las tres variables booleanas existen 72 combinaciones. La prueba del dominio comprueba que únicamente una satisface la regla. Algunas combinaciones son inalcanzables durante el uso normal, pero su comprobación protege frente a decisiones permisivas con estados inconsistentes.
 
 \input{figuras/secuencia}
 
@@ -131,11 +131,11 @@ Al retirar el servicio se conserva la referencia al volumen. En la siguiente ins
 
 \section{Perfiles de servicio}
 
-Una plantilla describe cómo ejecutar y comprobar una aplicación. Un perfil concreta el nombre de la instancia y sus límites de memoria y procesos. Así, dos instancias de una misma aplicación pueden tener distintos lectores y permisos de recuperación. Las rutas de datos, el usuario del sistema y la prueba funcional siguen ligados a la plantilla revisada. Admitir un fichero Compose aportado por el navegador permitiría solicitar, entre otras operaciones, el montaje de directorios del anfitrión.
+La plantilla fija la imagen, las rutas de datos, el usuario del sistema y las pruebas admitidas. El administrador elige el nombre, los límites y la prueba de cada perfil. Así, dos instancias del mismo servicio pueden tener distintos lectores, permisos y criterios de supervisión. El navegador envía la clave de una opción del catálogo. Permitir una dirección arbitraria daría al cliente la posibilidad de consultar otros servicios desde el anfitrión.
 
-\captura{perfil}{Alta de una instancia de Nginx con límites propios}
+\captura{perfil}{Elección de la prueba de rutas y los límites de Biblioteca}
 
-La tabla de límites recoge los intervalos admitidos por plantilla. El primer valor es el predeterminado. Por ejemplo, el perfil Biblioteca eleva la memoria de 64 a 96 MiB y el máximo de procesos de 32 a 48. La comprobación de Nginx sigue exigiendo que el cuerpo de la respuesta identifique al proyecto seleccionado.
+En Biblioteca se eleva la memoria de 64 a 96 MiB y el máximo de procesos de 32 a 48. La primera petición comprueba que la portada identifica al proyecto. Solo si la respuesta es válida se consulta una ruta inexistente. Si esta segunda petición falla o devuelve un código distinto de 404, el estado pasa a degradado. Los perfiles anteriores conservan la prueba básica y el coste de una sola petición por comprobación.
 
 \begin{table}[!htbp]\centering
 \caption{Límites de los perfiles y comprobación funcional}
@@ -146,9 +146,9 @@ La tabla de límites recoge los intervalos admitidos por plantilla. El primer va
 \toprule
 \textbf{Plantilla} & \textbf{Memoria (MiB)} & \textbf{Procesos} & \textbf{Respuesta esperada}\\
 \midrule
-Nginx & 64 a 256 & 32 a 128 & Identificador del proyecto\\
-Uptime Kuma & 384 a 1536 & 128 a 512 & Entrada o página de estado válida\\
-Gitea & 512 a 2048 & 192 a 768 & Base de datos y caché operativas\\
+Nginx & 64 a 256 & 32 a 128 & Identificador del proyecto y, opcionalmente, error 404\\
+Uptime Kuma & 384 a 1536 & 128 a 512 & Entrada válida y, opcionalmente, HTML del panel\\
+Gitea & 512 a 2048 & 192 a 768 & Datos y caché operativos y, opcionalmente, formulario de acceso\\
 \bottomrule
 \end{tabular}}
 \fuente

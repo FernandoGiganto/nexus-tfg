@@ -223,14 +223,29 @@ Conserva `patches.json` y la clave pública junto al resto del estado. Cada arra
 
 1. Como administrador pulsa **+** en Servicios. Escribe un nombre único de hasta 18 caracteres. Admite letras españolas, cifras y separadores simples como espacios y guiones.
 2. Elige Nginx, Uptime Kuma o Gitea. Ajusta la memoria y los procesos entre el valor inicial y el cuádruple. Comprueba que la VM dispone de recursos suficientes.
-3. Pulsa **Crear perfil**. El servicio queda sin instalar. Puedes revisar el plan en el formulario o pedirlo por chat. Comprueba el nombre seleccionado antes de instalar o conceder permisos.
-4. Desde **Accesos**, asigna lectores a esta instancia. Para eliminar su perfil, revoca antes los accesos y retira el servicio. **Eliminar perfil** solo aparece si no hay recursos ni datos conservados. La baja mantiene el archivo de historial local.
+3. En **Prueba funcional** puedes mantener la opción básica o añadir una segunda comprobación. La elección se guarda al crear el perfil. Los perfiles anteriores mantienen la opción básica.
+4. Pulsa **Crear perfil**. El servicio queda sin instalar. Puedes revisar el plan en el formulario o pedirlo por chat. Comprueba el nombre seleccionado antes de instalar o conceder permisos.
+5. Desde **Accesos**, asigna lectores a esta instancia. Para eliminar su perfil, revoca antes los accesos y retira el servicio. **Eliminar perfil** solo aparece si no hay recursos ni datos conservados. La baja mantiene el archivo de historial local.
 
 ![Alta de un servicio con límites propios](capturas/perfil.png)
 
 [Formulario en móvil](capturas/perfil-movil.png)
 
-El botón de alta desaparece al alcanzar doce perfiles adicionales. Las plantillas fijan la imagen, la comprobación de salud y el almacenamiento. Los perfiles con volumen conservado siguen contando para el límite.
+El botón de alta desaparece al alcanzar doce perfiles adicionales. Las plantillas fijan la imagen, las pruebas disponibles y el almacenamiento. Los perfiles con volumen conservado siguen contando para el límite.
+
+#### Interpretar el resultado
+
+| Plantilla | Prueba básica | Opción ampliada | Qué añade |
+| --- | --- | --- | --- |
+| Nginx | Contenido | Contenido y 404 | Exige un 404 al pedir `/nexus-absent`. |
+| Uptime Kuma | API de entrada | API y panel web | Busca el nombre de Kuma y el elemento raíz de la aplicación en `/dashboard`. |
+| Gitea | Base de datos y caché | Datos, caché y acceso | Busca los campos de usuario y contraseña en `/user/login`. |
+
+Si falla la prueba básica verás **Fallo HTTP**. NEXUS solo realiza la segunda petición cuando la primera pasa. Si falla la segunda, verás **Degradado** y el motivo. En el chat local escribe `estado` para consultarlo. El supervisor sigue comprobando el servicio y conserva el intento de arranque. Cuando vuelvan a pasar ambas pruebas, verás **Operativo**.
+
+Por ejemplo, la portada de Biblioteca puede responder correctamente aunque el servidor devuelva 200 para cualquier ruta inexistente. En ese caso revisa cómo gestiona Nginx las rutas. En Kuma y Gitea comprueba también si ha cambiado el HTML tras una actualización. La prueba lee la página sin ejecutar JavaScript ni iniciar sesión.
+
+![Biblioteca responde en portada y falla al comprobar la ruta inexistente](capturas/degradado.png)
 
 ### Comparar dos sitios
 
@@ -317,7 +332,7 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 - [ ] Confirmar que el diagnóstico inicial detecta dependencias ausentes sin modificar el entorno.
 - [ ] Cancelar la preparación y verificar que no se ha invocado APT.
 - [ ] Repetir y aprobar la preparación. Registrar paquetes, duración y solicitudes de privilegios.
-- [ ] Crear un perfil sin instalar, reiniciar y comparar identificador, nombre y límites. Comprobar que un lector solo ve su instancia y bloquea la baja hasta su revocación.
+- [ ] Crear un perfil sin instalar, reiniciar y comparar identificador, nombre, prueba funcional y límites. Comprobar que un lector solo ve su instancia y bloquea la baja hasta su revocación.
 - [ ] Ejecutar `python3 -m unittest discover -s tests -p test_updates.py` para comprobar la importación y el rechazo de manifiestos con claves temporales, sin modificar el catálogo del servidor.
 - [ ] Instalar Nginx en observación, comprobar el identificador desde un cliente y guardar la evidencia sin credenciales.
 - [ ] Reiniciar el panel y comprobar que conserva el identificador y la política sin reinstalar paquetes.
@@ -333,6 +348,6 @@ En **Actions → Instalación en VM limpia → Run workflow**, selecciona la rev
 
 Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación voluntaria son controles negativos. A continuación el ensayo aprueba las dependencias, omite la actualización general, espera al aviso de cambio de grupo y comprueba la respuesta del panel, la creación del administrador, el cierre y el nuevo inicio de sesión. La señal 15 al final corresponde al apagado de QEMU. Consulta el estado final del trabajo y el resultado de las pruebas para determinar si se completó.
 
-Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto y sus límites tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales. La VM ejecuta también los cuatro casos del piloto con reglas y un control que introduce un segundo arranque manual. El observador debe detectar ese arranque aunque el sitio responda correctamente. La VM no necesita credenciales de Codex ni consulta proveedores de modelos.
+Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto, sus límites y la prueba **Contenido y 404** tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales. La VM ejecuta también los cuatro casos del piloto con reglas y un control que introduce un segundo arranque manual. El observador debe detectar ese arranque aunque el sitio responda correctamente. La VM no necesita credenciales de Codex ni consulta proveedores de modelos.
 
 Antes de activar systemd se prueban la recuperación y reinstalación de Kuma y de Gitea con datos temporales y la sustitución del proyecto estático por la versión corregida de Nginx. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

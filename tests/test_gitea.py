@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -164,6 +165,8 @@ class GiteaTests(unittest.TestCase):
         lab = open_labs(root, create=False)[Site.GITEA]
         self.assertIsNone(lab.run(Action.INSTALL))
         self.assertEqual(lab.state.status, Status.HEALTHY)
+        extended = Compose(lab.state.project, replace(GITEA, extended=True))
+        self.assertEqual(extended.probe(lab.state.resources, wait=False).status, Status.HEALTHY)
         second = lab.state.resources
         self.assertNotEqual(first.container, second.container)
         self.assertNotEqual(first.instance, second.instance)

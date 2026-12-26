@@ -216,3 +216,13 @@ Las marcas de inicio permiten detectar que hubo un arranque. Dos arranques conse
 El adaptador `scripts/pilot_events.py` consulta la versión de la API local y abre un flujo HTTP por el socket Unix. Filtra por tipo, identificador completo del contenedor y acciones `start` y `destroy`. El controlador espera la confirmación HTTP antes de decidir y lee el flujo después de retirar el proyecto. El evento de retirada permite distinguir una abstención observada de un flujo truncado. Los límites de lectura protegen frente a respuestas incompletas o excesivas. Si falla la observación se intenta la limpieza y el ensayo queda incompleto.
 
 El piloto conserva la comprobación HTTP y la comparación de marcas. El recuento aporta una medida adicional independiente de la propuesta del agente. Los tres mecanismos comparten anfitrión y confían en el motor. La suscripción cubre un solo contenedor por ensayo. No atribuye una operación a una persona ni garantiza la recepción de todos los eventos bajo saturación.
+
+# Decisión 017 · Comprobaciones funcionales por perfil
+
+**Estado** — Aplicada a las tres plantillas.
+
+Una portada válida puede ocultar un error de enrutamiento. El administrador elige al crear el perfil si quiere una segunda petición tras superar la comprobación básica. El registro valida la clave contra la plantilla y conserva la opción básica cuando falta el campo en un perfil anterior. El catálogo define la ruta, el código esperado, los indicadores de contenido y el mensaje de fallo. Así se pueden observar dos instancias con criterios distintos sin aceptar destinos ni código del navegador.
+
+El adaptador diferencia el fallo básico de la degradación. En ambos casos se bloquea el parcheo automático y se conserva el intento de arranque. Solo una parada comprobada permite consumirlo. El asistente local explica la degradación con el mensaje del catálogo. La política del dominio sigue siendo independiente de HTTP.
+
+La opción ampliada añade una conexión local por comprobación básica satisfactoria. Un cambio de marcado puede generar un aviso aunque la aplicación funcione. Por ello, al revisar una imagen de Kuma o Gitea hay que validar también la respuesta de su página en las pruebas de integración.

@@ -97,7 +97,7 @@ class Registry:
         return Lab(store, Compose(state.project, recipe), state, security_patch(recipe))
 
     def _entry(self, fields: object) -> Entry:
-        if not isinstance(fields, dict) or set(fields) != {
+        if not isinstance(fields, dict) or set(fields) - {"check"} != {
             "name",
             "template",
             "memory",
@@ -118,6 +118,9 @@ class Registry:
         ):
             raise ValueError("Nombre o plantilla inválidos")
         base = self.templates[template]
+        check = fields.get("check", "standard")
+        if check not in ("standard", base.extra.key):
+            raise ValueError("Prueba funcional inválida")
         memory, processes = fields["memory"], fields["processes"]
         if (
             type(memory) is not int
@@ -126,7 +129,9 @@ class Registry:
             or not base.processes <= processes <= 4 * base.processes
         ):
             raise ValueError("Límites inválidos")
-        return Entry(name, replace(base, memory_mb=memory, processes=processes))
+        return Entry(
+            name, replace(base, memory_mb=memory, processes=processes, extended=check != "standard")
+        )
 
     def add(self, fields: dict[str, object]) -> ProfileId:
         if len(self.profiles) >= MAX_PROFILES:

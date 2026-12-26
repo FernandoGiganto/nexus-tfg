@@ -45,7 +45,7 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 
 \textbf{CU-07. Revisar avisos y autorizar un parche.} El administrador consulta los avisos de la versión desplegada y distingue los datos pendientes de revisión. Para un sitio sin datos persistentes puede autorizar una transición del catálogo. Si el candidato falla, el sitio original debe permanecer registrado y la autorización automática debe quedar revocada.
 
-\textbf{CU-08. Configurar una instancia.} El administrador elige plantilla, nombre y límites de memoria y procesos. El alta debe dejar el proyecto sin desplegar. Al confirmar la instalación, los límites observados en el motor deben coincidir con el plan. Si hay lectores asignados o datos conservados, la baja debe quedar bloqueada.
+\textbf{CU-08. Configurar una instancia.} El administrador elige plantilla, nombre, prueba funcional y límites de memoria y procesos. El alta debe dejar el proyecto sin desplegar. Al confirmar la instalación, los límites observados en el motor deben coincidir con el plan. Si solo falla la comprobación adicional, el panel debe indicar la degradación y conservar el intento de arranque. Si hay lectores asignados o datos conservados, la baja debe quedar bloqueada.
 
 \textbf{CU-09. Incorporar un parche.} El propietario instala una clave de confianza e importa una revisión firmada con el panel detenido. Una firma incorrecta, una revisión caducada o una referencia de partida distinta deben dejar intacto el catálogo. Las instancias conservan su política de parcheo.
 
@@ -88,6 +88,7 @@ RF18 & OE2 & Incorporar revisiones firmadas sin alterar el catálogo ante un rec
 RF19 & OE2, OE3 & Separar diagnóstico, propuesta y autorización de un arranque & Dos roles, propuestas contradictorias y cambios de permiso\\ \addlinespace[3pt]
 RF20 & OE4 & Contrastar la decisión con el resultado funcional y el número de arranques & Cliente HTTP, eventos de Docker y control de doble arranque\\ \addlinespace[3pt]
 RF21 & OE1 & Habilitar el panel en una red privada con autorización y mantener el alta local & Nodo aislado en Docker, origen simulado y prueba entre equipos pendiente\\ \addlinespace[3pt]
+RF22 & OE1, OE2 & Elegir la prueba por perfil y detectar una degradación sin reiniciar & Fallo de ruta en Nginx, Chromium y pruebas de las tres plantillas\\ \addlinespace[3pt]
 RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[3pt]
 RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace[3pt]
 RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace[3pt]

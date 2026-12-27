@@ -1,0 +1,23 @@
+\begin{figure}[!htbp]\centering
+\caption{Restauración de un volumen en un perfil independiente}
+\label{fig:restauracion}
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  caja/.style={draw=petroleo,rounded corners=2pt,align=center,minimum width=4.4cm,minimum height=1.3cm,fill=papel},
+  paso/.style={-{Stealth},thick,draw=petroleo},
+  dato/.style={-{Stealth},dashed,draw=gris}]
+\node[caja] (origen) at (0,0) {\textbf{Volumen original}\\Solo lectura};
+\node[caja] (copia) at (5.2,0) {\textbf{Copia privada}\\Archivo y manifiesto};
+\node[caja] (nuevo) at (10.4,0) {\textbf{Volumen nuevo}\\Restauración sin arranque};
+\node[caja,fill=petroleo,text=white] (verificar) at (5.2,-2.5) {\textbf{Verificación}\\Comparar resúmenes};
+\node[caja,draw=gris,fill=white] (rechazo) at (0,-2.5) {\textbf{Diferencia}\\Descartar el destino};
+\node[caja] (perfil) at (10.4,-2.5) {\textbf{Coincidencia}\\Publicar el perfil};
+\draw[paso] (origen)--(copia);
+\draw[paso] (copia)--(nuevo);
+\draw[dato] (copia)--(verificar);
+\draw[dato] (nuevo.south) -- ++(0,-0.47) -| ([xshift=1.45cm]verificar.north);
+\draw[paso] (verificar)--(rechazo);
+\draw[paso] (verificar)--(perfil);
+\end{tikzpicture}
+\fuente
+\end{figure}

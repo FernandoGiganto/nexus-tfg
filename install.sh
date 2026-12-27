@@ -13,15 +13,27 @@ mode=${1:-run}
 module=nexus
 export NEXUS_REMOTE=auto
 case "$mode" in
-    --help) echo "Uso: ./install.sh [--verbose] [--tailscale | --local | --check | --reset-admin | --enable-service | --disable-service | --link-project | --help]"; exit 0 ;;
+    --help) echo "Uso: ./install.sh [--verbose] [--tailscale | --local | --check | --reset-admin | --enable-service | --disable-service | --link-project | --backup | --help]"; echo "Copias · ./install.sh --backup list | create SERVICIO | restore ID NOMBRE"; exit 0 ;;
     --tailscale|--local) export NEXUS_REMOTE="${mode#--}"; mode=run ;;
     --link-project) module=nexus.link ;;
+    --backup) module=nexus.backup ;;
     run|--check|--reset-admin|--enable-service|--disable-service) ;;
     *) fail "Opción desconocida. Consulta ./install.sh --help." ;;
 esac
-[ "$#" -le 1 ] || fail "Demasiados argumentos."
+if [ "$mode" = --backup ]; then
+    shift
+else
+    [ "$#" -le 1 ] || fail "Demasiados argumentos."
+    set --
+fi
 [ "$(uname -s)" = Linux ] || fail "Se requiere Linux."
 [ "$(id -u)" != 0 ] || fail "Usa una cuenta sin privilegios de root."
+if [ "$mode" = --backup ]; then
+    case "${1:-}" in
+        create|restore) ;;
+        *) exec python3 -B -E -s -m nexus.backup "$@" ;;
+    esac
+fi
 if [ "$mode" = --reset-admin ]; then
     exec python3 -B -E -s -m nexus.recovery
 fi
@@ -45,7 +57,7 @@ fi
 require_local_endpoint "$endpoint"
 unset DOCKER_CONTEXT
 export DOCKER_HOST="$endpoint"
-if [ "$mode" = --link-project ]; then
+if [ "$mode" = --link-project ] || [ "$mode" = --backup ]; then
     prepare_packages "$ID:${VERSION_ID:-}" --check
 else
     prepare_packages "$ID:${VERSION_ID:-}" "$mode"
@@ -53,8 +65,10 @@ fi
 python_version=$(python3 --version) || fail "No se pudo ejecutar Python 3."
 compose_version=$(docker compose version --short) || fail "No se pudo ejecutar Docker Compose."
 completed "$python_version  ·  Compose ${compose_version#v}"
-port_check=$(python3 -B -m nexus.preflight) || exit 1
-completed "$port_check"
+if [ "$mode" != --backup ]; then
+    port_check=$(python3 -B -m nexus.preflight) || exit 1
+    completed "$port_check"
+fi
 if [ "$mode" = run ]; then
     start_local_engine
 fi
@@ -66,15 +80,19 @@ if ! docker info >/dev/null 2>&1; then
     [ "$mode" != "--check" ] || fail "La cuenta no tiene acceso de escritura al socket Docker. Ejecuta ./install.sh para revisar el acceso temporal."
     command -v sudo >/dev/null || fail "El acceso temporal al grupo docker requiere sudo."
     printf '%s\n' "El grupo docker permite controlar el anfitrión. Solo se usará en este proceso, sin cambiar tu cuenta."
-    confirm_change "¿Arrancar NEXUS con el grupo docker mediante sudo?" || fail "Inicio cancelado."
+    if [ "$mode" = --backup ]; then
+        confirm_change "¿Usar el grupo docker para esta operación de copia?" || fail "Copia cancelada."
+    else
+        confirm_change "¿Arrancar NEXUS con el grupo docker mediante sudo?" || fail "Inicio cancelado."
+    fi
     step "Solicitando acceso temporal a Docker…"
     # sudo autoriza setpriv. Python se inicia con el UID original y sin elevar privilegios.
     [ -x /usr/bin/setpriv ] || fail "Se necesita setpriv de util-linux."
     exec sudo -- /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs \
         /usr/bin/env HOME="$HOME" DOCKER_HOST="$endpoint" NEXUS_PORT="${NEXUS_PORT:-8787}" \
         NEXUS_STATE="${NEXUS_STATE:-$PWD/.state}" NEXUS_MODEL="${NEXUS_MODEL:-}" NEXUS_VERBOSE="$NEXUS_VERBOSE" NEXUS_REMOTE="$NEXUS_REMOTE" \
-        /usr/bin/python3 -B -m "$module"
+        /usr/bin/python3 -B -m "$module" "$@"
 fi
 completed "Motor Docker local accesible."
 [ "$mode" != "--check" ] || exit 0
-exec python3 -B -m "$module"
+exec python3 -B -m "$module" "$@"

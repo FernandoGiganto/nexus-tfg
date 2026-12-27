@@ -7,6 +7,8 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from restore_lab import restored_copy
+
 from nexus.__main__ import open_labs
 from nexus.application import OwnershipError
 from nexus.catalog import KUMA, NGINX, matches
@@ -191,3 +193,15 @@ class KumaTests(unittest.TestCase):
         self.assertEqual(
             docker("container", "exec", second.container, "cat", "/app/data/nexus-lab"), marker
         )
+        lab.run(Action.REMOVE)
+        with restored_copy(self, self.root, Site.KUMA) as restored:
+            self.assertEqual(
+                docker(
+                    "container",
+                    "exec",
+                    restored.state.resources.container,
+                    "cat",
+                    "/app/data/nexus-lab",
+                ),
+                marker,
+            )

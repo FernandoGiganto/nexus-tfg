@@ -32,6 +32,20 @@ def docker(*args: str, template: str | None = None) -> str:
     return result.stdout.strip()
 
 
+def require_local_docker() -> None:
+    if os.getenv("DOCKER_CONTEXT") or os.getenv("DOCKER_HOST") not in (
+        None,
+        "unix:///var/run/docker.sock",
+        "unix:///run/docker.sock",
+    ):
+        raise SystemExit("Se requiere el motor Docker local.")
+    if docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}") not in (
+        "unix:///var/run/docker.sock",
+        "unix:///run/docker.sock",
+    ):
+        raise SystemExit("Se requiere el contexto local de Docker.")
+
+
 def require(condition: bool) -> None:
     if not condition:
         raise OwnershipError

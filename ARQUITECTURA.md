@@ -236,3 +236,15 @@ La regla de recuperación solo decide si arrancar un contenedor. Sustituirlo por
 El primer rol recibe el estado funcional y la aplicabilidad. El segundo incorpora el diagnóstico y el permiso. El ejecutor vuelve a comprobar el servicio bajo su bloqueo, descarta respuestas obsoletas y exige que el veredicto quede registrado antes de preparar el candidato. El catálogo determina ambas imágenes. Los servicios con volumen quedan excluidos. Si el candidato falla, el ejecutor conserva el original y desactiva el reintento.
 
 Los casos de actualización y rechazo son indistinguibles antes de la ejecución. El ensayo cambia una respuesta de Nginx en la configuración temporal del segundo candidato. Un cliente adicional comprueba la ruta antes de su retirada. La traza distingue una decisión incorrecta, una abstención, un cambio aplicado y un candidato descartado. La prueba requiere recursos para dos proyectos simultáneos. La espera del modelo y las comprobaciones añaden tiempo que se mide por separado.
+
+# Decisión 019 · Copia en frío y restauración en un perfil independiente
+
+**Estado** — Aplicada a los volúmenes de Kuma y Gitea.
+
+Retirar una instancia conserva el volumen. Si se pierde ese volumen, reinstalar el contenedor deja de ser suficiente. Se añade una operación local para el propietario del estado. Se ejecuta con el panel detenido, bajo su bloqueo exclusivo y con el servicio retirado. Así se evita copiar una base SQLite mientras la aplicación escribe en ella. El coste es una ventana sin servicio y sin supervisión del panel. Una copia en caliente exigiría coordinar, entre otros elementos, la base de datos de Gitea y sus repositorios.
+
+El propietario elige una instancia de NEXUS, sin introducir rutas de Docker. El contenedor auxiliar lee el volumen en modo de solo lectura y transmite un TAR sin compresión. El directorio privado de cada copia contiene ese archivo y un manifiesto con la referencia de la imagen, la instancia, la fecha, los límites del perfil, la prueba y el resumen SHA-256. El identificador de 32 cifras hexadecimales procede del resumen del manifiesto. El directorio aparece con su nombre definitivo al terminar la escritura.
+
+Para restaurar se validan el manifiesto, la imagen y la copia antes de crear otro volumen. Se reconstruyen los archivos en ese volumen vacío y se vuelven a serializar en orden estable. Si los resúmenes coinciden, se publica un perfil con nombre nuevo, sin instalación ni permisos de intervención. El operador elige cuándo arrancarlo y comprueba la aplicación. La comparación de archivos es independiente de la prueba de acceso al servicio.
+
+El espacio adicional puede alcanzar dos veces el tamaño de la copia durante la restauración. El contenedor auxiliar y los servicios comparten el mismo motor local. Una interrupción entre la creación del volumen y la publicación del perfil puede dejar un recurso sin registrar. Si falla la restauración se intenta retirar únicamente el volumen nuevo, previa verificación de identidad y ausencia de usuarios.

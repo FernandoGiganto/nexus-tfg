@@ -15,7 +15,7 @@ from nexus.agents import consult_patch
 from nexus.application import Conflict, Lab, OwnershipError, SecurityPatch, Unavailable
 from nexus.catalog import NGINX, PREVIOUS_NGINX
 from nexus.compose import Compose
-from nexus.docker_resources import inspect, require
+from nexus.docker_resources import inspect, require, require_local_docker
 from nexus.domain import Action, Observation, Resources, State, Status
 from nexus.maintenance import (
     PatchDiagnosis,
@@ -25,7 +25,7 @@ from nexus.maintenance import (
 )
 from nexus.storage import JsonStore, write_private
 from nexus.structured import InvalidResponse
-from scripts.pilot import observe, require_local_docker, require_status
+from scripts.pilot import observe, require_status
 
 TARGET = replace(NGINX, extended=True)
 PREVIOUS = replace(TARGET, image=PREVIOUS_NGINX, previous=None)

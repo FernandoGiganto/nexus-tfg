@@ -291,6 +291,22 @@ Si el volumen se ha perdido, ha cambiado o está conectado a otro contenedor, NE
 
 **Si se interrumpe el alta o pierdes la contraseña**, la reinstalación conserva el estado anterior. Desde la consola privada de la VM, verifica el proyecto y el identificador completo del contenedor antes de usar las herramientas de administración de Gitea. Consulta las cuentas con `docker exec ID gitea -c /var/lib/gitea/custom/conf/app.ini admin user list`, sustituyendo `ID` por el identificador verificado. Si falta el administrador, utiliza `admin user create` con contraseña aleatoria y cambio obligatorio. Si ya existe, sigue el procedimiento de recuperación de Gitea. El restablecimiento de NEXUS solo afecta al panel.
 
+### Copias de Kuma y Gitea
+
+Utiliza cuentas y repositorios de laboratorio. La copia incluye las credenciales y los datos de la aplicación sin cifrar. Elige una ventana de mantenimiento. Mientras el panel esté detenido se interrumpe la supervisión de todas las instancias.
+
+1. Anota una comprobación que puedas repetir, como el contenido de un archivo y los identificadores de dos cambios en Gitea. Pulsa **Retirar** en el servicio de origen para dejar el volumen libre. **Simular caída** mantiene el contenedor conectado al volumen.
+2. Detén NEXUS con Ctrl+C o `sudo systemctl stop nexus-tfg.service`. En el repositorio, usa la cuenta propietaria del estado y el mismo `NEXUS_STATE` que al arrancar. Deja Docker activo.
+3. Ejecuta `./install.sh --backup list`. Elige el identificador de un servicio retirado, como `kuma`, `gitea` o el código que comienza por `p-` en un perfil personalizado.
+4. Ejecuta `./install.sh --backup create gitea` sustituyendo `gitea` por el servicio elegido. Anota el identificador de copia de 32 caracteres. Para comprobar qué copias hay, repite `./install.sh --backup list`. El listado valida el manifiesto. La restauración comprueba también el contenido.
+5. Cuando quieras ensayar la recuperación, ejecuta `./install.sh --backup restore ID "Copia local"`. Sustituye `ID` por el identificador de copia y elige un nombre libre. Debe quedar espacio para un perfil adicional. El resultado es un volumen nuevo y un perfil sin arrancar. El original se conserva.
+6. Vuelve a iniciar NEXUS con `./install.sh` o `sudo systemctl start nexus-tfg.service`. Selecciona **Copia local**, revisa el plan y comprueba que indica **Reutilizar volumen conservado**. Mantén el original retirado durante la prueba. Las cuentas, los secretos y los destinos configurados en la aplicación se duplican.
+7. En una red de laboratorio, reinstala el perfil en **Solo observar**. Comprueba el acceso y los datos anotados. Los lectores de NEXUS y los permisos automáticos se asignan por separado. Retirar el perfil restaurado conserva también su volumen.
+
+**Límites de esta versión.** Cada copia contiene `manifest.json` y `volume.tar` bajo `.state/backups/ID/` o el directorio de estado configurado. Usa únicamente copias propias de la misma imagen del catálogo y conserva la carpeta completa con permisos privados. El archivo admite hasta 512 MiB de contenido y 20 000 entradas de tipo archivo regular o directorio en formato USTAR. Se rechazan enlaces, permisos especiales y propietarios distintos del usuario de la aplicación. Reserva espacio para el volumen restaurado y una segunda serialización temporal. El almacenamiento local comparte el riesgo de pérdida del disco con el original.
+
+Si aparece un error de verificación, conserva la copia y el volumen de origen. Revisa los permisos, el espacio libre, los montajes y la imagen del catálogo. Evita las limpiezas globales de Docker. Una interrupción puede dejar un volumen pendiente de revisión.
+
 ## 4. Comprobar la recuperación
 
 Con **Observar** activo, pulsa **Simular caída** y confirma. El estado cambiará a **Detenido**. Espera un ciclo de comprobación para comprobar que el contenedor sigue detenido. Autoriza **Un arranque** y revisa cómo aparece el intento en el registro. Tras verificar el sitio, el permiso se mostrará consumido.
@@ -347,6 +363,7 @@ Usa una cuenta con acceso al motor local. Mantén la salida de diagnóstico en e
 - [ ] Comprobar la consulta de boletines y activar y revocar el permiso de parcheo sin alterar la política de recuperación.
 - [ ] En Kuma, crear una cuenta y acceder con ella en una sesión nueva tras reinstalar.
 - [ ] En Gitea, cambiar la contraseña inicial y comparar el contenido y el historial de un repositorio privado tras recuperar y reinstalar.
+- [ ] Restaurar una copia de Kuma o Gitea en un perfil independiente y repetir la comprobación de contenido sin arrancar el original.
 
 ## 7. Reproducir la prueba en GitHub Actions
 
@@ -356,4 +373,4 @@ Las líneas de diagnóstico sobre paquetes ausentes y la primera cancelación vo
 
 Al completar el registro se crea un perfil sin instalar. El ensayo comprueba que conserva su proyecto, sus límites y la prueba **Contenido y 404** tras reiniciar Ubuntu y el panel. Al final se elimina el perfil y se verifica su ausencia del inventario. Las pruebas de firma utilizan claves efímeras en directorios temporales. La VM ejecuta también los cuatro casos del piloto con reglas y un control que introduce un segundo arranque manual. El observador debe detectar ese arranque aunque el sitio responda correctamente. También ejecuta los cuatro casos de mantenimiento con reglas, incluido el rechazo de un candidato que devuelve 200 en una ruta inexistente. La VM no necesita credenciales de Codex ni consulta proveedores de modelos.
 
-Antes de activar systemd se prueban la recuperación y reinstalación de Kuma y de Gitea con datos temporales y la sustitución del proyecto estático por la versión corregida de Nginx. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.
+Las pruebas de Kuma y Gitea también crean una copia en frío y arrancan otro perfil con un volumen nuevo. Antes de activar systemd se prueban la recuperación y reinstalación de Kuma y de Gitea con datos temporales y la sustitución del proyecto estático por la versión corregida de Nginx. La segunda fase activa systemd, instala dos sitios Nginx y reinicia Ubuntu. Solo el primero dispone de un intento de recuperación. El ensayo compara los identificadores de arranque del sistema, comprueba el rechazo de la sesión anterior y verifica el contenido HTTP. Después induce otra caída y reinicia el panel para comprobar que el permiso agotado sigue sin autorizar otro arranque. Tras retirar el primero, compara el historial del segundo, lo arranca manualmente y verifica su respuesta. Finalmente retira el segundo proyecto y la unidad. La prueba no mide aún el tiempo hasta el primer servicio desde el navegador ni sustituye la lista de aceptación manual.

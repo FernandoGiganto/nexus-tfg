@@ -48,6 +48,10 @@ Selecciona **Uptime Kuma** y revisa el plan. Tras instalar, pulsa **Abrir Uptime
 
 Selecciona **Gitea** y revisa el plan. La instalación crea el administrador `nexus-admin`. Guarda la contraseña inicial cuando aparezca y cámbiala al entrar en Gitea. El [ensayo de persistencia](docs/manual/README.md#gitea) comprueba el historial de un repositorio privado después de recuperar y reinstalar el servicio.
 
+## Copias de Kuma y Gitea
+
+Tras **Retirar** el servicio y detener el panel, `./install.sh --backup list` muestra los servicios con datos conservados y las copias disponibles. Por ejemplo, `./install.sh --backup create gitea` guarda una copia local. Con `./install.sh --backup restore ID "Gitea de prueba"` se verifica la copia y se prepara otro perfil sin arrancarlo. Sustituye `ID` por el identificador de la copia. Los archivos contienen secretos sin cifrar. Consulta el [procedimiento y sus límites](docs/manual/README.md#copias-de-kuma-y-gitea).
+
 ## Identidad de los recursos Docker
 
 NEXUS guarda los identificadores del contenedor y de su red al desplegar el sitio. Si se sustituyen los recursos o aparece otro contenedor conectado a la red, NEXUS bloquea las intervenciones y pasa a observación. Consulta el [procedimiento de revisión y vinculación](docs/manual/README.md#identidad-sin-verificar).
@@ -106,8 +110,8 @@ El [piloto de mantenimiento](docs/experimentos/README.md#piloto-de-mantenimiento
 
 ## Próximos hitos
 
-1. Ampliar el piloto de mantenimiento a servicios con datos tras validar las copias y su restauración.
-2. Automatizar la publicación y recogida de manifiestos firmados y probar las restauraciones antes de automatizar migraciones de servicios con datos.
+1. Ensayar el mantenimiento de servicios con datos en perfiles restaurados y comprobar la compatibilidad antes del cambio.
+2. Automatizar la publicación y recogida de manifiestos firmados y ensayar la recuperación tras la pérdida del anfitrión.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 
 ## Desarrollo y calidad

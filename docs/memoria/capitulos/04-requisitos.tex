@@ -1,6 +1,6 @@
 \chapter{Requisitos y trazabilidad}
 
-El recorrido de instalación sirve de hilo conductor para especificar las funciones del prototipo. Cada requisito se vincula a un objetivo y a una comprobación que permite revisar su alcance.
+Cada requisito se vincula a un objetivo y a una comprobación. Queda ensayar la pérdida del anfitrión y completar la comparación del OE4 con un observador externo.
 
 \section{Actores y límites}
 
@@ -55,6 +55,8 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 
 \textbf{CU-12. Evaluar una propuesta de mantenimiento.} El responsable del laboratorio autoriza una transición del catálogo para un sitio estático. El agente puede recomendar probar el parche. Si la nueva instancia entrega la portada correcta pero falla al resolver otras rutas, el ejecutor debe descartarla, mantener el original en servicio y retirar la autorización automática. La traza debe permitir comprobar por separado la decisión y su efecto.
 
+\textbf{CU-13. Recuperar una copia.} El propietario retira una aplicación con datos y detiene el panel. Tras copiar el volumen debe poder restaurarlo en otro proyecto sin modificar el original. Si la verificación falla, el perfil nuevo no debe aparecer en el panel.
+
 \section{Matriz de trazabilidad de la versión 0.11}
 
 {\singlespacing\fontsize{9.5}{10.8}\selectfont
@@ -92,13 +94,10 @@ RF20 & OE4 & Contrastar la decisión con el resultado funcional y el número de 
 RF21 & OE1 & Habilitar el panel en una red privada con autorización y mantener el alta local & Nodo aislado en Docker, origen simulado y prueba entre equipos pendiente\\ \addlinespace[3pt]
 RF22 & OE1, OE2 & Elegir la prueba por perfil y detectar una degradación sin reiniciar & Fallo de ruta en Nginx, Chromium y pruebas de las tres plantillas\\ \addlinespace[3pt]
 RF23 & OE2, OE3, OE4 & Registrar la propuesta de parche, validar el permiso y comprobar el efecto & Piloto de mantenimiento, revocación y candidato degradado\\ \addlinespace[3pt]
+RF24 & OE2, OE4 & Restaurar una copia en otro volumen y comprobar el contenido & Marcador de Kuma, repositorio privado de Gitea y copias alteradas\\ \addlinespace[3pt]
 RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[3pt]
 RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace[3pt]
 RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace[3pt]
 \bottomrule
 \end{longtable}}
 \fuente
-
-\section{Criterios aún pendientes}
-
-Queda verificar la restauración de datos y repetir la comparación del OE4 con un observador externo.

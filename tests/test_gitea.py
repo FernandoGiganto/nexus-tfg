@@ -9,6 +9,8 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from restore_lab import restored_copy
+
 from nexus import gitea
 from nexus.__main__ import open_labs
 from nexus.application import Unavailable
@@ -116,8 +118,8 @@ class GiteaTests(unittest.TestCase):
         password = re.search(r"^generated random password is '([!-~]{32})'$", result, re.M)[1]
         auth = base64.b64encode(("tester:" + password).encode()).decode()
 
-        def api(path, body=None, anonymous=False):
-            conn = http.client.HTTPConnection("127.0.0.1", lab.state.port, timeout=10)
+        def api(path, body=None, anonymous=False, *, port=None):
+            conn = http.client.HTTPConnection("127.0.0.1", port or lab.state.port, timeout=10)
             try:
                 headers = {"Content-Type": "application/json"}
                 if not anonymous:
@@ -148,11 +150,11 @@ class GiteaTests(unittest.TestCase):
             dict(content=base64.b64encode(proof).decode(), message="Prueba", branch="main"),
         )
 
-        def history():
-            api(path + "commits", anonymous=True)
-            data = api(path + "contents/proof.txt")
+        def history(port=None):
+            api(path + "commits", anonymous=True, port=port)
+            data = api(path + "contents/proof.txt", port=port)
             self.assertEqual(base64.b64decode(data["content"]), proof)
-            return [entry["sha"] for entry in api(path + "commits")]
+            return [entry["sha"] for entry in api(path + "commits", port=port)]
 
         commits = history()
         self.assertEqual(len(commits), 2)
@@ -172,3 +174,6 @@ class GiteaTests(unittest.TestCase):
         self.assertNotEqual(first.instance, second.instance)
         self.assertEqual(first.volume, second.volume)
         self.assertEqual(history(), commits)
+        lab.run(Action.REMOVE)
+        with restored_copy(self, root, Site.GITEA) as restored:
+            self.assertEqual(history(restored.state.port), commits)

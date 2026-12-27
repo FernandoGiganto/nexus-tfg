@@ -3,6 +3,7 @@
 import json
 import re
 import secrets
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -84,14 +85,40 @@ class Registry:
             initialize = isinstance(site, Site) and (create or site is not Site.FIRST)
             self.labs[site] = self._open(site, entry.recipe, initialize)
 
-    def _open(self, site: ServiceId, recipe: Recipe, create: bool) -> Lab:
+    def _open(
+        self,
+        site: ServiceId,
+        recipe: Recipe,
+        create: bool,
+        restore: Callable[[str], str] | None = None,
+    ) -> Lab:
         store = JsonStore(self.directory, site, recipe)
-        if create and isinstance(site, ProfileId) and store.file.exists():
+        if (
+            create
+            and isinstance(site, ProfileId)
+            and (store.file.exists() or store.file.is_symlink())
+        ):
             raise ValueError("El perfil ya tiene estado")
-        state = store.load(create=create)
+        state = (
+            State("nexus-" + secrets.token_hex(6))
+            if restore is not None
+            else store.load(create=create)
+        )
         ids = _identifiers(state)
         if any(ids & _identifiers(lab.state) for lab in self.labs.values()):
             raise ValueError("Dos servicios comparten un proyecto o recurso")
+        if restore is not None:
+            if not (create and isinstance(site, ProfileId) and recipe.persistent):
+                raise Conflict
+            key = restore(state.project)
+            if any(key in _identifiers(lab.state) for lab in self.labs.values()):
+                raise Conflict
+            state = replace(
+                state,
+                retained=key,
+                events=((time.time(), "Copia verificada · volumen restaurado"),),
+            )
+            store.save(state)
         if state.resources:
             state = replace(state, status=Status.VERIFYING, port=None)
         return Lab(store, Compose(state.project, recipe), state, security_patch(recipe))
@@ -133,16 +160,22 @@ class Registry:
             name, replace(base, memory_mb=memory, processes=processes, extended=check != "standard")
         )
 
-    def add(self, fields: dict[str, object]) -> ProfileId:
+    def add(
+        self, fields: dict[str, object], *, restore: Callable[[str], str] | None = None
+    ) -> ProfileId:
         if len(self.profiles) >= MAX_PROFILES:
             raise Conflict
         entry = self._entry(fields)
         profile = ProfileId("p-" + secrets.token_hex(12))
         if profile in self.entries:
             raise Conflict
-        lab = self._open(profile, entry.recipe, True)
+        lab = self._open(profile, entry.recipe, True, restore)
         profiles = {**self.profiles, profile: fields.copy()}
-        write_private(self.file, profiles)
+        try:
+            write_private(self.file, profiles)
+        except OSError:
+            JsonStore(self.directory, profile, entry.recipe).file.unlink(missing_ok=True)
+            raise
         self.profiles = profiles
         self.entries[profile] = entry
         self.labs[profile] = lab

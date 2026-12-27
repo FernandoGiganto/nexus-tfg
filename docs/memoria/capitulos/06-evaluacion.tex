@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 180 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 194 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -35,11 +35,17 @@ Modelo de lenguaje & Se aisló el texto de una respuesta simulada y se consultó
 
 \textbf{Conservación de datos y cuenta de Kuma.} Se probaron dos propiedades de RF12 por separado. En Docker se comprobó que existía el archivo de SQLite, se escribió un marcador aleatorio en el volumen y se provocó una parada. Después de la recuperación se retiró el servicio y se reconstruyeron los objetos de supervisión desde los archivos de estado. La nueva instalación utilizó un contenedor y una etiqueta de instalación diferentes. La referencia al volumen y el valor leído del marcador coincidieron con los iniciales.
 
-En Chromium se creó un administrador de prueba en Kuma. Tras la retirada y la reinstalación se abrió otro contexto de navegador y se inició sesión con las mismas credenciales. Se comprobó que estaba disponible el control para añadir un monitor. Esta prueba evalúa la continuidad de la cuenta. Quedan fuera la integridad de una serie histórica de mediciones y la restauración de una copia de seguridad.
+En Chromium se creó un administrador de prueba en Kuma. Tras la retirada y la reinstalación se abrió otro contexto de navegador y se inició sesión con las mismas credenciales. Se comprobó que estaba disponible el control para añadir un monitor. Esta prueba evalúa la continuidad de la cuenta. La integridad de una serie histórica de mediciones queda fuera de esta prueba.
 
 \textbf{Historial de Gitea.} Para comprobar RF13 se creó un repositorio privado con un archivo inicial y se añadió otro archivo en un segundo cambio. Una cuenta sin privilegios de administración consultó la API en tres momentos, antes de la parada, después del arranque autorizado y tras reinstalar el servicio con el volumen conservado. El contenido del segundo archivo y la secuencia de identificadores de ambos cambios coincidieron en las tres lecturas. La consulta anónima del historial se rechazó en cada caso. Esta prueba presupone un volumen intacto.
 
 En Chromium se verificó la entrega inicial de la contraseña al administrador, el cambio obligatorio y el acceso a la API con la nueva contraseña. Al cerrar el diálogo se borró su contenido. La consulta posterior del estado omitió la contraseña. Las pruebas de la pasarela comprobaron que una cuenta de lectura carecía de acceso al puerto y recibía una denegación al solicitar la instalación.
+
+\textbf{Restauración en otro volumen (RF24).} Después de comprobar la persistencia se retiró cada aplicación y se ejecutaron las órdenes de copia y restauración del instalador. Al reconstruir el registro, el estado original seguía intacto. Los perfiles de destino tenían identificadores de proyecto y volumen distintos y permanecían sin instalar. El arranque posterior se hizo en observación.
+
+En Kuma se recuperó el marcador aleatorio y respondió la API. En Gitea se repitió la lectura autenticada del archivo y se compararon los dos identificadores del historial con los iniciales. Ambos coincidieron y la lectura anónima volvió a rechazarse. Estas comprobaciones se realizaron sobre Docker con la misma versión de cada aplicación. En Kuma la prueba del marcador no demuestra por sí sola la recuperación de una cuenta.
+
+En pruebas locales se alteraron por separado el manifiesto y el archivo de datos. En ambos casos se rechazó la restauración antes de crear el volumen. Con un doble del auxiliar se simuló que el contenido reconstruido difería del original. Se comprobó que el perfil no se publicaba y que la limpieza se dirigía solo al destino.
 
 \textbf{Equivalencia del plan.} Para RF14 se comparó la vista de instalación solicitada por chat con la del formulario en los cuatro proyectos mediante dobles del laboratorio. En Chromium se registró el texto del plan en observación y se volvió al formulario para seleccionar un arranque automático. Al solicitar la instalación por chat, el plan coincidió con el registrado inicialmente. El servicio permaneció sin instalar hasta confirmar la operación.
 

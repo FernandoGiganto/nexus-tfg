@@ -127,6 +127,14 @@ Al retirar el servicio se conserva la referencia al volumen. En la siguiente ins
 
 \textbf{Alta del administrador.} Con el registro público desactivado se evita que otro cliente local se adelante al administrador. Tras comprobar el servicio y la identidad del contenedor nuevo, el adaptador de Gitea crea la cuenta con una contraseña aleatoria. El ejecutor la devuelve al administrador en la respuesta de instalación. Se excluye del estado persistente, de los eventos y del diagnóstico. Si se pierde esa respuesta se necesita acceso a la consola del servidor. Una reinstalación sobre el volumen conservado respeta las cuentas existentes.
 
+\textbf{Copia en frío.} Para RF24 se retira la aplicación y se detiene el panel. El propietario obtiene el bloqueo exclusivo del estado y el auxiliar comprueba que ningún contenedor usa el volumen. Lo monta en modo de solo lectura y genera un archivo TAR. El manifiesto identifica la imagen, el perfil de origen, los límites, la prueba funcional y el resumen SHA-256 del archivo. Esta estrategia interrumpe el servicio, pero permite copiar juntos los repositorios y la base de datos de Gitea sin escrituras concurrentes de la aplicación.
+
+\input{figuras/restauracion}
+
+\textbf{Restauración.} El módulo \texttt{nexus/backup.py} comprueba la copia y crea un volumen vacío. Un auxiliar sin red ni acceso al motor escribe los archivos y otro vuelve a leerlos en orden estable. La coincidencia de los resúmenes permite registrar un perfil sin permisos de intervención ni lectores asignados. Las cuentas de la aplicación forman parte de los datos recuperados. El administrador debe decidir cuándo arrancar la instancia y comprobar su contenido.
+
+La copia local contiene secretos sin cifrar. El resumen detecta diferencias respecto a la referencia conservada, pero un usuario con permisos para sustituir ambos archivos podría crear otra referencia. La pérdida del disco también afectaría a las copias guardadas en él. La prueba se limita a la misma imagen, archivos regulares y directorios, con un máximo de 512 MiB de contenido y 20 000 entradas.
+
 \textbf{Presentación del plan.} La interfaz adopta la paleta Matte Black del panel NEXUS de referencia, con la tipografía OpenMono Nerd y los símbolos incluidos en el repositorio. La navegación se sitúa en una barra lateral en escritorio y en pestañas en móvil. El historial aparece a partir del primer evento. En el paso de revisión se muestran los recursos, la política y el destino de los datos antes de solicitar la confirmación.
 
 \section{Perfiles de servicio}

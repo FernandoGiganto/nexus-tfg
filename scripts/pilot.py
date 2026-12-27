@@ -2,7 +2,6 @@
 
 import argparse
 import http.client
-import os
 import tempfile
 import time
 from contextlib import ExitStack
@@ -15,7 +14,7 @@ from nexus.application import Conflict, Lab, OwnershipError, Unavailable
 from nexus.catalog import NGINX
 from nexus.compose import Compose
 from nexus.decisions import Diagnosis, Facts, Proposal, Verdict, rules
-from nexus.docker_resources import docker, inspect
+from nexus.docker_resources import inspect, require_local_docker
 from nexus.domain import Action, State, Status
 from nexus.storage import JsonStore, write_private
 from nexus.structured import InvalidResponse
@@ -232,20 +231,6 @@ class Trial:
             if not self.report["clean"]:
                 raise
         return bool(self.report["passed"])
-
-
-def require_local_docker() -> None:
-    if os.getenv("DOCKER_CONTEXT") or os.getenv("DOCKER_HOST") not in (
-        None,
-        "unix:///var/run/docker.sock",
-        "unix:///run/docker.sock",
-    ):
-        raise SystemExit("El piloto requiere el motor Docker local.")
-    if docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}") not in (
-        "unix:///var/run/docker.sock",
-        "unix:///run/docker.sock",
-    ):
-        raise SystemExit("El piloto requiere el contexto local de Docker.")
 
 
 def main() -> None:

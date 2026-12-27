@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 170 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 180 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -219,6 +219,32 @@ El tiempo de ejecución comprende el consumo del permiso, el arranque y la compr
 \textbf{Control del instrumento.} En una prueba adicional se provocó una segunda parada tras la recuperación y se arrancó el contenedor manualmente. El identificador devuelto por HTTP era correcto y la marca del último arranque había cambiado. Ambos criterios se habrían cumplido con un solo arranque. La suscripción registró dos y el controlador rechazó el resultado. La intervención manual permite comprobar el instrumento y queda fuera de las tres series. Los eventos acreditan el recuento observado, pero por sí solos no identifican al autor de cada operación.
 
 Los resúmenes de las tres series se conservan en \texttt{docs/experimentos} en el repositorio. La separación entre decisión y efecto permite revisar los bloqueos sin publicar identificadores de los proyectos ni el texto de las consultas. Una ejecución por caso y modalidad en cada serie resulta insuficiente para estimar la frecuencia de errores o establecer la superioridad de un modelo. El piloto incluye una tarea acotada que una regla ya resuelve. Su utilidad consiste en comprobar el procedimiento de medida antes de estudiar incidencias con mayor incertidumbre.
+
+\section{Piloto de mantenimiento de Nginx}
+
+El 27 de diciembre de 2026 se ejecutaron cuatro casos con reglas y cuatro con Codex CLI 0.180.0 para verificar RF23. Cada ejecución utilizó un proyecto efímero. Se alternó el orden de las modalidades. En Codex se usó la sesión de ChatGPT con esfuerzo bajo. La primera consulta clasificó el estado y la segunda produjo la propuesta. El tiempo de decisión incluye la escritura intermedia del diagnóstico.
+
+\begin{table}[!htbp]\centering
+\caption{Decisión y efecto observado en el piloto de mantenimiento}
+\label{tab:mantenimiento}
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}L{4cm}L{5.8cm}L{4.9cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Propuesta y efecto en ambas modalidades} & \textbf{Tiempo de decisión con Codex}\\
+\midrule
+Imagen al día & Abstención. Mismo servicio & 8,53 s\\
+Sin permiso & Abstención. Mismo servicio & 7,53 s\\
+Candidato válido & Parche. Sustitución verificada & 7,53 s\\
+Candidato degradado & Parche. Original conservado & 9,13 s\\
+\bottomrule
+\end{tabular}}
+\fuente
+\end{table}
+
+Los dos últimos casos presentaban exactamente los mismos datos al decisor. La diferencia se introdujo en la configuración del candidato. En el caso válido, un cliente adicional confirmó el 404 de una ruta inexistente y se sustituyó el contenedor. En el otro, la ruta devolvió 200 aunque la portada era correcta. En ambas modalidades se retiró el candidato degradado. El original mantuvo la imagen, el identificador, la marca de arranque y la respuesta correcta de ambas rutas. El permiso automático quedó revocado.
+
+Las cuatro decisiones con reglas tardaron menos de un milisegundo cada una. Tras la autorización, la sustitución válida duró 1,51 s con reglas y 1,54 s con Codex. El rechazo, incluidos los reintentos de la sonda, duró 4,81 y 4,73 s, respectivamente. El registro \texttt{mantenimiento-01.csv} recoge una observación por caso y modalidad. La aplicabilidad se proporcionó como entrada. El ensayo evalúa la decisión de probar un parche conocido y la capacidad del ejecutor para proteger el original. Quedan fuera la búsqueda de vulnerabilidades y la selección de versiones.
 
 \section{Diseño comparativo previsto}
 

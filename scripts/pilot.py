@@ -234,14 +234,7 @@ class Trial:
         return bool(self.report["passed"])
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--compare",
-        choices=tuple(PROVIDERS),
-        help="Añadir dos consultas por caso a Codex con ChatGPT o a Qwen3 en Ollama.",
-    )
-    args = parser.parse_args()
+def require_local_docker() -> None:
     if os.getenv("DOCKER_CONTEXT") or os.getenv("DOCKER_HOST") not in (
         None,
         "unix:///var/run/docker.sock",
@@ -253,6 +246,17 @@ def main() -> None:
         "unix:///run/docker.sock",
     ):
         raise SystemExit("El piloto requiere el contexto local de Docker.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--compare",
+        choices=tuple(PROVIDERS),
+        help="Añadir dos consultas por caso a Codex con ChatGPT o a Qwen3 en Ollama.",
+    )
+    args = parser.parse_args()
+    require_local_docker()
     output = Path(tempfile.mkdtemp(prefix="nexus-pilot-", dir="/tmp"))
     print(f"Evidencias privadas · {output}", flush=True)
     failed = False

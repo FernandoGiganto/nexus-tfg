@@ -8,6 +8,7 @@ from typing import Protocol
 
 from .decisions import Advice, Facts, Verdict, authorize, rules
 from .domain import Action, Observation, Resources, State, Status
+from .maintenance import PatchAdvice, PatchFacts, PatchVerdict, authorize_patch, patch_rules
 
 
 class Conflict(Exception):
@@ -118,12 +119,8 @@ class Lab:
         if not self.state.installed:
             return
         self._check()
-        if (
-            self._patch
-            and self.state.patch_auto
-            and self.state.status is Status.HEALTHY
-            and self._patch.applicable(self.state.image)
-        ):
+        facts = self.patch_facts(self.state)
+        if self._patch and authorize_patch(facts, patch_rules(facts)) is PatchVerdict.ALLOW:
             try:
                 self._apply_patch(self._patch)
             except OwnershipError:
@@ -146,6 +143,36 @@ class Lab:
                 record(verdict)
                 if verdict is Verdict.ALLOW:
                     self._recover("Piloto")
+            except OwnershipError:
+                self._block()
+                raise
+
+    def patch_facts(self, state: State) -> PatchFacts:
+        applicable = (
+            state.installed
+            and state.resources is not None
+            and state.resources.volume is None
+            and self._patch is not None
+            and self._patch.applicable(state.image)
+        )
+        return PatchFacts(state.status, applicable, state.patch_auto)
+
+    def consider_patch(
+        self, snapshot: State, advice: PatchAdvice, record: Callable[[PatchVerdict], None]
+    ) -> None:
+        """El piloto consulta fuera del bloqueo y solo autoriza sobre la misma revisión."""
+        with self._lock:
+            try:
+                if self.state is snapshot and snapshot.installed:
+                    self._check()
+                verdict = (
+                    authorize_patch(self.patch_facts(self.state), advice)
+                    if self.state is snapshot
+                    else PatchVerdict.STALE
+                )
+                record(verdict)
+                if verdict is PatchVerdict.ALLOW and self._patch is not None:
+                    self._apply_patch(self._patch)
             except OwnershipError:
                 self._block()
                 raise

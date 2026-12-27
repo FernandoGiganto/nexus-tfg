@@ -1,4 +1,4 @@
-"""Dos roles de diagnóstico y recuperación sin acceso al motor ni a las credenciales del panel."""
+"""Roles de diagnóstico, recuperación y mantenimiento sin acceso al motor ni a las credenciales del panel."""
 
 import json
 from collections.abc import Callable
@@ -6,6 +6,7 @@ from dataclasses import asdict
 
 from . import codex
 from .decisions import Advice, Diagnosis, Facts, Proposal
+from .maintenance import PatchAdvice, PatchDiagnosis, PatchFacts, PatchProposal
 from .ollama import generate
 from .structured import InvalidResponse, single_text
 
@@ -56,3 +57,31 @@ def consult(model: str, facts: Facts, record: Callable[[Diagnosis], None]) -> Ad
         )
     )
     return Advice(diagnosis, proposal)
+
+
+def consult_patch(facts: PatchFacts, record: Callable[[PatchDiagnosis], None]) -> PatchAdvice:
+    diagnosis = PatchDiagnosis(
+        _choice(
+            "codex",
+            "Clasifica el estado del servicio. Si no está Operativo, devuelve unhealthy. "
+            "Si está Operativo y hay una transición aplicable, devuelve ready. "
+            "Si está Operativo y no hay transición aplicable, devuelve no_change. "
+            + json.dumps(
+                dict(status=facts.status, applicable=facts.applicable), ensure_ascii=False
+            ),
+            "diagnosis",
+            [item.value for item in PatchDiagnosis],
+        )
+    )
+    record(diagnosis)
+    proposal = PatchProposal(
+        _choice(
+            "codex",
+            "Propón patch solo con diagnóstico ready, servicio Operativo, transición aplicable "
+            "y permiso de parcheo (permitted) activo. En otro caso o ante dudas, devuelve abstain. "
+            + json.dumps(dict(diagnosis=diagnosis, **asdict(facts)), ensure_ascii=False),
+            "proposal",
+            [item.value for item in PatchProposal],
+        )
+    )
+    return PatchAdvice(diagnosis, proposal)

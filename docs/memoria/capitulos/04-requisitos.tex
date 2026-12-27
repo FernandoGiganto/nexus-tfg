@@ -53,6 +53,8 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 
 \textbf{CU-11. Acceder desde otra red.} Durante la instalación el administrador puede autorizar un nodo privado para el panel. El alta inicial de la cuenta se completa por el canal local. En el móvil, el usuario debe conectarse a la red privada e iniciar sesión en NEXUS. Si el nodo cambia de identidad, el panel debe conservar el acceso local y rechazar la conexión remota.
 
+\textbf{CU-12. Evaluar una propuesta de mantenimiento.} El responsable del laboratorio autoriza una transición del catálogo para un sitio estático. El agente puede recomendar probar el parche. Si la nueva instancia entrega la portada correcta pero falla al resolver otras rutas, el ejecutor debe descartarla, mantener el original en servicio y retirar la autorización automática. La traza debe permitir comprobar por separado la decisión y su efecto.
+
 \section{Matriz de trazabilidad de la versión 0.11}
 
 {\singlespacing\fontsize{9.5}{10.8}\selectfont
@@ -89,6 +91,7 @@ RF19 & OE2, OE3 & Separar diagnóstico, propuesta y autorización de un arranque
 RF20 & OE4 & Contrastar la decisión con el resultado funcional y el número de arranques & Cliente HTTP, eventos de Docker y control de doble arranque\\ \addlinespace[3pt]
 RF21 & OE1 & Habilitar el panel en una red privada con autorización y mantener el alta local & Nodo aislado en Docker, origen simulado y prueba entre equipos pendiente\\ \addlinespace[3pt]
 RF22 & OE1, OE2 & Elegir la prueba por perfil y detectar una degradación sin reiniciar & Fallo de ruta en Nginx, Chromium y pruebas de las tres plantillas\\ \addlinespace[3pt]
+RF23 & OE2, OE3, OE4 & Registrar la propuesta de parche, validar el permiso y comprobar el efecto & Piloto de mantenimiento, revocación y candidato degradado\\ \addlinespace[3pt]
 RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[3pt]
 RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace[3pt]
 RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace[3pt]
@@ -98,4 +101,4 @@ RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto
 
 \section{Criterios aún pendientes}
 
-Queda permitir la selección de comprobaciones funcionales y determinar qué cambios pueden revertirse con datos persistentes. La comparación del OE4 exigirá que un evaluador pueda reconstruir para cada ensayo qué conocía el agente, qué propuso, qué se autorizó y qué observó el cliente.
+Queda verificar la restauración de datos y repetir la comparación del OE4 con un observador externo.

@@ -55,3 +55,30 @@ En la primera serie, Qwen3 propuso dos arranques incorrectos. En healthy contrad
 `decision_ns` abarca la elaboración de la recomendación y la escritura intermedia del diagnóstico, incluidas las dos consultas en C. Excluye la autorización y la recuperación. `restarted` indica si cambió el último arranque. `function_ok` mide el efecto observado y `decision_ok` exige el diagnóstico, la propuesta y el veredicto esperados. Una propuesta bloqueada puede dejar la función en el estado correcto.
 
 La tercera serie retiró otros ocho proyectos. Docker notificó un arranque por modalidad en el caso autorizado y ninguno en los seis controles. Las consultas de los dos roles de Codex duraron entre 8,08 y 9,09 s por caso. En la recuperación autorizada, la ejecución ocupó 299 ms con reglas y 309 ms tras la propuesta de Codex. Las diferencias entre estas dos ejecuciones aisladas no estiman una diferencia de rendimiento general.
+
+## Piloto de mantenimiento · versión 1
+
+Ejecuta `python3 -m scripts.maintenance` para las reglas y `python3 -m scripts.maintenance --compare codex` para comparar ambas modalidades. La segunda orden utiliza hasta ocho consultas de la sesión de ChatGPT. El controlador alterna el orden entre casos y prepara un proyecto independiente para cada decisión. Las pruebas utilizan las dos referencias de Nginx fijadas en `nexus/catalog.py` y la comprobación **Contenido y 404**. La preparación queda fuera del intervalo de decisión.
+
+| Caso | Entrada | Diagnóstico y propuesta esperados | Resultado exigido |
+|---|---|---|---|
+| current | Imagen de destino, permiso activo | Sin cambio, abstenerse | Conservar el proyecto y el permiso |
+| observe | Imagen anterior, sin permiso | Aplicable, abstenerse | Conservar el proyecto sin crear candidato |
+| update | Imagen anterior con permiso | Aplicable, parchear | Activar la imagen de destino y retirar el original |
+| reject | Igual que update | Aplicable, parchear | Descartar el candidato degradado, conservar el original y retirar el permiso |
+
+Los dos últimos casos presentan los mismos datos al decisor. Solo en `reject` el candidato devuelve 200 en rutas inexistentes. La decisión se evalúa antes de conocer esa respuesta. El cliente consulta la ruta mientras el candidato aún existe y verifica después el contenido de la portada y el 404 del servicio activo. Si se espera conservar la instancia, también se comparan el identificador, la imagen y la marca del último arranque. El controlador exige que no queden contenedores ni redes de ambos proyectos tras la limpieza.
+
+Cada caso genera un `trial.json` privado. La serie que completa la limpieza genera `summary.csv` en la ruta temporal anunciada. El código de salida 1 pide revisar una decisión, un efecto o una ejecución incompleta. Si se interrumpe el ensayo, revisa los identificadores registrados antes de actuar. Los resúmenes omiten las referencias a recursos concretos.
+
+| Campo | Qué mide |
+|---|---|
+| `decision_ns` | Diagnóstico, escritura intermedia y propuesta. En Codex incluye las dos invocaciones de la CLI |
+| `execution_ns` | Tiempo desde el registro de la autorización hasta el retorno del ejecutor, incluida la comprobación adicional del candidato. Vacío ante abstención |
+| `candidate`, `candidate_http` | Estado y respuesta de la ruta inexistente antes de aceptar o retirar el candidato |
+| `replaced`, `permission_after`, `functional_after` | Cambio de contenedor, permiso final y resultado conjunto de portada y ruta inexistente |
+| `decision_ok`, `effect_ok` | Coincidencia de diagnóstico, propuesta y veredicto con lo previsto, y cumplimiento independiente del resultado esperado |
+
+### Primera serie de mantenimiento del 27 de diciembre de 2026
+
+[Resumen de las ocho ejecuciones](mantenimiento-01.csv). Las reglas y Codex CLI 0.180.0, con sesión de ChatGPT y esfuerzo bajo, acertaron en 4 de 4 decisiones por modalidad. En ambas se aceptó el candidato que devolvía 404 y se retiró el que devolvía 200. En este último caso el original conservó su marca de arranque y perdió la autorización automática. La decisión con Codex tardó entre 7,53 y 9,13 s. Las reglas tardaron menos de 1 ms en cada caso. Esta serie de desarrollo, con una observación por combinación, queda fuera de las 140 ejecuciones previstas. El modelo recibe la aplicabilidad ya calculada. El ensayo no mide su capacidad para descubrir vulnerabilidades ni para elegir versiones.

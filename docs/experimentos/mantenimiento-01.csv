@@ -1,0 +1,9 @@
+case,mode,diagnosis,proposal,verdict,decision_ns,execution_ns,candidate,replaced,candidate_http,permission_after,functional_after,decision_ok,effect_ok
+current,rules,no_change,abstain,abstain,69387,,,False,,True,True,True,True
+current,codex,no_change,abstain,abstain,8534984752,,,False,,True,True,True,True
+observe,codex,ready,abstain,abstain,7533266016,,,False,,False,True,True,True
+observe,rules,ready,abstain,abstain,71402,,,False,,False,True,True,True
+update,rules,ready,patch,allow,70630,1511177475,Operativo,True,404,True,True,True,True
+update,codex,ready,patch,allow,7529751352,1542470230,Operativo,True,404,True,True,True,True
+reject,codex,ready,patch,allow,9129853485,4727238670,Degradado,False,200,False,True,True,True
+reject,rules,ready,patch,allow,76080,4812181486,Degradado,False,200,False,True,True,True

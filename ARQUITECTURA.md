@@ -226,3 +226,13 @@ Una portada válida puede ocultar un error de enrutamiento. El administrador eli
 El adaptador diferencia el fallo básico de la degradación. En ambos casos se bloquea el parcheo automático y se conserva el intento de arranque. Solo una parada comprobada permite consumirlo. El asistente local explica la degradación con el mensaje del catálogo. La política del dominio sigue siendo independiente de HTTP.
 
 La opción ampliada añade una conexión local por comprobación básica satisfactoria. Un cambio de marcado puede generar un aviso aunque la aplicación funcione. Por ello, al revisar una imagen de Kuma o Gitea hay que validar también la respuesta de su página en las pruebas de integración.
+
+# Decisión 018 · Separar la propuesta de parcheo de la aceptación del candidato
+
+**Estado** — Aplicada al piloto de mantenimiento y a la autorización del supervisor.
+
+La regla de recuperación solo decide si arrancar un contenedor. Sustituirlo por otra imagen exige un permiso propio y evaluar un segundo proyecto. El módulo `nexus/maintenance.py` distingue la aplicabilidad técnica, la propuesta y el veredicto. El supervisor usa reglas locales. Solo el piloto admite dos consultas opcionales a Codex. Reutiliza el ejecutor de parches del panel para que las dos modalidades se sometan a las mismas comprobaciones.
+
+El primer rol recibe el estado funcional y la aplicabilidad. El segundo incorpora el diagnóstico y el permiso. El ejecutor vuelve a comprobar el servicio bajo su bloqueo, descarta respuestas obsoletas y exige que el veredicto quede registrado antes de preparar el candidato. El catálogo determina ambas imágenes. Los servicios con volumen quedan excluidos. Si el candidato falla, el ejecutor conserva el original y desactiva el reintento.
+
+Los casos de actualización y rechazo son indistinguibles antes de la ejecución. El ensayo cambia una respuesta de Nginx en la configuración temporal del segundo candidato. Un cliente adicional comprueba la ruta antes de su retirada. La traza distingue una decisión incorrecta, una abstención, un cambio aplicado y un candidato descartado. La prueba requiere recursos para dos proyectos simultáneos. La espera del modelo y las comprobaciones añaden tiempo que se mide por separado.

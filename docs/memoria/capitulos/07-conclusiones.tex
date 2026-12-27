@@ -6,9 +6,9 @@ La versión 0.11 permite evaluar la instalación y la autorización. La utilidad
 
 \textbf{OE1. Instalación guiada.} En Ubuntu se preparó una máquina sin Docker y en Chromium se comprobó el alta desde el panel. El perfil conservó sus límites de recursos en Docker. La prueba elegida detectó un error de enrutamiento que la consulta de la portada por sí sola habría pasado por alto. Queda medir el esfuerzo de quien usa NEXUS por primera vez.
 
-\textbf{OE2. Autorización.} En Nginx se limitó la consulta al sitio asignado y la recuperación a un intento por permiso. Retirar un sitio conservó el historial del otro. En Ubuntu, reiniciar el panel después de una segunda caída no permitió reutilizar el permiso anterior. Si falla la escritura del estado, el servicio puede quedar detenido hasta que intervenga el administrador. En Kuma, la cuenta siguió siendo válida al cambiar de contenedor y el uso compartido del volumen bloqueó la retirada. En Gitea se conservaron el archivo y los dos cambios del repositorio privado tras la recuperación y la reinstalación.
+\textbf{OE2. Autorización.} En Nginx se limitó la consulta al sitio asignado y la recuperación a un intento por permiso. Retirar un sitio conservó el historial del otro. Tras una segunda caída, reiniciar el panel en Ubuntu mantuvo el permiso agotado. En Kuma, la cuenta siguió siendo válida al cambiar de contenedor y el uso compartido del volumen bloqueó la retirada. En Gitea se conservaron el archivo y los dos cambios del repositorio privado tras la recuperación y la reinstalación.
 
-\textbf{OE3. Agentes.} El chat y el formulario mostraron el mismo plan en observación. Qwen3 identificó el permiso al recibirlo ya calculado, aunque confundió el estado con la causa de la parada. La vigilancia de avisos y la autorización del parche se verificaron por separado.
+\textbf{OE3. Agentes.} El chat y el formulario mostraron el mismo plan en observación. Qwen3 identificó el permiso al recibirlo ya calculado, aunque confundió el estado con la causa de la parada. En mantenimiento, Codex y las reglas coincidieron en los cuatro casos. Las reglas tardaron menos. El ejecutor detectó el fallo de rutas del candidato y conservó el sitio original.
 
 \textbf{OE4. Comparación.} El piloto detectó dos propuestas de arranque inadecuadas que habrían pasado inadvertidas al verificar únicamente el estado final. En la tercera serie, las reglas y Codex acertaron en los cuatro casos. En un control adicional se detectó un segundo arranque que no podía distinguirse a partir del contenido final del sitio. Aún se desconocen la diferencia de eficacia, el coste temporal y la frecuencia de propuestas inadecuadas.
 
@@ -16,4 +16,4 @@ La versión 0.11 permite evaluar la instalación y la autorización. La utilidad
 
 Se ampliará el registro de propuestas y decisiones al mantenimiento de servicios con datos. Quedan pendientes la publicación y recogida automática de manifiestos firmados y la restauración desde copias independientes.
 
-La evaluación deberá extender la observación a varios contenedores y medir también el tiempo desde la inyección del fallo hasta su detección. El piloto ya separa las consultas al proveedor de la ejecución autorizada. Una vez fijados los límites y las condiciones de éxito, se podrán ejecutar las series comparativas y examinar en qué escenarios una intervención automática aporta una mejora medible.
+La comparación deberá observar varios contenedores y medir el tiempo desde la inyección del fallo hasta su detección.

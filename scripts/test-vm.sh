@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 work=$(mktemp -d)
-git archive HEAD install.sh scripts/bootstrap.sh scripts/apt-progress.sh scripts/vm_panel.py scripts/pilot.py scripts/pilot_events.py scripts/pilot_results.py nexus web tests > "$work/source.tar"
+git archive HEAD install.sh scripts/bootstrap.sh scripts/apt-progress.sh scripts/vm_panel.py scripts/pilot.py scripts/pilot_events.py scripts/pilot_results.py scripts/maintenance.py nexus web tests > "$work/source.tar"
 cd "$work"
 image=noble-server-cloudimg-amd64.img
 base=https://cloud-images.ubuntu.com/noble/current
@@ -106,11 +106,13 @@ test "$(stat -c %u .state/accounts.json)" = "$(id -u)"
 docker compose version
 test "$(stat -c %u .state/state.json)" = "$(id -u)"
 python3 -m unittest discover -s tests -p test_recovery.py
-for suite in test_lab.py test_ownership.py test_kuma.py test_gitea.py test_patches.py test_profiles.py test_updates.py test_decisions.py test_tailnet.py test_pilot_events.py; do
+for suite in test_lab.py test_ownership.py test_kuma.py test_gitea.py test_patches.py test_profiles.py test_updates.py test_decisions.py test_tailnet.py test_pilot_events.py test_maintenance.py; do
   sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" NEXUS_LIVE=1 python3 -m unittest discover -s tests -p "$suite"
 done
 echo 'Piloto local con reglas · un arranque autorizado y tres controles.'
 sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" python3 -m scripts.pilot
+echo 'Mantenimiento con reglas · dos abstenciones, un parche y un candidato defectuoso.'
+sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" python3 -m scripts.maintenance
 sudo ss -Htanp 'sport = :8787'
 if printf 'n\n' | ./install.sh --enable-service >cancel.log 2>&1; then exit 1; fi
 cat cancel.log

@@ -102,9 +102,11 @@ Para probar la conexión con Ollama de forma independiente, ejecuta `NEXUS_MODEL
 
 En una máquina de laboratorio con acceso a Docker, `python3 -m scripts.pilot` verifica cuatro situaciones con reglas. La opción `--compare codex` añade ocho consultas a la CLI, dos por caso. El controlador crea y retira proyectos desechables independientes del panel. Cuenta los arranques con una suscripción a Docker y mide por separado la consulta al proveedor y la ejecución autorizada. En el control negativo, la página respondió correctamente y el observador detectó un segundo arranque. [Protocolo y resultados de desarrollo](docs/experimentos/README.md).
 
+El [piloto de mantenimiento](docs/experimentos/README.md#piloto-de-mantenimiento--versión-1) compara decisiones de parcheo en Nginx. Ejecuta `python3 -m scripts.maintenance` con reglas o añade `--compare codex` para incluir hasta ocho consultas a la sesión de ChatGPT. La primera serie comprobó dos abstenciones, una sustitución y el rechazo de un candidato degradado en cada modalidad. El supervisor habitual sigue usando reglas locales.
+
 ## Próximos hitos
 
-1. Extender el registro del piloto a las decisiones de mantenimiento.
+1. Ampliar el piloto de mantenimiento a servicios con datos tras validar las copias y su restauración.
 2. Automatizar la publicación y recogida de manifiestos firmados y probar las restauraciones antes de automatizar migraciones de servicios con datos.
 3. Comparar reglas y agentes con un controlador externo, 14 escenarios y cinco repeticiones por modalidad. Las pruebas de desarrollo actuales no forman parte de esos resultados.
 

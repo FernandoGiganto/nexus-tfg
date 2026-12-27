@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 # Ejecutar únicamente en un runner efímero dedicado. No pasar secretos a la VM.
 set -euo pipefail
 umask 077

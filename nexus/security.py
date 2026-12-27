@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Vigilancia de boletines de seguridad independiente del monitor de disponibilidad."""
 
 import http.client

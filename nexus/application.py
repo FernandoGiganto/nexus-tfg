@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Casos de uso y contratos de los adaptadores."""
 
 import threading

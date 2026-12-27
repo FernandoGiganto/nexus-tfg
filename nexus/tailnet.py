@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Nodo privado de NEXUS. No reutiliza el cliente ni las rutas del anfitrión."""
 
 import json

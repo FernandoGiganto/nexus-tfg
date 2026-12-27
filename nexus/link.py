@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Vinculación local, explícita y sin cambios en Docker para el Nginx anterior."""
 
 import os

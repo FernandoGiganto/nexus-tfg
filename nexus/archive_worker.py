@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Lector y escritor de un volumen. Se ejecuta aislado, sin importar la aplicación."""
 
 import os

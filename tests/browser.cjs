@@ -1,3 +1,4 @@
+// NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 const {chromium} = require("playwright-core");
 const {execFileSync, spawn} = require("node:child_process");
 const {once} = require("node:events");

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Piloto de desarrollo sobre Nginx efímero. Nunca importa el inventario del panel."""
 
 import argparse

@@ -1,3 +1,4 @@
+// NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 const remote = location.protocol === "https:";
 const el = id => document.getElementById(id);
 let link = remote ? "" : location.hash.slice(1);

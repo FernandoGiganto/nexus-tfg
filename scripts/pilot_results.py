@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Exporta únicamente campos cerrados de las ocho ejecuciones del piloto."""
 
 import csv

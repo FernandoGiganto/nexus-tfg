@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Inventario del proyecto y comprobaciones previas sobre identificadores completos."""
 
 import json

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Restablecimiento local del administrador con el panel detenido."""
 
 import getpass

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Sesiones en memoria. Cada cuenta tiene como máximo una sesión activa."""
 
 import secrets

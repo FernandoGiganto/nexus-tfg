@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Recorrido de la CLI en un estado efímero y limpieza del volumen de destino."""
 
 import os

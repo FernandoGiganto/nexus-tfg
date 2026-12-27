@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Salida del instalador con APT simulado, sin privilegios ni red."""
 
 import os

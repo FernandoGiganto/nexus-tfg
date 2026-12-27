@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Importación local de revisiones de Nginx autorizadas por una clave externa."""
 
 import json

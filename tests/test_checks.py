@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Respuestas locales controladas, sin consultar servicios externos."""
 
 import unittest

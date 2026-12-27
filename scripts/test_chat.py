@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Prueba manual con Ollama local y un servicio simulado, sin acceso a Docker."""
 
 import json

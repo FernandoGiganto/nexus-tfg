@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 # Funciones POSIX para preparar el anfitrión. No ejecutar este archivo directamente.
 # La fuente y el fondo pertenecen al emulador de terminal.
 accent= reset= done_mark="✓" next_mark="›"

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Observador de arranques del piloto. Solo escucha al contenedor del ensayo."""
 
 import http.client

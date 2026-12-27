@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Consultas efímeras a la CLI del propietario, con la sesión de ChatGPT ya iniciada."""
 
 import json

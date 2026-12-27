@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor

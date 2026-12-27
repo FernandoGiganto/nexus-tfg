@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Volumen local de la aplicación. Solo se crea en el primer despliegue y se conserva al retirar."""
 
 import json

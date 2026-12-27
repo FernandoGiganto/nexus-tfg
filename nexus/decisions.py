@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Observaciones compartidas por reglas y agentes y autorización independiente."""
 
 from dataclasses import dataclass

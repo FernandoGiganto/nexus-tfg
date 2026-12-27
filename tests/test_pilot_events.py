@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Medición independiente de los arranques y exportación del piloto."""
 
 import json

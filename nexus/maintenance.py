@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Decisión de parcheo sobre una transición que ya está en el catálogo local."""
 
 from dataclasses import dataclass

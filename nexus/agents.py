@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Roles de diagnóstico, recuperación y mantenimiento sin acceso al motor ni a las credenciales del panel."""
 
 import json

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Consultas locales sobre una única instantánea, sin acceso al motor ni a las cuentas."""
 
 import unicodedata

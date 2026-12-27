@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Reglas de recuperación independientes del motor de contenedores."""
 
 import re

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Diagnóstico para el administrador. Ningún proveedor puede devolver acciones."""
 
 import json

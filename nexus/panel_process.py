@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Arranque del frontal HTTP desechable y canal privado de entrada y salida."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Lectura acotada de boletines de proveedores. Los documentos nunca deciden qué ejecutar."""
 
 import http.client

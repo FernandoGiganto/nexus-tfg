@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Directorio local. Solo el alta inicial puede conceder el rol de administración."""
 
 import hashlib

@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Verifica que los enlaces locales del manual y la memoria sobrevivan a las refactorizaciones."""
 
 import re

@@ -1,4 +1,5 @@
 #!/bin/bash
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 # Solo se filtra la salida estándar. APT conserva stdin y sudo conserva su terminal.
 set -uo pipefail
 

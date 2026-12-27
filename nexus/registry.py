@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Instancias del catálogo y perfiles locales. El canal del panel serializa las altas y bajas."""
 
 import json

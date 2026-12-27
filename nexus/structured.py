@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Contrato compartido para las respuestas de un solo campo de texto."""
 
 import json

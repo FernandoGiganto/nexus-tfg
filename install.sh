@@ -1,4 +1,5 @@
 #!/bin/sh
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 set -eu
 cd "$(dirname "$0")"
 umask 077

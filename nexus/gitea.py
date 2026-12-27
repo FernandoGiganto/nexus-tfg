@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Configuración cerrada de Gitea y alta local del primer administrador."""
 
 import re

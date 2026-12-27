@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Cliente del ensayo en la VM desechable. Las credenciales se quedan en la VM."""
 
 import json

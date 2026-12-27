@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Frontera de confianza del ejecutor. Valida la sesión y el contrato de cada ruta."""
 
 import json

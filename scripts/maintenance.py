@@ -1,3 +1,4 @@
+# NEXUS · Trabajo de Fin de Estudio del Grado en Ingeniería Informática de UNIR.
 """Piloto de parcheo de Nginx en proyectos efímeros ajenos al panel."""
 
 import argparse

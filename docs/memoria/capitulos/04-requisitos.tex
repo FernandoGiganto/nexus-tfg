@@ -57,6 +57,14 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 
 \textbf{CU-13. Recuperar una copia.} El administrador solicita una copia desde el panel o el asistente. Revisa si habrá una interrupción y confirma. Debe poder recuperar los datos en otro proyecto sin sustituir el original ni cerrar NEXUS. Si la verificación falla, el perfil nuevo no debe aparecer en el panel.
 
+\textbf{Recorrido de aceptación con datos persistentes.} Para comprobar juntos los casos CU-03, CU-05, CU-06 y CU-13 se propone un recorrido con un repositorio de prueba. Se prepararán dos versiones de un archivo con contenido conocido. La primera se guardará antes de solicitar la copia y la segunda después de que termine. El identificador de cada revisión quedará en poder del observador. Esta secuencia permite detectar un error que dos lecturas del mismo contenido pasarían por alto. Si el destino utilizara por equivocación el volumen original, también mostraría el cambio posterior a la copia.
+
+El administrador seleccionará la instancia de Gitea, pedirá la copia al asistente y contrastará la pausa prevista con la que se indica en el formulario. Cancelará el primer plan y comprobará que la aplicación continúa disponible. A continuación confirmará una única copia. Cuando la aplicación vuelva a responder, registrará el segundo cambio y solicitará restaurar el archivo de copia en un perfil nuevo. La restauración y el arranque tendrán confirmaciones distintas. Esta separación permite revisar el destino antes de que la nueva instancia acepte conexiones.
+
+El observador abrirá sesiones independientes. Con una cuenta autorizada comprobará que el destino conserva la primera revisión y que el original incluye también la segunda. Sin iniciar sesión en Gitea intentará consultar el repositorio privado en ambos perfiles. Por último, con una cuenta de lectura de NEXUS asignada únicamente al origen, comprobará que el panel no le permite consultar el perfil restaurado. Los permisos de la aplicación y los de administración se evalúan así por separado.
+
+El ensayo fallará si la segunda revisión aparece en el destino, si el original pierde su contenido o si un lector consigue consultar una instancia distinta de la asignada. Si el administrador debe abrir una terminal para completar la restauración, se registrará además una dependencia externa del panel, incluso cuando los datos coincidan. El recorrido completo queda pendiente de ejecución. Las pruebas individuales de persistencia y de acceso disponibles se describen en el capítulo 6.
+
 \section{Matriz de trazabilidad de la versión 0.11}
 
 {\singlespacing\fontsize{9.5}{10.8}\selectfont

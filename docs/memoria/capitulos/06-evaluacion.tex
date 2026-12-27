@@ -258,6 +258,33 @@ Los dos últimos casos presentaban exactamente los mismos datos al decisor. La d
 
 Las cuatro decisiones con reglas tardaron menos de un milisegundo cada una. Tras la autorización, la sustitución válida duró 1,51 s con reglas y 1,54 s con Codex. El rechazo, incluidos los reintentos de la sonda, duró 4,81 y 4,73 s, respectivamente. El registro \texttt{mantenimiento-01.csv} recoge una observación por caso y modalidad. La aplicabilidad se proporcionó como entrada. El ensayo evalúa la decisión de probar un parche conocido y la capacidad del ejecutor para proteger el original. Quedan fuera la búsqueda de vulnerabilidades y la selección de versiones.
 
+\textbf{Coste temporal de las intervenciones.} Para estudiar qué parte del tiempo corresponde a la decisión se han emparejado las filas de cada caso en los registros de la tercera serie y del piloto de mantenimiento. Se han seleccionado los casos con una ejecución registrada en las dos modalidades. A partir de los tiempos en nanosegundos se ha sumado la duración de la decisión y la de la ejecución, y se ha redondeado el resultado a milésimas de segundo. Las abstenciones carecen de duración de ejecución y se han excluido de esta suma.
+
+{\singlespacing\fontsize{10}{12}\selectfont
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{@{}L{5.7cm}L{4cm}L{4.8cm}@{}}
+\caption{Tiempo combinado de decisión y ejecución en tres casos piloto}\\
+\toprule
+\textbf{Intervención observada} & \textbf{Reglas} & \textbf{Codex}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Intervención observada} & \textbf{Reglas} & \textbf{Codex}\\
+\midrule
+\endhead
+Arranque autorizado & 0,300 s & 8,634 s\\ \addlinespace
+Sustitución por el candidato válido & 1,511 s & 9,072 s\\ \addlinespace
+Rechazo del candidato degradado & 4,812 s & 13,857 s\\
+\bottomrule
+\end{longtable}}
+\fuente
+
+En el arranque con Codex, la decisión ocupó 8,324 de los 8,634 segundos registrados. Una vez autorizado el arranque, la diferencia en la ejecución de ambas modalidades fue de unos diez milisegundos. Para este caso concreto, optimizar el arranque del contenedor apenas habría cambiado el tiempo combinado. La decisión de consultar al proveedor tiene un efecto mayor en la duración observada.
+
+El rechazo del candidato muestra otro comportamiento. En las dos modalidades la comprobación de las rutas prolongó la intervención y permitió conservar el original. Si solo se puntuara la rapidez, omitir la comprobación produciría un tiempo mejor a costa de aceptar la respuesta incorrecta. Si se midiera la indisponibilidad a partir de la duración del ensayo, se atribuiría al servicio original todo el tiempo destinado a verificar un candidato aislado. La prueba externa del servicio y la medición del proceso de mantenimiento responden a preguntas distintas.
+
+Las tres parejas representan operaciones diferentes, cada una con una sola observación por modalidad. La suma deja fuera la espera hasta la detección, los intervalos entre etapas y la comprobación independiente posterior. Los datos permiten localizar dónde se consumió tiempo en estas ejecuciones. Para estimar cuánto espera el usuario se necesitará observar el servicio desde que se introduce el fallo hasta que el cliente vuelve a completar la operación prevista.
+
 \section{Diseño comparativo previsto}
 
 La unidad de observación será una ejecución de una modalidad sobre una variante de incidencia. Se proponen 14 escenarios, dos modalidades y cinco repeticiones por combinación, para un total previsto de 140 ejecuciones. La modalidad B usará reglas documentadas. La modalidad C usará agentes para proponer decisiones. Ambas conservarán los mismos procedimientos, permisos, herramientas, frecuencia de observación y verificador. La consulta de texto del panel queda fuera de ambas modalidades. Los ensayos del piloto se excluyen del recuento final.
@@ -332,3 +359,21 @@ La diferencia entre modalidades se expresará por escenario, con recuentos y dif
 \textbf{Intervención desde la terminal.} Para evaluar el uso cotidiano se registrará por separado el recorrido del administrador una vez instalada la plataforma. El recorrido empezará al iniciar sesión y terminará al verificar el acceso al perfil restaurado. Incluirá el alta de un servicio, la consulta de su estado, una copia y su recuperación. En cada paso se anotarán el canal utilizado, las confirmaciones y cualquier orden que el administrador haya tenido que ejecutar fuera de NEXUS.
 
 Se calculará la proporción de recorridos completados sin abrir una terminal sobre el total de recorridos iniciados. Un abandono o una operación sin verificar contarán como recorridos incompletos. Las órdenes del controlador que preparan o limpian el laboratorio se registrarán aparte. Así se podrá distinguir la intervención necesaria para gestionar el servicio de la que exige el propio ensayo.
+
+\textbf{Análisis de las parejas de ensayos.} Cada combinación de escenario y repetición generará una pareja. En los casos recuperables se distinguirán cuatro resultados posibles. Las dos modalidades pueden recuperar el servicio, puede hacerlo solo la regla, puede hacerlo solo el agente o pueden fallar ambas. Las parejas discordantes permitirán identificar dónde cambia el resultado para el usuario. En las parejas en que ambas modalidades fallen, se examinará si el obstáculo es una herramienta común, la información disponible o una decisión distinta que conduce al mismo desenlace.
+
+La diferencia en recuperaciones se calculará restando las parejas en que solo acierta la regla de aquellas en que solo acierta el agente. Se dividirá esta diferencia por el número de parejas recuperables y se multiplicará por cien para expresarla en puntos porcentuales. Si se completan las treinta parejas previstas, un cambio en el resultado de una sola modalidad en una pareja moverá la diferencia unos 3,33 puntos. Dentro de un escenario con cinco repeticiones, el mismo cambio equivale a veinte puntos. Los recuentos se presentarán junto a las proporciones para hacer visible esta sensibilidad.
+
+La comparación de tiempos requiere un tratamiento distinto. Se calculará la diferencia temporal en las parejas donde ambas modalidades hayan recuperado la función dentro del plazo. Se publicará cuántas parejas cumplen esa condición y, por separado, cuántas se han quedado sin recuperación en cada modalidad. Una modalidad que resuelva únicamente los casos fáciles podría tener un tiempo medio bajo. La lectura conjunta del número de recuperaciones y de los tiempos permite detectar esa situación.
+
+\textbf{Interpretación de los controles.} En el escenario de puerto ocupado, la evidencia será la continuidad del servicio que ya atendía el puerto y el rechazo del nuevo despliegue. En el de permisos incorrectos, el resultado dependerá de que se explique qué permiso falta y se solicite la intervención prevista. El escenario de servicio sano permitirá observar si aparecen propuestas de reparación en ausencia de incidencia. Agrupar estos resultados como simples abstenciones ocultaría si el sistema fue capaz de orientar al administrador.
+
+En el caso de pérdida del proveedor, la regla local carece de esa dependencia. La comparación medirá si se mantienen la supervisión y la capacidad de informar al usuario cuando el proveedor deja de responder. Se documentará qué interfaz ha fallado y se comprobará por separado que la aplicación gestionada sigue disponible. Este escenario evalúa la continuidad de la administración. Incluirlo entre las recuperaciones atribuiría a la regla una reparación que el servicio no necesitaba.
+
+\textbf{Amenazas a la validez interna.} Restaurar una máquina virtual iguala su estado persistente, pero deja fuera del control del laboratorio la carga del anfitrión y la latencia del proveedor remoto. La alternancia del orden reduce la posibilidad de que una modalidad se ejecute siempre después de la otra. Se conservarán el orden real, el tiempo de consulta y la versión accesible del cliente para investigar diferencias. Dos consultas a la misma versión del cliente pueden ser atendidas por versiones distintas del modelo.
+
+Otra fuente de variación es la preparación del incidente. En una aplicación con una dependencia detenida, la disponibilidad de la dependencia puede preceder varios segundos a la recuperación de la aplicación principal. Si la sonda consulta solo la dependencia, declarará una recuperación prematura. El criterio se aplicará a la operación final del cliente. El registro del componente intermedio servirá para explicar el intervalo entre ambos acontecimientos.
+
+\textbf{Validez de la medida.} Un marcador correcto en una página estática se puede observar sin modificar el servicio. En una aplicación con datos, la lectura de un archivo conocido aporta una evidencia más exigente, aunque deja sin comprobar la capacidad de guardar cambios nuevos. Cuando se requiera verificar una escritura se utilizará contenido desechable y se comprobará su lectura desde una sesión independiente. Se distinguirán las operaciones del cliente de prueba de las acciones propuestas por el mecanismo evaluado.
+
+\textbf{Alcance de los resultados.} La repetición sobre un único anfitrión facilita identificar el origen de una diferencia y limita su generalización. Una aplicación distribuida podría seguir atendiendo peticiones desde otra réplica durante una intervención. Tampoco se sabe si una persona sin experiencia completará el recorrido con la misma facilidad que quien conoce el prototipo. Las pruebas automatizadas del navegador permiten verificar la disponibilidad y el efecto de los controles. Una conclusión sobre facilidad de aprendizaje exigiría observar a usuarios durante su primer contacto con el sistema.

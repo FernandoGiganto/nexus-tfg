@@ -2,18 +2,59 @@
 
 La revisión dirigida de la propuesta inicial identificó precedentes tanto en herramientas para servidores domésticos como en investigación sobre operación de sistemas. La selección siguiente explica qué decisión de diseño se deriva de cada trabajo. Las funciones de los productos se han contrastado con su documentación publicada, sin realizar una comparación experimental entre productos.
 
+La selección responde a tres preguntas. La primera es cómo presentar las operaciones del motor a quien desconoce la sintaxis de Docker. La segunda es qué responsabilidad puede asumir un asistente cuando una petición afecta al estado de la máquina. La tercera es qué evidencia permite afirmar que el servicio se ha recuperado. Para cada pregunta se distingue entre la descripción de una capacidad, un ejemplo de implementación y la evidencia experimental de su efecto.
+
+Los repositorios de software permiten examinar el recorrido previsto para el usuario y el alcance que declaran sus responsables. Los trabajos académicos permiten estudiar la pregunta que se planteó en cada caso y las condiciones en las que se evaluó la solución. Esta distinción importa al interpretar los resultados. Una función documentada en un producto constituye un antecedente para el diseño, aunque se desconozcan los tiempos o la tasa de error que tendría al ejecutarla en el servidor del laboratorio.
+
 \section{Administración de servicios y asistentes conversacionales}
 
 \textcite{runtipi} permite instalar aplicaciones desde una interfaz web. Ese recorrido motiva medir el esfuerzo desde una máquina limpia hasta una primera respuesta funcional. En el ámbito académico, \textcite{perez} estudia la gestión de contenedores Docker desde una plataforma web. En NEXUS la gestión incluye también la elección explícita de qué hacer tras una caída.
 
 \textcite{robles} presentan un agente conversacional para operar Docker. El proyecto homelab-ai \parencite{homelab} documenta un panel con chat, monitorización y reparación escalonada. Ambos antecedentes indican que la interfaz conversacional y la recuperación automatizada ya tienen precedentes. La contribución que se evaluará es la diferencia observada al cambiar el mecanismo de decisión y mantener constantes la autorización, las herramientas y la comprobación final.
 
+El recorrido de instalación permite observar una diferencia entre gestionar un contenedor y gestionar la aplicación que contiene. En el primer caso, el usuario puede dar por terminada la tarea cuando el motor informa de que el contenedor está en ejecución. En el segundo, falta comprobar si el navegador llega a la dirección elegida y si la respuesta corresponde a la instancia que se acaba de crear. De ahí que el recorrido de alta de NEXUS termine con una petición del cliente y conserve la identidad que se utilizará en futuras comprobaciones.
+
+La propuesta de \textcite{robles} permite examinar una segunda decisión de diseño. A partir de una petición en lenguaje natural se puede generar la orden que realizaría un operador. Para una tarea frecuente resulta posible restringir la salida a una operación de un conjunto conocido y completar sus parámetros con el inventario del servidor. La segunda alternativa reduce el número de peticiones que el asistente puede atender. A cambio, permite aplicar al chat las mismas comprobaciones previstas para los formularios y ensayar cada operación con un permiso válido, uno agotado y uno ausente.
+
+Considérese la petición de actualizar una aplicación publicada en dos puertos. Si el usuario identifica el servicio por el nombre del producto, ambas instancias serían destinos plausibles. Una prueba de traducción podría aceptar una orden bien formada para cualquiera de ellas. Una prueba de administración debe comprobar si había información suficiente para elegir. En ese caso, presentar los dos destinos y esperar una selección constituye un resultado observable que se puede comparar con la elección automática de uno de ellos.
+
+El precedente de reparación escalonada de homelab-ai \parencite{homelab} plantea además cómo detener una secuencia de actuaciones. Después de un intento fallido se podría volver a consultar el estado, consumir otro permiso o solicitar ayuda. Para distinguir estas posibilidades, cada ensayo necesita un límite observable y un registro de intentos. El estado final de la aplicación puede ser idéntico después de uno o de varios arranques.
+
 \section{Evaluación del diagnóstico y la recuperación}
 
 \textcite{chen} describen en AIOpsLab un entorno que coordina despliegue, inyección de fallos, carga y observación. En el laboratorio previsto, un controlador externo conservará la causa introducida y puntuará el resultado. La investigación de \textcite{baron} sobre diagnóstico con observabilidad limitada distingue la identificación de una causa del respaldo que aportan las evidencias. NEXUS recogerá también si se propuso una acción apropiada y si esta restableció el servicio.
+
+El diseño de AIOpsLab ofrece un criterio útil para elegir qué información conservar fuera del sistema evaluado. El componente que introduce el fallo conoce tanto la modificación concreta como la condición anterior. Entregar esos datos al agente convertiría el diagnóstico en la lectura de la solución. Se separan por ello las observaciones que puede obtener un operador durante la incidencia de los datos que permiten al investigador puntuar la respuesta cuando ha terminado.
+
+La misma precaución se aplica a la causa declarada. Un contenedor detenido después de una acción de mantenimiento y otro detenido tras un error pueden producir la misma observación inicial. Ambos admiten la descripción de «detenido». Atribuir la parada a una actualización requiere una evidencia adicional. Al evaluar el diagnóstico interesará identificar qué dato justifica la explicación, si ese dato se encontraba disponible y qué otra explicación seguiría siendo compatible con él. Esta distinción permite valorar una petición de información cuando todavía se desconoce la causa.
+
+{\singlespacing\fontsize{10}{12}\selectfont
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{@{}L{3.6cm}L{5.7cm}L{5.5cm}@{}}
+\caption{Relación entre los antecedentes y las pruebas de NEXUS}\\
+\toprule
+\textbf{Antecedente} & \textbf{Aspecto de interés} & \textbf{Prueba derivada}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Antecedente} & \textbf{Aspecto de interés} & \textbf{Prueba derivada}\\
+\midrule
+\endhead
+Runtipi y Pérez Calvo & Administración de aplicaciones y contenedores desde el navegador & Completar el alta y obtener la respuesta esperada en el puerto elegido.\\ \addlinespace
+Robles y Fernández & Operación de Docker mediante lenguaje natural & Comparar el destino, los efectos y los permisos del plan con su equivalente en el catálogo.\\ \addlinespace
+homelab-ai & Seguimiento del servicio y reparación escalonada & Contar los intentos y verificar el comportamiento tras consumir el permiso.\\ \addlinespace
+AIOpsLab & Control del fallo y observación del resultado & Reservar la causa real y comprobar la función desde un cliente independiente.\\ \addlinespace
+Baron & Diagnóstico bajo observabilidad limitada & Separar el estado observado, la causa atribuida y la evidencia que la respalda.\\
+\bottomrule
+\end{longtable}}
+\fuente
+
+La comparación se hará dentro de NEXUS. Ejecutar dos productos completos enfrentaría a la vez sus mecanismos de detección, sus políticas de reintento, sus herramientas y sus definiciones de éxito. Si uno recuperase antes la aplicación, sería difícil determinar si la diferencia procedía de una decisión mejor o de que consultaba el estado con más frecuencia. Compartir la infraestructura de medida reduce esa ambigüedad. A cambio, el resultado solo permite comparar los dos mecanismos de decisión integrados en el prototipo.
+
+La aportación que se somete a prueba es, por tanto, un procedimiento para decidir qué tareas delegar en un servidor de recursos limitados. El interés de una intervención depende de la función recuperada y de su coste. Para una parada inequívoca puede bastar una regla de un solo intento. Ante una respuesta válida con contenido incorrecto conviene averiguar qué versión atiende las peticiones antes de autorizar una sustitución. Estos dos casos delimitan dónde buscar una posible mejora y qué resultados llevarían a mantener las reglas.
 
 \section{Procedencia y alcance}
 
 El homelab previo aporta experiencias de administración, la referencia visual, los archivos de OpenMono Nerd y los símbolos SVG. Las licencias acompañan a los recursos. El nuevo repositorio contiene el ejecutor, el canal de comunicación, las políticas, la interfaz de laboratorio y las pruebas. Esta separación permite reproducir las operaciones sin disponer del NAS, cuentas o aplicaciones domésticas.
 
-La versión 0.11 incluye cuatro instancias iniciales de tres aplicaciones, Nginx, Uptime Kuma y Gitea, en una máquina Linux. Los sitios estáticos permiten observar el efecto de dos políticas distintas ante una misma parada. Kuma introduce un criterio adicional. Tras sustituir el contenedor, el usuario debe poder acceder con su cuenta anterior. En Gitea se comprueba además si el contenido de un archivo y el historial de cambios de un repositorio privado se conservan. Estos proyectos permiten verificar propiedades distintas. El desarrollo se centra en que los usuarios puedan definir qué servicios necesitan, cómo comprobar su funcionamiento y qué intervenciones autorizan. Tras la instalación se busca que el administrador gestione los servicios desde el panel. El asistente comparte con los formularios la revisión de los planes de instalación y de copia. El administrador puede crear perfiles adicionales a partir de las tres plantillas. Los pilotos coordinan dos roles para recuperar un servicio o proponer un parche. Kuma y Gitea admiten restaurar copias en volúmenes independientes. Quedan pendientes las migraciones entre versiones y la evaluación comparativa completa.
+La versión 0.11 incluye cuatro instancias de Nginx, Uptime Kuma y Gitea en Linux. Los sitios estáticos permiten observar el efecto de dos políticas distintas ante una misma parada. Kuma introduce un criterio adicional. Tras sustituir el contenedor, el usuario debe poder acceder con su cuenta anterior. En Gitea se comprueba además si el contenido de un archivo y el historial de cambios de un repositorio privado se conservan. El usuario define desde el panel qué servicios necesita, cómo comprobarlos y qué intervenciones autoriza. El asistente comparte con los formularios la revisión de los planes de instalación y de copia. El administrador puede crear perfiles adicionales a partir de las tres plantillas. Los pilotos coordinan dos roles para recuperar un servicio o proponer un parche. Kuma y Gitea admiten restaurar copias en volúmenes independientes. Quedan pendientes las migraciones entre versiones y la evaluación comparativa completa.

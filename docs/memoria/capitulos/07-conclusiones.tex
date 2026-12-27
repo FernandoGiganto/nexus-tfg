@@ -12,6 +12,12 @@ La versión 0.11 permite evaluar la instalación y la autorización. La utilidad
 
 \textbf{OE4. Comparación.} El piloto detectó dos propuestas de arranque inadecuadas que habrían pasado inadvertidas al verificar únicamente el estado final. En la tercera serie, las reglas y Codex acertaron en los cuatro casos. En un control adicional se detectó un segundo arranque que no podía distinguirse a partir del contenido final del sitio. Aún se desconocen la diferencia de eficacia, el coste temporal y la frecuencia de propuestas inadecuadas.
 
+La primera consecuencia práctica de los pilotos afecta al diseño del historial que consulta el administrador. Una entrada que indique únicamente que el sitio funciona daría la misma información después de una abstención correcta y después de una propuesta improcedente que el ejecutor consiguió bloquear. En el primer caso cabe mantener la política. En el segundo interesa revisar la recomendación y conservar el límite que impidió ejecutarla. Mostrar ambos acontecimientos por separado permite tomar decisiones distintas a partir de un mismo estado final.
+
+La segunda consecuencia afecta a la selección de tareas. Para arrancar un sitio detenido cuando ya se conoce el permiso disponible, la regla obtuvo el resultado esperado en todos los ensayos piloto. Consultar a un agente añadió tiempo sin recuperar ningún sitio adicional en esa muestra. Resulta razonable conservar la regla como referencia y centrar la evaluación pendiente en situaciones donde sea necesario decidir entre varias comprobaciones. Si el agente carece de una señal que permita distinguir dos causas, la respuesta que se debe evaluar es si identifica qué información necesita.
+
+Por último, la autonomía depende de cómo se prepara la intervención. En el piloto de mantenimiento se proporcionó la información sobre la aplicabilidad del parche. Se comprobó que el ejecutor podía descartar un candidato con un comportamiento incorrecto. Sigue sin medirse cuánto tiempo transcurre desde la publicación de un aviso hasta que se identifica una versión adecuada para cada instancia. Atribuir al agente la duración completa de ese proceso a partir de la prueba de sustitución sobrestimaría el alcance del prototipo.
+
 \section{Líneas de trabajo futuro}
 
 Se medirá cuántas tareas de administración requieren volver a la terminal tras el alta. Se ampliará el registro de propuestas y decisiones al mantenimiento de servicios con datos. Quedan pendientes la publicación y recogida automática de manifiestos firmados y la recuperación tras la pérdida completa del anfitrión.

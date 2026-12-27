@@ -123,6 +123,16 @@ class Registry:
             state = replace(state, status=Status.VERIFYING, port=None)
         return Lab(store, Compose(state.project, recipe), state, security_patch(recipe))
 
+    def name_available(self, name: str) -> bool:
+        return (
+            len(name) <= 18
+            and NAME.fullmatch(name) is not None
+            and all(
+                name.casefold() not in (entry.label.casefold(), entry.recipe.name.casefold())
+                for entry in self.entries.values()
+            )
+        )
+
     def _entry(self, fields: object) -> Entry:
         if not isinstance(fields, dict) or set(fields) - {"check"} != {
             "name",
@@ -134,14 +144,9 @@ class Registry:
         name, template = fields["name"], fields["template"]
         if (
             not isinstance(name, str)
-            or len(name) > 18
-            or not NAME.fullmatch(name)
+            or not self.name_available(name)
             or not isinstance(template, str)
             or template not in self.templates
-            or any(
-                name.casefold() in (entry.label.casefold(), entry.recipe.name.casefold())
-                for entry in self.entries.values()
-            )
         ):
             raise ValueError("Nombre o plantilla inválidos")
         base = self.templates[template]

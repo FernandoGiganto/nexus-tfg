@@ -32,7 +32,9 @@ En Ubuntu se utilizan los paquetes de la distribución [docker.io](https://packa
 2. Elige si quieres actualizar también Ubuntu. Con `s`, el instalador actualiza los índices y solicita a APT las actualizaciones disponibles que se puedan aplicar sin retirar paquetes. Con `n`, continúa con las dependencias que hayas autorizado. Si ya hay administrador y se cumplen los requisitos, el arranque omite esta pregunta.
 3. Revisa las propuestas de APT en la terminal. La actualización puede reiniciar servicios. Si Ubuntu señala que el equipo necesita reiniciarse, programa el reinicio cuando puedas detenerlo. NEXUS no reinicia la máquina.
 4. El instalador muestra las versiones, comprueba el puerto y el estado, y conecta con Docker. Si el motor de Ubuntu está detenido y falta el socket convencional, puede ofrecer iniciar el servicio mediante systemd. La solicitud de acceso al grupo docker es independiente.
-5. Docker descarga la imagen del panel si falta. Espera al mensaje **Acceso privado** antes de abrir el navegador. Los servicios del catálogo se descargan cuando los elijas.
+5. Si el instalador detecta la CLI de Codex en la ruta habitual, puedes ofrecerla al administrador. Cada consulta externa se elige en el chat. La opción requiere una sesión de ChatGPT ya configurada y utiliza su cuota.
+6. Para gestionar el servidor desde el navegador, elige el [arranque persistente](#arranque-persistente-con-systemd) cuando se ofrezca. En modo manual, deja abierta la terminal del panel.
+7. Docker descarga la imagen del panel si falta. Espera al mensaje **Acceso privado** antes de abrir el navegador. Los servicios del catálogo se descargan cuando los elijas.
 
 Si APT falla, revisa el último mensaje y vuelve a ejecutar el instalador tras resolver el problema. Los paquetes ya instalados se detectarán en la siguiente ejecución.
 
@@ -115,7 +117,9 @@ Comprueba que el cliente ve el nodo de NEXUS. Si falla la [resolución del nombr
 
 ### Arranque persistente con systemd
 
-El servicio es opcional. Requiere el administrador ya registrado, Linux con systemd, sudo y Docker en el socket convencional. Se admite una instalación por servidor. Usa rutas permanentes que contengan letras ASCII, números, puntos, barras, guiones y guiones bajos. Mantén la copia del repositorio en una ubicación de confianza.
+En la primera ejecución interactiva de `./install.sh`, responde **s** cuando se ofrezca mantener NEXUS activo. Abre el enlace local y crea tu cuenta en el navegador. El frontal de registro se cerrará automáticamente. Vuelve una última vez al instalador, comprueba el directorio, el usuario y el puerto, y autoriza el servicio con sudo. Cuando aparezca **NEXUS activo**, inicia sesión en la misma pestaña. Ya puedes cerrar la terminal. También puedes solicitar este recorrido inicial con `./install.sh --setup-service`.
+
+Si cancelas la autorización final, la cuenta se conserva y el panel queda apagado. Para una instalación existente sigue los pasos siguientes. El servicio requiere Linux con systemd, sudo, grupo docker y Docker en el socket convencional. Se admite una instalación por servidor. Usa rutas permanentes que contengan letras ASCII, números, puntos, barras, guiones y guiones bajos. Mantén la copia del repositorio en una ubicación de confianza.
 
 1. Detén el proceso manual con Ctrl+C. Desde el mismo repositorio y como usuario habitual, ejecuta `./install.sh --enable-service`. Si personalizaste la instalación, vuelve a indicar las mismas variables al activar el servicio. Por ejemplo, `NEXUS_PORT=18787 ./install.sh --enable-service`.
 2. Revisa las rutas y el puerto. Confirma con **s** si aceptas que el servicio tenga acceso a Docker cada vez que arranque el sistema. El proceso recibe el grupo docker durante su ejecución. Tu cuenta conserva sus grupos.
@@ -162,6 +166,9 @@ Abre **Asistente** en el servicio que quieres consultar. Solo está disponible c
 | `historial` | Hasta cinco eventos recientes, del más nuevo al más antiguo |
 | `recuperación` | Indica si el arranque es manual, está autorizado, se ha consumido o está bloqueado |
 | `plan` o `instalar` | Abre la revisión en observación si el servicio aún no está instalado |
+| `copias` | Muestra las copias del servicio seleccionado |
+| `haz una copia de seguridad` | Prepara la copia y muestra el alcance de la pausa |
+| `restaura la última copia` | Muestra la fecha y solicita el nombre de un perfil nuevo |
 
 Prueba **Sitio 2** con el mensaje `Quiero instalar Nginx`. Compara el proyecto, la imagen, la red, los límites y los datos con el formulario. La revisión vuelve a **Solo observar** incluso si habías marcado un arranque. Para cambiar esa política pulsa **Volver**, elige la opción y revisa de nuevo el plan. Solo al pulsar **Instalar** se solicita el despliegue. Escribir el nombre de otra aplicación no cambia de servicio.
 
@@ -172,7 +179,7 @@ Prueba **Sitio 2** con el mensaje `Quiero instalar Nginx`. Compara el proyecto, 
 ### Consultar a Codex
 
 1. Desde una cuenta ordinaria y de confianza del servidor, ejecuta `codex login status`. El piloto se verificó con la CLI 0.180.0 instalada en `/usr/local/bin`. Si falta la sesión de ChatGPT, consulta la [guía de autenticación](https://developers.openai.com/codex/auth/). Usa el directorio de usuario predeterminado. No copies credenciales a NEXUS.
-2. Inicia el panel en primer plano con `NEXUS_MODEL=codex ./install.sh`. El acceso a Docker sigue siendo necesario para NEXUS. No hace falta cargar un modelo local.
+2. En la instalación inicial puedes aceptar la opción de Codex si aparece. Para habilitarlo en un arranque manual inicia el panel con `NEXUS_MODEL=codex ./install.sh`. El acceso a Docker sigue siendo necesario para NEXUS. No hace falta cargar un modelo local.
 3. En un servicio instalado abre **Asistente** y marca **Preguntar a Codex**. Comprueba el aviso antes de enviar la pregunta. La consulta consume cuota y envía a OpenAI la pregunta, la aplicación, su estado y el permiso vigente. Evita información confidencial. NEXUS excluye el historial de eventos del contexto de Codex.
 4. Si el servicio está detenido, prueba con `¿Queda algún arranque autorizado?`. Contrasta la respuesta con el permiso calculado por NEXUS. El texto generado no activa ninguna operación. Desmarca la opción para volver a la consulta local. Si falta sesión, cuota o conectividad, la consulta falla y la supervisión continúa.
 
@@ -293,15 +300,19 @@ Si el volumen se ha perdido, ha cambiado o está conectado a otro contenedor, NE
 
 ### Copias de Kuma y Gitea
 
-Utiliza cuentas y repositorios de laboratorio. La copia incluye las credenciales y los datos de la aplicación sin cifrar. Elige una ventana de mantenimiento. Mientras el panel esté detenido se interrumpe la supervisión de todas las instancias.
+1. Selecciona la instancia como administrador. Anota algo que puedas comprobar después, como el historial de un repositorio privado. Elige una ventana de mantenimiento. La copia contiene datos y secretos sin cifrar.
+2. En **Asistente**, escribe `Haz una copia de seguridad`, o pulsa **Copias → Crear copia**. Puedes usar el asistente local sin conexión a Codex. Si eliges Codex, solo se le pide clasificar tu mensaje. El servicio lo determina la selección del panel.
+3. Revisa el nombre y confirma en dos minutos. NEXUS detiene la aplicación si estaba operativa, copia su volumen y verifica el arranque. Si estaba detenida o retirada, la copia la deja así. Puedes cambiar de servicio mientras esperas. Comprueba el resultado en **Copias** y el estado en el historial.
+4. Para recuperar una copia, elige **Restaurar** junto a la fecha o pide `Restaura la última copia`. Revisa la fecha, asigna un nombre libre y confirma. Hace falta espacio para otro perfil. Al terminar, pulsa **Abrir** junto al nombre del perfil nuevo. El original se conserva y el destino permanece sin arrancar.
+5. Antes de probar el destino, retira el original desde NEXUS. Así evitas que dos instancias envíen avisos o usen las mismas integraciones. Revisa el plan del nuevo perfil y comprueba **Reutilizar volumen conservado**. Reinstálalo en **Solo observar** en una red de laboratorio. Comprueba el acceso y los datos anotados. Asigna los lectores y permisos de intervención por separado.
 
-1. Anota una comprobación que puedas repetir, como el contenido de un archivo y los identificadores de dos cambios en Gitea. Pulsa **Retirar** en el servicio de origen para dejar el volumen libre. **Simular caída** mantiene el contenedor conectado al volumen.
-2. Detén NEXUS con Ctrl+C o `sudo systemctl stop nexus-tfg.service`. En el repositorio, usa la cuenta propietaria del estado y el mismo `NEXUS_STATE` que al arrancar. Deja Docker activo.
-3. Ejecuta `./install.sh --backup list`. Elige el identificador de un servicio retirado, como `kuma`, `gitea` o el código que comienza por `p-` en un perfil personalizado.
-4. Ejecuta `./install.sh --backup create gitea` sustituyendo `gitea` por el servicio elegido. Anota el identificador de copia de 32 caracteres. Para comprobar qué copias hay, repite `./install.sh --backup list`. El listado valida el manifiesto. La restauración comprueba también el contenido.
-5. Cuando quieras ensayar la recuperación, ejecuta `./install.sh --backup restore ID "Copia local"`. Sustituye `ID` por el identificador de copia y elige un nombre libre. Debe quedar espacio para un perfil adicional. El resultado es un volumen nuevo y un perfil sin arrancar. El original se conserva.
-6. Vuelve a iniciar NEXUS con `./install.sh` o `sudo systemctl start nexus-tfg.service`. Selecciona **Copia local**, revisa el plan y comprueba que indica **Reutilizar volumen conservado**. Mantén el original retirado durante la prueba. Las cuentas, los secretos y los destinos configurados en la aplicación se duplican.
-7. En una red de laboratorio, reinstala el perfil en **Solo observar**. Comprueba el acceso y los datos anotados. Los lectores de NEXUS y los permisos automáticos se asignan por separado. Retirar el perfil restaurado conserva también su volumen.
+![Copia local de Kuma y comprobación del arranque](capturas/copias.png)
+
+[Ver las copias en móvil](capturas/copias-movil.png)
+
+El panel muestra las doce copias válidas más recientes por instancia y deja de crear copias al alcanzar ese límite. **Eliminar** borra de forma permanente la copia seleccionada tras una segunda confirmación. Se conserva el volumen. Si cambia el estado o caduca el plan, vuelve a prepararlo. Si falla el arranque, revisa el estado antes de rearmar permisos.
+
+**Recuperación sin panel.** Como alternativa para el propietario del servidor, con NEXUS detenido, `./install.sh --backup list` enumera las copias y los servicios retirados. Usa `./install.sh --backup create gitea` únicamente con el volumen retirado o `./install.sh --backup restore ID "Copia local"` con el identificador de una copia. Mantén el mismo directorio de estado.
 
 **Límites de esta versión.** Cada copia contiene `manifest.json` y `volume.tar` bajo `.state/backups/ID/` o el directorio de estado configurado. Usa únicamente copias propias de la misma imagen del catálogo y conserva la carpeta completa con permisos privados. El archivo admite hasta 512 MiB de contenido y 20 000 entradas de tipo archivo regular o directorio en formato USTAR. Se rechazan enlaces, permisos especiales y propietarios distintos del usuario de la aplicación. Reserva espacio para el volumen restaurado y una segunda serialización temporal. El almacenamiento local comparte el riesgo de pérdida del disco con el original.
 

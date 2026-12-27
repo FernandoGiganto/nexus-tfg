@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import time
 from contextlib import ExitStack
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -17,7 +18,7 @@ from typing import Any, BinaryIO
 from .application import Conflict, OwnershipError, Unavailable
 from .archive_worker import MAX_BYTES, MAX_ENTRIES
 from .catalog import GITEA, KUMA
-from .docker_resources import docker, require, require_local_docker
+from .docker_resources import docker, inspect, require, require_local_docker
 from .domain import ProfileId, ServiceId, service_id
 from .panel_process import IMAGE
 from .registry import Registry
@@ -35,8 +36,18 @@ MAX_ARCHIVE = MAX_BYTES + 1024 * MAX_ENTRIES + 10240
 WORKER = Path(__file__).with_name("archive_worker.py")
 
 
-def _run(volume: DataVolume, key: str, action: str, stream: BinaryIO) -> None:
-    volume.verify(key, None)
+def _verify(volume: DataVolume, key: str, container: str | None) -> None:
+    volume.verify(key, container)
+    if container is not None:
+        record = inspect("container", container, "Id", "State.Status")
+        require(record.get("State.Status") == "exited")
+
+
+def _run(
+    volume: DataVolume, key: str, action: str, stream: BinaryIO, container: str | None = None
+) -> None:
+    require(container is None or action == "pack")
+    _verify(volume, key, container)
     mount = f"type=volume,source={volume.name},target=/data,volume-nocopy"
     args = [
         "docker",
@@ -98,7 +109,7 @@ def _run(volume: DataVolume, key: str, action: str, stream: BinaryIO) -> None:
         )
     except subprocess.SubprocessError as error:
         raise Unavailable from error
-    volume.verify(key, None)
+    _verify(volume, key, container)
 
 
 def _digest(stream: BinaryIO) -> str:
@@ -113,10 +124,16 @@ def _digest(stream: BinaryIO) -> str:
 
 
 def create(registry: Registry, site: ServiceId) -> str:
-    entry = registry.entries[site]
     state = registry.labs[site].state
-    recipe = entry.recipe
-    if state.installed or not state.retained or not recipe.data_path:
+    if state.installed or not state.retained:
+        raise Conflict
+    return capture(registry, site, state.retained, None)
+
+
+def capture(registry: Registry, site: ServiceId, key: str, container: str | None) -> str:
+    recipe = registry.entries[site].recipe
+    state = registry.labs[site].state
+    if not recipe.data_path:
         raise Conflict
     template = next((k for k, item in TEMPLATES.items() if recipe.image == item.image), None)
     if template is None:
@@ -128,7 +145,10 @@ def create(registry: Registry, site: ServiceId) -> str:
         folder = Path(tmp)
         with (folder / "volume.tar").open("x+b") as output:
             os.fchmod(output.fileno(), 0o600)
-            _run(source, state.retained, "pack", output)
+            if container is None:
+                _run(source, key, "pack", output)
+            else:
+                _run(source, key, "pack", output, container)
             os.fsync(output.fileno())
             digest = _digest(output)
         manifest = folder / "manifest.json"
@@ -211,9 +231,53 @@ def _manifest(root: Path, identifier: str) -> dict[str, Any]:
     return data
 
 
-def restore(registry: Registry, identifier: str, name: str) -> ProfileId:
+@dataclass(frozen=True)
+class Copy:
+    id: str
+    created: int
+    size: int
+
+
+def inventory(registry: Registry, site: ServiceId) -> list[Copy]:
+    root = registry.directory / "backups"
+    validate_directory(root)
+    if not root.exists():
+        return []
+    copies = []
+    for path in root.iterdir():
+        if not re.fullmatch("[a-f0-9]{32}", path.name):
+            continue
+        try:
+            meta = _manifest(root, path.name)
+            if meta["site"] != site.value or meta["image"] != registry.entries[site].recipe.image:
+                continue
+            with _private_file(path / "volume.tar", MAX_ARCHIVE) as stream:
+                size = os.fstat(stream.fileno()).st_size
+            copies.append(Copy(path.name, meta["created_ns"] // 1_000_000, size))
+        except (OSError, ValueError, KeyError, OwnershipError, RecursionError):
+            continue
+    return sorted(copies, key=lambda item: item.created, reverse=True)
+
+
+def delete_copy(registry: Registry, site: ServiceId, identifier: str) -> None:
+    root = registry.directory / "backups"
+    meta = _manifest(root, identifier)
+    require(meta["site"] == site.value and meta["image"] == registry.entries[site].recipe.image)
+    folder = root / identifier
+    require({p.name for p in folder.iterdir()} == {"volume.tar", "manifest.json"})
+    with _private_file(folder / "volume.tar", MAX_ARCHIVE):
+        (folder / "volume.tar").unlink()
+    (folder / "manifest.json").unlink()
+    folder.rmdir()
+
+
+def restore(
+    registry: Registry, identifier: str, name: str, *, site: ServiceId | None = None
+) -> ProfileId:
     root = registry.directory / "backups"
     data = _manifest(root, identifier)
+    if site is not None:
+        require(data["site"] == site.value and data["image"] == registry.entries[site].recipe.image)
     folder = root / identifier
     recipe = TEMPLATES[data["template"]]
     fields = {k: data[k] for k in ("template", "memory", "processes", "check")}

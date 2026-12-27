@@ -1,11 +1,16 @@
 """Arranque del frontal HTTP desechable y canal privado de entrada y salida."""
 
+from __future__ import annotations
+
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .gateway import Gateway
 from .tailnet import Remote
+
+if TYPE_CHECKING:
+    from .gateway import Gateway
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e"
@@ -64,6 +69,8 @@ def serve_panel(
                 raise RuntimeError("No se pudo iniciar el panel aislado")
             gateway = ready()
             gateway.serve(process.stdout, process.stdin)
+            if gateway.registration_only and gateway.registered and process.wait(timeout=10) == 0:
+                return
             raise RuntimeError("Se cerró el canal del panel")
         finally:
             # Docker reenvía SIGTERM al proceso init del contenedor.

@@ -16,6 +16,8 @@ cd nexus-tfg
 ./install.sh
 ```
 
+**Para usar NEXUS sin volver a abrir la terminal**, acepta el arranque automático durante la primera instalación en Linux con systemd y Docker local. Crea la cuenta en el navegador, confirma el permiso de arranque en el instalador y espera a **NEXUS activo**. Ya puedes cerrar esa terminal y entrar desde el navegador incluso después de reiniciar el servidor. Si usas un túnel SSH, el túnel debe seguir disponible. El [manual](docs/manual/README.md#arranque-persistente-con-systemd) detalla los requisitos. En modo manual el panel termina al cerrar el proceso.
+
 **En WSL 2 con Docker Desktop**, inicia Docker Desktop en Windows y habilita la [integración con tu distribución](https://docs.docker.com/desktop/features/wsl/). Comprueba el acceso desde la terminal de Linux con `./install.sh --check`. Si falla, consulta el [diagnóstico de WSL](docs/manual/README.md#diagnóstico-en-wsl-2).
 
 **Acceso desde fuera de casa.** En el primer inicio puedes activar [Tailscale para el panel](docs/manual/README.md#tailscale). La opción predeterminada mantiene el acceso local. Si ya tienes cuenta en NEXUS, detén el panel y ejecuta `./install.sh --tailscale`. Confirma la activación y autoriza el nodo en el navegador. El instalador prepara el contenedor y configura HTTPS. Si navegas desde Windows, conecta también la aplicación de Tailscale de Windows a la misma red. Desde un dispositivo autorizado, abre la dirección `https://…ts.net/` de la terminal e inicia sesión en NEXUS. Los servicios gestionados conservan sus puertos locales. Para desactivar la conexión en los siguientes arranques, detén el panel y ejecuta `./install.sh --local`.
@@ -30,7 +32,7 @@ ssh -N -L 8787:127.0.0.1:8787 usuario@servidor
 2. En **Observar**, pulsa **Simular caída**. Se detiene el contenedor. Comprueba en el historial que permanece detenido. Puedes arrancarlo manualmente.
 3. Con el servicio detenido, selecciona **Un arranque** y confirma. El monitor examina el estado cada ocho segundos más el tiempo de las comprobaciones. Solo si está detenido consumirá el permiso antes de arrancar y repetir la prueba HTTP.
 4. Simula otra caída. El permiso sigue consumido, incluso si reinicias el panel. **Rearmar regla** habilita otro intento. Un contenido HTTP incorrecto por sí solo no autoriza reiniciar.
-5. Instala el **Sitio 2** en observación y compara sus historiales. Pulsa **Retirar** en cada sitio para eliminar su proyecto y su red. Finaliza el panel con Ctrl+C. Cerrar el navegador no detiene la vigilancia. Finalizar el panel deja el contenedor en su estado actual.
+5. Instala el **Sitio 2** en observación y compara sus historiales. Pulsa **Retirar** en cada sitio para eliminar su proyecto y su red. En modo manual, finaliza el panel con Ctrl+C. Cerrar el navegador no detiene la vigilancia. Finalizar el panel deja el contenedor en su estado actual.
 
 El enlace **Abrir sitio** apunta al puerto local de la VM. Para usarlo desde otro equipo reenvía también el puerto que muestra el panel, por ejemplo `ssh -N -L 32780:127.0.0.1:32780 usuario@servidor` si indica 32780. Puede cambiar tras arrancar el contenedor.
 
@@ -50,7 +52,7 @@ Selecciona **Gitea** y revisa el plan. La instalación crea el administrador `ne
 
 ## Copias de Kuma y Gitea
 
-Tras **Retirar** el servicio y detener el panel, `./install.sh --backup list` muestra los servicios con datos conservados y las copias disponibles. Por ejemplo, `./install.sh --backup create gitea` guarda una copia local. Con `./install.sh --backup restore ID "Gitea de prueba"` se verifica la copia y se prepara otro perfil sin arrancarlo. Sustituye `ID` por el identificador de la copia. Los archivos contienen secretos sin cifrar. Consulta el [procedimiento y sus límites](docs/manual/README.md#copias-de-kuma-y-gitea).
+Como administrador, selecciona el servicio y abre **Copias** o pide al **Asistente** «Haz una copia de seguridad». Revisa la pausa y confirma. NEXUS vuelve a arrancar el servicio si estaba operativo y comprueba su respuesta. Para recuperar los datos, pide «Restaura la última copia» o elige una fecha. El agente verifica el contenido y prepara un perfil independiente sin arrancarlo. Las copias locales contienen secretos sin cifrar. Consulta el [procedimiento y sus límites](docs/manual/README.md#copias-de-kuma-y-gitea).
 
 ## Identidad de los recursos Docker
 
@@ -60,7 +62,7 @@ Si ya tenías el Nginx de la versión 0.4 sin identificadores guardados, detén 
 
 ## Arranque persistente opcional
 
-En Ubuntu con systemd, completa el alta del administrador y detén la instancia manual con Ctrl+C. Ejecuta `./install.sh --enable-service` desde el mismo repositorio y confirma la instalación. Si personalizaste `NEXUS_STATE`, `NEXUS_PORT` o `NEXUS_MODEL`, vuelve a indicarlos al activar el servicio. Consulta el estado con `systemctl status nexus-tfg.service`.
+Para una instalación nueva, acepta el arranque persistente durante el alta. Si ya tienes cuenta en Ubuntu con systemd y usas el modo manual, detén la instancia con Ctrl+C. Ejecuta `./install.sh --enable-service` desde el mismo repositorio y confirma la instalación. Si personalizaste `NEXUS_STATE`, `NEXUS_PORT` o `NEXUS_MODEL`, vuelve a indicarlos al activar el servicio. Consulta el estado con `systemctl status nexus-tfg.service`.
 
 El proceso arrancará al iniciar Linux con tu UID y el grupo suplementario docker. Esto le permite controlar el anfitrión. Protege la copia de trabajo y revisa el [procedimiento de mantenimiento](docs/manual/README.md#arranque-persistente-con-systemd). Para volver al modo manual, ejecuta `./install.sh --disable-service`.
 
@@ -80,7 +82,7 @@ El permiso de parcheo se concede por instancia. El primer cambio admitido sustit
 
 Selecciona el servicio y abre **Asistente**. Escribe `estado`, `historial`, `recuperación` o `plan`. Para preparar una instalación también puedes escribir `instalar`. Revisa la propuesta en **Solo observar** y confirma con el botón de instalación. El [manual](docs/manual/README.md#asistente-por-servicio) incluye capturas y las condiciones para cambiar la política.
 
-Para consultar a Codex usa una sesión de ChatGPT ya iniciada en la CLI del propietario. Comprueba `codex login status` y arranca con `NEXUS_MODEL=codex ./install.sh`. Marca **Preguntar a Codex** en un servicio instalado. Cada consulta remite a OpenAI la pregunta, la aplicación, el estado y el permiso, y consume cuota. El chat solo informa. [Acceso y privacidad](docs/manual/README.md#consultar-a-codex).
+Para consultar a Codex usa una sesión de ChatGPT ya iniciada en la CLI del propietario. Elige la opción de Codex durante la primera instalación si está disponible. En modo manual puedes arrancar con `NEXUS_MODEL=codex ./install.sh`. Marca **Preguntar a Codex** en un servicio instalado. Cada consulta consume cuota. Para el diagnóstico se remiten a OpenAI la pregunta, la aplicación, el estado y el permiso. Para las copias se envía la pregunta con un esquema de clasificación. El modelo puede proponer un plan y el administrador lo revisa antes de confirmar. [Acceso y privacidad](docs/manual/README.md#consultar-a-codex).
 
 Si ya tienes Ollama en 127.0.0.1:11434, inicia NEXUS con `NEXUS_MODEL=nombre-del-modelo ./install.sh`. En un servicio instalado, activa **Preguntar a…** para hacer una pregunta libre. El modelo recibe la pregunta, el nombre de la aplicación, el estado, la política y hasta ocho eventos. Evita introducir secretos. NEXUS muestra el permiso calculado junto a la respuesta del modelo para poder contrastarlos. El monitor funciona independientemente del modelo.
 
@@ -109,6 +111,8 @@ En una máquina de laboratorio con acceso a Docker, `python3 -m scripts.pilot` v
 El [piloto de mantenimiento](docs/experimentos/README.md#piloto-de-mantenimiento--versión-1) compara decisiones de parcheo en Nginx. Ejecuta `python3 -m scripts.maintenance` con reglas o añade `--compare codex` para incluir hasta ocho consultas a la sesión de ChatGPT. La primera serie comprobó dos abstenciones, una sustitución y el rechazo de un candidato degradado en cada modalidad. El supervisor habitual sigue usando reglas locales.
 
 ## Próximos hitos
+
+El objetivo es completar la gestión diaria desde NEXUS tras una única instalación. Cada operación nueva debe ofrecer un plan revisable en el panel y, cuando proceda, desde el asistente. La recuperación de una cuenta de administración perdida y la instalación de la raíz de confianza de los parches siguen dependiendo del propietario del servidor.
 
 1. Ensayar el mantenimiento de servicios con datos en perfiles restaurados y comprobar la compatibilidad antes del cambio.
 2. Automatizar la publicación y recogida de manifiestos firmados y ensayar la recuperación tras la pérdida del anfitrión.

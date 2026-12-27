@@ -177,6 +177,60 @@ class Lab:
                 self._block()
                 raise
 
+    def backup(self, snapshot: State, capture: Callable[[str, str | None], str]) -> str:
+        """Pausa exclusiva de una instancia. La copia nunca consume el permiso de recuperación."""
+        with self._lock:
+            if self.state is not snapshot:
+                raise Conflict
+            try:
+                if not snapshot.installed:
+                    if not snapshot.retained:
+                        raise Conflict
+                    identifier = capture(snapshot.retained, None)
+                else:
+                    identifier = self._backup_installed(snapshot, capture)
+                self._commit(self.state, "Copia de seguridad creada")
+                return identifier
+            except OwnershipError:
+                self._block()
+                raise
+            except (Conflict, Unavailable, OSError, ValueError):
+                self._commit(self.state, "Copia · operación incompleta")
+                raise
+
+    def _backup_installed(self, snapshot: State, capture: Callable[[str, str | None], str]) -> str:
+        resources = self._resources()
+        if not resources.volume or snapshot.status not in (Status.HEALTHY, Status.STOPPED):
+            raise Conflict
+        self._check()
+        if self.state is not snapshot:
+            raise Conflict
+        if snapshot.status is Status.STOPPED:
+            return capture(resources.volume, resources.container)
+
+        # Si el proceso termina durante la pausa, se conserva la observación manual.
+        self._commit(replace(snapshot, auto=False), "Copia · pausa autorizada")
+        self._runtime.stop(resources)
+        if self._check() is not Status.STOPPED:
+            raise Conflict
+        try:
+            identifier = capture(resources.volume, resources.container)
+        except OwnershipError:
+            raise
+        except (Unavailable, OSError, ValueError, Conflict):
+            self._resume_backup(resources, snapshot.auto)
+            raise
+        self._resume_backup(resources, snapshot.auto)
+        return identifier
+
+    def _resume_backup(self, resources: Resources, auto: bool) -> None:
+        if self._check() is not Status.STOPPED:
+            raise Conflict
+        self._runtime.start(resources)
+        if self._check(wait=True) is not Status.HEALTHY:
+            raise Unavailable
+        self._commit(replace(self.state, auto=auto), "Copia · servicio operativo")
+
     def _block(self) -> None:
         blocked = replace(
             self.state, status=Status.UNVERIFIED, auto=False, patch_auto=False, port=None

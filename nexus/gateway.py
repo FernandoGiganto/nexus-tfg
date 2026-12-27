@@ -7,12 +7,15 @@ from typing import IO
 from .access import Access, Throttled
 from .accounts import Role
 from .advisor import diagnose
+from .agents import copy_intent
 from .application import Conflict, Lab, OwnershipError, Unavailable
-from .assistant import answer, recovery_summary
+from .assistant import answer, copy_request, recovery_summary
+from .backup_agent import BackupAgent
 from .catalog import GITEA
 from .domain import Action, ProfileId, ServiceId, Site, Status, service_id
 from .registry import MAX_PROFILES, Registry, defaults
 from .security import SecurityAgent, component
+from .structured import InvalidResponse
 
 MAX_FRAME = 4096
 Reply = tuple[int, dict[str, object]]
@@ -26,12 +29,17 @@ class Gateway:
         model: str | None,
         security: SecurityAgent | None = None,
         registry: Registry | None = None,
+        *,
+        registration_only: bool = False,
     ):
+        self.registration_only = registration_only
+        self.registered = False
         self.labs = labs
         self.access = access
         self.model = model
         self.security = security
         self.registry = registry
+        self.backups = BackupAgent(registry) if registry else None
         self.entries = registry.entries if registry else defaults()
 
     def dispatch(self, frame: bytes) -> Reply:
@@ -46,10 +54,16 @@ class Gateway:
         path, auth = request[:2]
         if not isinstance(path, str) or not isinstance(auth, str) or not auth.isascii():
             return 400, {}
+        if self.registration_only and (
+            path != "/api/register" or len(request) != 3 or self.registered
+        ):
+            return 403, {}
         try:
             if len(request) == 3:
                 if path in ("/api/profiles", "/api/profiles/delete"):
                     return self._profile(path, auth, request[2])
+                if path.endswith("/copies"):
+                    return self._copies(path, auth, request[2])
                 if path.endswith("/chat"):
                     return self._chat(path, auth, request[2])
                 return self._account(path, auth, request[2])
@@ -72,6 +86,8 @@ class Gateway:
             return 403, {}
         if self.registry is None:
             return 404, {}
+        if self.backups and self.backups.busy():
+            return 409, {}
         if not isinstance(fields, dict):
             return 400, {}
         try:
@@ -86,6 +102,25 @@ class Gateway:
                 self.registry.discard(profile)
                 site = Site.FIRST
             return 200, self._snapshot(site, *identity)
+        except Conflict:
+            return 409, {}
+
+    def _copies(self, path: str, auth: str, fields: object) -> Reply:
+        identity = self.access.identify(auth)
+        if not identity:
+            return 401, {}
+        if identity[1] is not Role.ADMIN:
+            return 403, {}
+        match path.split("/"):
+            case ["", "api", "services", key, "copies"]:
+                site = service_id(key)
+            case _:
+                return 404, {}
+        if not self.backups or site not in self.labs:
+            return 404, {}
+        try:
+            result = self.backups.request(site, auth, fields)
+            return (202 if result.get("accepted") else 200), result
         except Conflict:
             return 409, {}
 
@@ -119,6 +154,43 @@ class Gateway:
         state = self.labs[site].state
         recipe = self.entries[site].recipe
         application = recipe.name
+        if recipe.persistent and self.backups:
+            intent = copy_request(message, application, self.entries[site].label)
+            if (
+                mode == "model"
+                and self.model == "codex"
+                and state.installed
+                and (
+                    intent
+                    or any(word in message.casefold() for word in ("copia", "backup", "restaur"))
+                )
+            ):
+                try:
+                    intent = copy_intent(message)
+                except InvalidResponse:
+                    return 503, {}
+            elif mode == "model":
+                intent = None
+            if intent in ("list", "create", "restore"):
+                text = {
+                    "list": "Estas son las copias locales.",
+                    "create": "Revisa la pausa y confirma la copia.",
+                    "restore": "Elige la copia y el nombre del nuevo perfil.",
+                }[intent]
+                return 200, dict(
+                    site=site.value,
+                    text=text,
+                    copies=intent,
+                    status=state.status.value,
+                    recovery=recovery_summary(state),
+                )
+            if intent == "none":
+                return 200, dict(
+                    site=site.value,
+                    text="Indica si quieres crear, consultar o restaurar una copia.",
+                    status=state.status.value,
+                    recovery=recovery_summary(state),
+                )
         if mode == "model":
             if not self.model or not state.installed:
                 return 409, {}
@@ -164,6 +236,10 @@ class Gateway:
                 if path == "/api/register"
                 else self.access.login(name, password)
             )
+            if self.registration_only and token:
+                self.access.revoke(name)
+                self.registered = True
+                return 200, {"registered": True}
             return (200, {"token": token}) if token else (401, {})
         identity = self.access.identify(auth)
         if not identity:
@@ -206,6 +282,8 @@ class Gateway:
         if site not in self.labs:
             return 404, {}
         lab = self.labs[site]
+        if self.backups and self.backups.busy(site) and action != "state":
+            return 409, {}
         try:
             if action == "diagnose":
                 if not self.model:
@@ -233,7 +311,9 @@ class Gateway:
 
     def _snapshot(self, site: ServiceId, name: str, role: Role) -> dict[str, object]:
         states = {
-            key: lab.state for key, lab in self.labs.items() if role is Role.ADMIN or key == site
+            key: lab.state
+            for key, lab in self.labs.copy().items()
+            if role is Role.ADMIN or key == site
         }
         data = asdict(states[site])
         data.pop("resources")
@@ -274,6 +354,8 @@ class Gateway:
             role=role.value,
         )
         if role is Role.ADMIN:
+            if self.backups and recipe.persistent:
+                data["copies"] = self.backups.summary(site)
             if self.registry:
                 data["templates"] = (
                     [
@@ -310,6 +392,13 @@ class Gateway:
         return data
 
     def serve(self, reader: IO[bytes], writer: IO[bytes]) -> None:
+        try:
+            self._serve(reader, writer)
+        finally:
+            if self.backups:
+                self.backups.wait()
+
+    def _serve(self, reader: IO[bytes], writer: IO[bytes]) -> None:
         while frame := reader.readline(MAX_FRAME + 1):
             # Una trama truncada no se puede resincronizar con seguridad.
             if len(frame) > MAX_FRAME or not frame.endswith(b"\n"):

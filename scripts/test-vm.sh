@@ -106,7 +106,7 @@ test "$(stat -c %u .state/accounts.json)" = "$(id -u)"
 docker compose version
 test "$(stat -c %u .state/state.json)" = "$(id -u)"
 python3 -m unittest discover -s tests -p test_recovery.py
-for suite in test_lab.py test_ownership.py test_kuma.py test_gitea.py test_patches.py test_profiles.py test_updates.py test_decisions.py test_tailnet.py test_pilot_events.py test_maintenance.py test_backup.py; do
+for suite in test_lab.py test_ownership.py test_kuma.py test_gitea.py test_patches.py test_profiles.py test_updates.py test_decisions.py test_tailnet.py test_pilot_events.py test_maintenance.py test_backup.py test_backup_agent.py; do
   sudo /usr/bin/setpriv --reuid="$(id -u)" --regid=docker --init-groups --no-new-privs env HOME="$HOME" NEXUS_LIVE=1 python3 -m unittest discover -s tests -p "$suite"
 done
 echo 'Piloto local con reglas · un arranque autorizado y tres controles.'
@@ -153,4 +153,34 @@ test -s .state/state.json
 test -s .state/state-web-2.json
 if systemctl is-active --quiet nexus-tfg.service; then exit 1; fi
 echo 'Instalación, reinicio, permisos y retirada de la unidad verificados.'
+# Segundo estado, esta vez con alta y arranque persistente en una invocación.
+umask 077
+exec 3<>answers
+NEXUS_STATE="$PWD/.first" ./install.sh --setup-service <answers >setup.log 2>&1 &
+launcher=$!
+printf 'n\n' >&3
+for _ in {1..60}; do
+    if grep -q 'grupo docker mediante sudo' setup.log; then
+        printf 's\n' >&3
+        break
+    fi
+    if grep -q 'Acceso privado' setup.log; then break; fi
+    kill -0 "$launcher"
+    sleep 1
+done
+for _ in {1..60}; do
+    if grep -q 'Acceso privado' setup.log; then break; fi
+    kill -0 "$launcher"
+    sleep 1
+done
+grep -q 'Acceso privado' setup.log
+python3 scripts/vm_panel.py enroll
+printf 's\n' >&3
+wait "$launcher" || { grep -vE 'https?://|/#' setup.log | tail -10; exit 1; }
+exec 3>&-
+systemctl is-enabled nexus-tfg.service
+systemctl is-active nexus-tfg.service
+python3 scripts/vm_panel.py enrolled
+printf 's\n' | ./install.sh --disable-service
+echo 'Alta y arranque persistente desde el instalador verificados.'
 GUEST

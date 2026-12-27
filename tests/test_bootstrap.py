@@ -55,6 +55,31 @@ class InstallerTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("TEST apt-get", result.stdout)
 
+    def test_maintenance_modes_do_not_start_panel_or_offer_service(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for cmd, output in {"docker": "ok", "id": "1000", "python3": "$*"}.items():
+                executable = Path(folder) / cmd
+                executable.write_text(f'#!/bin/sh\necho "{output}"\n')
+                executable.chmod(0o700)
+            for args, module in [
+                (["--backup", "list"], "nexus.backup list"),
+                (["--backup", "create", "kuma"], "nexus.backup create kuma"),
+                (["--link-project"], "nexus.link"),
+            ]:
+                result = subprocess.run(
+                    ["./install.sh", *args],
+                    env={
+                        "PATH": folder + ":/usr/bin:/bin",
+                        "DOCKER_HOST": "unix:///var/run/docker.sock",
+                        "NEXUS_STATE": folder,
+                    },
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                self.assertIn("-m " + module, result.stdout)
+                self.assertNotIn("--enable-service", result.stdout)
+
     def test_existing_installation_skips_packages(self):
         result = self.plan(docker=True, platform="debian:13")
         self.assertEqual(result.returncode, 0)

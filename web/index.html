@@ -128,6 +128,15 @@
   <p id="privacy" hidden></p>
   <p id="chat-status" role="status"></p>
 </details>
+<details id="copies" hidden>
+  <summary>Copias<span id="copy-count"></span></summary>
+  <div class="actions">
+    <button id="create-copy" class="sub">Crear copia</button>
+    <button id="open-restored" hidden></button>
+  </div>
+  <p id="copy-status" role="status"></p>
+  <div id="copy-list"></div>
+</details>
 <details id="security" hidden>
   <summary>Seguridad<span id="risk"></span></summary>
   <div id="updates" hidden>
@@ -146,6 +155,19 @@
 </div>
 </main>
 </div>
+<dialog id="copy-dialog" aria-labelledby="copy-title" aria-describedby="copy-note">
+  <form id="copy-form" method="post">
+    <h2 id="copy-title"></h2>
+    <strong id="copy-target"></strong>
+    <p id="copy-note"></p>
+    <label id="copy-label">Nombre del nuevo perfil<input id="copy-name" autocomplete="off" maxlength="18" required></label>
+    <p role="alert" id="copy-error" hidden></p>
+    <div class="actions">
+      <button type="button" class="sub" id="cancel-copy" autofocus>Cancelar</button>
+      <button id="confirm-copy" type="submit"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="profile-dialog" aria-labelledby="profile-title">
   <form id="new-profile" method="post">
     <h2 id="profile-title">Nuevo servicio

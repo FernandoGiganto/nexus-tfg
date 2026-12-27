@@ -55,3 +55,35 @@ def answer(
         storage = " Se reutilizará el volumen conservado." if state.retained else ""
         return Answer(f"Plan de {label} pendiente de confirmación.{storage}", review=True)
     return Answer(f"Para {label} puedes pedir estado, recuperación, historial o plan.")
+
+
+def copy_request(message: str, application: str, label: str) -> str | None:
+    query = _normalize(message)
+    for service in (label, application):
+        query = query.removesuffix(" de " + _normalize(service))
+    if query in {
+        "copias",
+        "copias de seguridad",
+        "mis copias",
+        "ver copias",
+        "lista de copias",
+        "backups",
+    }:
+        return "list"
+    if query in {
+        "restaurar",
+        "restaura",
+        "restaurar copia",
+        "restaura la ultima copia",
+        "restaura una copia",
+        "restaurar la ultima copia",
+        "restaurar una copia",
+    }:
+        return "restore"
+    for verb in ("haz", "hazme", "crea", "crear", "quiero", "quiero hacer", "hacer", "prepara"):
+        if query in {
+            f"{verb} {item}"
+            for item in ("una copia", "copia", "una copia de seguridad", "un backup", "backup")
+        }:
+            return "create"
+    return None

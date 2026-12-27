@@ -55,7 +55,7 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 
 \textbf{CU-12. Evaluar una propuesta de mantenimiento.} El responsable del laboratorio autoriza una transición del catálogo para un sitio estático. El agente puede recomendar probar el parche. Si la nueva instancia entrega la portada correcta pero falla al resolver otras rutas, el ejecutor debe descartarla, mantener el original en servicio y retirar la autorización automática. La traza debe permitir comprobar por separado la decisión y su efecto.
 
-\textbf{CU-13. Recuperar una copia.} El propietario retira una aplicación con datos y detiene el panel. Tras copiar el volumen debe poder restaurarlo en otro proyecto sin modificar el original. Si la verificación falla, el perfil nuevo no debe aparecer en el panel.
+\textbf{CU-13. Recuperar una copia.} El administrador solicita una copia desde el panel o el asistente. Revisa si habrá una interrupción y confirma. Debe poder recuperar los datos en otro proyecto sin sustituir el original ni cerrar NEXUS. Si la verificación falla, el perfil nuevo no debe aparecer en el panel.
 
 \section{Matriz de trazabilidad de la versión 0.11}
 
@@ -71,33 +71,34 @@ Tras el reinicio, el primero debe devolver su identificador y registrar el consu
 \textbf{ID} & \textbf{Objetivo} & \textbf{Criterio observable} & \textbf{Verificación}\\
 \midrule
 \endhead
-RF01 & OE1 & Diagnosticar el entorno sin instalar paquetes ni crear estado & Contexto Docker simulado y comprobación en Debian\\ \addlinespace[3pt]
-RF02 & OE1 & Distinguir la autorización de dependencias de la actualización de Ubuntu & Confirmación en terminal y VM Ubuntu 24.04.5\\ \addlinespace[3pt]
-RF03 & OE1 & Revisar el plan, volver y desplegar con la política elegida & Recorrido en Chromium con ambas políticas\\ \addlinespace[3pt]
-RF04 & OE2 & Conservar la observación si la primera verificación falla & Prueba de sonda fallida con motor simulado\\ \addlinespace[3pt]
-RF05 & OE2 & Arrancar como máximo una vez por permiso y verificar el servicio & Ciclo Docker, fallo de escritura e interrupción simulada\\ \addlinespace[3pt]
-RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada y consulta a un modelo local\\ \addlinespace[3pt]
-RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace[3pt]
-RF08 & OE2 & Restablecer el acceso del administrador sin modificar lectores ni permisos de servicio & Terminal, bloqueo y persistencia\\ \addlinespace[3pt]
-RF09 & OE1, OE2 & Reiniciar el panel con Linux sin reabrir el alta ni renovar permisos consumidos & Unidad de systemd y reinicio en VM\\ \addlinespace[3pt]
-RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de intervenir & Colisiones, red compartida y vinculación\\ \addlinespace[3pt]
-RF11 & OE2 & Separar por sitio el estado, la recuperación, los eventos y los lectores & Pasarela, dos sitios en Chromium y reinicio en VM\\ \addlinespace[3pt]
-RF12 & OE1, OE2 & Conservar los datos al reinstalar Kuma y bloquear volúmenes ajenos o compartidos & Cuenta en Chromium, marcador en Docker y pruebas de identidad\\ \addlinespace[3pt]
-RF13 & OE1, OE2 & Restringir el alta de Gitea y conservar un repositorio privado tras reinstalar & Primer acceso en Chromium, historial, contenido y consulta anónima en Docker\\ \addlinespace[3pt]
-RF14 & OE2, OE3 & Revisar por chat el mismo plan en observación sin ejecutar cambios & Pasarela, comparación en Chromium y denegación a lectores\\ \addlinespace[3pt]
-RF15 & OE2, OE3 & Consultar avisos por versión e identificar datos inciertos o caducados & Intervalos, resumen por componente y reintentos\\ \addlinespace[3pt]
-RF16 & OE1, OE2 & Aplicar solo parches autorizados y conservar el original ante un candidato fallido & Sustitución en Docker y fallos simulados\\ \addlinespace[3pt]
-RF17 & OE1, OE2 & Crear perfiles con recursos acotados, permisos y estado independientes & Pasarela, Chromium e inspección de Docker\\ \addlinespace[3pt]
-RF18 & OE2 & Incorporar revisiones firmadas sin alterar el catálogo ante un rechazo & Firmas locales y manifiestos de prueba\\ \addlinespace[3pt]
-RF19 & OE2, OE3 & Separar diagnóstico, propuesta y autorización de un arranque & Dos roles, propuestas contradictorias y cambios de permiso\\ \addlinespace[3pt]
-RF20 & OE4 & Contrastar la decisión con el resultado funcional y el número de arranques & Cliente HTTP, eventos de Docker y control de doble arranque\\ \addlinespace[3pt]
-RF21 & OE1 & Habilitar el panel en una red privada con autorización y mantener el alta local & Nodo aislado en Docker, origen simulado y prueba entre equipos pendiente\\ \addlinespace[3pt]
-RF22 & OE1, OE2 & Elegir la prueba por perfil y detectar una degradación sin reiniciar & Fallo de ruta en Nginx, Chromium y pruebas de las tres plantillas\\ \addlinespace[3pt]
-RF23 & OE2, OE3, OE4 & Registrar la propuesta de parche, validar el permiso y comprobar el efecto & Piloto de mantenimiento, revocación y candidato degradado\\ \addlinespace[3pt]
-RF24 & OE2, OE4 & Restaurar una copia en otro volumen y comprobar el contenido & Marcador de Kuma, repositorio privado de Gitea y copias alteradas\\ \addlinespace[3pt]
-RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[3pt]
-RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Configuración y arranque real en Chromium\\ \addlinespace[3pt]
-RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace[3pt]
+RF01 & OE1 & Diagnosticar el entorno sin instalar paquetes ni crear estado & Contexto Docker simulado y comprobación en Debian\\ \addlinespace[2pt]
+RF02 & OE1 & Distinguir la autorización de dependencias de la actualización de Ubuntu & Confirmación en terminal y VM Ubuntu 24.04.5\\ \addlinespace[2pt]
+RF03 & OE1 & Revisar el plan, volver y desplegar con la política elegida & Recorrido en Chromium con ambas políticas\\ \addlinespace[2pt]
+RF04 & OE2 & Conservar la observación si la primera verificación falla & Prueba de sonda fallida con motor simulado\\ \addlinespace[2pt]
+RF05 & OE2 & Arrancar como máximo una vez por permiso y verificar el servicio & Ciclo Docker, fallo de escritura e interrupción simulada\\ \addlinespace[2pt]
+RF06 & OE3 & Presentar un diagnóstico sin ejecutar su contenido & Respuesta simulada y consulta a un modelo local\\ \addlinespace[2pt]
+RF07 & OE2 & Asignar acceso de lectura y revocarlo sin reiniciar & Sesiones, pasarela y navegador\\ \addlinespace[2pt]
+RF08 & OE2 & Restablecer el acceso del administrador sin modificar lectores ni permisos de servicio & Terminal, bloqueo y persistencia\\ \addlinespace[2pt]
+RF09 & OE1, OE2 & Arrancar con Linux sin reabrir el alta ni renovar permisos & Unidad de systemd y reinicio en VM\\ \addlinespace[2pt]
+RF10 & OE2 & Comprobar la identidad del contenedor y de su red antes de intervenir & Colisiones, red compartida y vinculación\\ \addlinespace[2pt]
+RF11 & OE2 & Aislar estado, recuperación, eventos y lectores por sitio & Pasarela, dos sitios en Chromium y reinicio en VM\\ \addlinespace[2pt]
+RF12 & OE1, OE2 & Conservar los datos al reinstalar Kuma y bloquear volúmenes ajenos o compartidos & Cuenta en Chromium, marcador en Docker y pruebas de identidad\\ \addlinespace[2pt]
+RF13 & OE1, OE2 & Restringir el alta de Gitea y conservar un repositorio privado tras reinstalar & Primer acceso en Chromium, historial, contenido y consulta anónima en Docker\\ \addlinespace[2pt]
+RF14 & OE2, OE3 & Revisar por chat el mismo plan en observación sin ejecutar cambios & Pasarela, comparación en Chromium y denegación a lectores\\ \addlinespace[2pt]
+RF15 & OE2, OE3 & Consultar avisos por versión e identificar datos inciertos o caducados & Intervalos, resumen por componente y reintentos\\ \addlinespace[2pt]
+RF16 & OE1, OE2 & Aplicar solo parches autorizados y conservar el original ante un candidato fallido & Sustitución en Docker y fallos simulados\\ \addlinespace[2pt]
+RF17 & OE1, OE2 & Crear perfiles con recursos acotados, permisos y estado independientes & Pasarela, Chromium e inspección de Docker\\ \addlinespace[2pt]
+RF18 & OE2 & Incorporar revisiones firmadas sin alterar el catálogo ante un rechazo & Firmas locales y manifiestos de prueba\\ \addlinespace[2pt]
+RF19 & OE2, OE3 & Separar diagnóstico, propuesta y autorización de un arranque & Dos roles, propuestas contradictorias y cambios de permiso\\ \addlinespace[2pt]
+RF20 & OE4 & Contrastar la decisión con el resultado funcional y el número de arranques & Cliente HTTP, eventos de Docker y control de doble arranque\\ \addlinespace[2pt]
+RF21 & OE1 & Habilitar el panel en una red privada con autorización y mantener el alta local & Nodo aislado en Docker, origen simulado y prueba entre equipos pendiente\\ \addlinespace[2pt]
+RF22 & OE1, OE2 & Elegir la prueba por perfil y detectar una degradación sin reiniciar & Fallo de ruta en Nginx, Chromium y pruebas de las tres plantillas\\ \addlinespace[2pt]
+RF23 & OE2, OE3, OE4 & Registrar la propuesta de parche, validar el permiso y comprobar el efecto & Piloto de mantenimiento, revocación y candidato degradado\\ \addlinespace[2pt]
+RF24 & OE2, OE4 & Restaurar una copia en otro volumen y comprobar el contenido & Marcador de Kuma, repositorio privado de Gitea y copias alteradas\\ \addlinespace[2pt]
+RF25 & OE1, OE2, OE3 & Preparar y confirmar copias desde el panel y el chat por instancia & Cuenta en Chromium, caducidad y sesión ajena\\ \addlinespace[2pt]
+RNF01 & OE2 & Rechazar credenciales caducadas, reutilización y órdenes ajenas al catálogo & Sesiones y órdenes\\ \addlinespace[2pt]
+RNF02 & OE2 & Ejecutar el panel sin el socket de Docker ni montajes de escritura & Arranque en Chromium\\ \addlinespace[2pt]
+RNF03 & OE2 & Mantener el estado anterior y rechazar permisos de tipo incorrecto & Compatibilidad y aislamiento\\ \addlinespace[2pt]
 \bottomrule
 \end{longtable}}
 \fuente

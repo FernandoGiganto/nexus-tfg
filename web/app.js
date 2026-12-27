@@ -22,6 +22,7 @@ el("first-login").oncancel = clearLogin;
 window.addEventListener("pagehide", clearLogin);
 
 function signIn() {
+  clearCopies();
   el("profile-dialog").close();
   el("new-profile").reset();
   templates = [];
@@ -82,6 +83,13 @@ async function accountAction(action, fields) {
       throw new Error(messages[response.status] || "No se pudo completar la operación.");
     }
     const result = await response.json();
+    if (action === "register" && result.registered) {
+      link = "";
+      signIn();
+      el("access-hint").hidden = false;
+      el("access-hint").textContent = "Cuenta creada. Confirma el arranque en el instalador. Cuando veas «NEXUS activo», inicia sesión aquí.";
+      return;
+    }
     if (action === "logout") {
       signIn();
       location.reload();
@@ -288,6 +296,137 @@ function displayPlan(d) {
   el("open-label").textContent = plan.persistent ? "Abrir " + plan.name : "Abrir sitio";
 }
 
+const copyDialog = el("copy-dialog");
+const copyTitles = {create:"Crear copia", restore:"Restaurar copia", delete:"Eliminar copia"};
+let copyPlan = null;
+let copies = null;
+
+function clearCopies() {
+  copyDialog.close();
+  copyPlan = copies = null;
+  el("copy-form").reset();
+  el("copies").open = false;
+  el("copy-list").replaceChildren();
+  delete el("copy-list").dataset.key;
+  el("copy-status").textContent = "";
+  el("copy-target").textContent = "";
+  el("open-restored").onclick = null;
+}
+
+function copyLabel(item) {
+  return new Date(item.created).toLocaleString("es-ES") + " · " +
+    (item.size / 1048576).toLocaleString("es-ES",{maximumFractionDigits:2}) + " MiB";
+}
+
+function displayCopies(d, changed) {
+  if (changed || !d.copies) clearCopies();
+  copies = d.copies;
+  el("copies").hidden = !copies || !(d.installed || d.retained || copies.items.length);
+  if (!copies) return;
+  const {items, busy, running, result} = copies;
+  el("copy-count").textContent = items.length ? " · " + items.length : "";
+  el("create-copy").disabled = busy || !copies.can_create;
+  const pending = {create:"Creando copia…", restore:"Restaurando en un perfil nuevo…", delete:"Eliminando copia…"};
+  const status = el("copy-status");
+  status.classList.toggle("failed", Boolean(result.error));
+  status.textContent = pending[result.operation] || result.error ||
+    (busy && !running ? "Hay otra copia en curso." : copies.full ? "Límite de copias alcanzado."
+      : result.message || (!items.length ? "Sin copias locales." : ""));
+  const open = el("open-restored");
+  open.hidden = !siteNames[result.profile];
+  if (!open.hidden) {
+    open.textContent = "Abrir " + siteNames[result.profile];
+    open.onclick = () => el("site-" + result.profile).click();
+  }
+  const list = el("copy-list");
+  const key = JSON.stringify([items,busy]);
+  if (key === list.dataset.key) return;
+  list.dataset.key = key;
+  list.replaceChildren(...items.map(item => {
+    const row = document.createElement("div");
+    const time = document.createElement("time");
+    time.dateTime = new Date(item.created).toISOString();
+    time.textContent = copyLabel(item);
+    row.append(time);
+    for (const operation of ["restore","delete"]) {
+      const button = document.createElement("button");
+      button.textContent = operation === "restore" ? "Restaurar" : "Eliminar";
+      button.className = operation === "restore" ? "sub" : "sub danger";
+      button.disabled = busy;
+      button.setAttribute("aria-label",copyTitles[operation] + " · " + time.textContent);
+      button.onclick = () => prepareCopy(operation,item);
+      row.append(button);
+    }
+    return row;
+  }));
+}
+
+async function sendCopy(site, fields) {
+  if (refresh) await refresh;
+  if (busy || !site || selected !== site) return;
+  busy = true;
+  el("confirm-copy").disabled = true;
+  const error = copyDialog.open ? el("copy-error") : el("copy-status");
+  try {
+    const response = await fetch(endpoint(site,"copies"), {
+      method:"POST",
+      headers:{"Content-Type":"application/json", Authorization:"Bearer "+sessionStorage.token},
+      body:JSON.stringify(fields)
+    });
+    if (response.status === 401) return signIn();
+    if (!response.ok) {
+      error.hidden = false;
+      error.textContent = response.status === 400 ? "Usa un nombre válido y disponible."
+        : "Revisa el estado, el límite de perfiles y la copia. Vuelve a preparar la operación.";
+      return;
+    }
+    return await response.json();
+  } catch {
+    error.hidden = false;
+    error.textContent = "Sin confirmación. Comprueba el historial y las copias.";
+  } finally {
+    busy = false;
+    el("confirm-copy").disabled = false;
+  }
+}
+
+async function prepareCopy(operation, item) {
+  const plan = await sendCopy(selected, {operation,id:item?.id});
+  if (!plan || plan.site !== selected || plan.operation !== operation) return;
+  copyPlan = plan;
+  el("copy-form").reset();
+  el("copy-error").hidden = true;
+  el("copy-title").textContent = el("confirm-copy").textContent = copyTitles[operation];
+  el("confirm-copy").classList.toggle("danger", operation === "delete");
+  el("copy-target").textContent = siteNames[selected] + (item ? " · " + copyLabel(item) : "");
+  el("copy-note").textContent = operation === "delete"
+    ? "Se borrará esta copia local de forma permanente. El volumen se conserva."
+    : operation === "restore"
+    ? "Se duplicarán los datos, cuentas y secretos en un perfil detenido. El original se conserva. Evita arrancar ambos a la vez."
+    : (plan.pause ? "NEXUS detendrá este servicio y comprobará su arranque al terminar." : "El servicio seguirá detenido.")
+      + " La copia local puede contener secretos sin cifrar.";
+  el("copy-name").disabled = el("copy-label").hidden = operation !== "restore";
+  copyDialog.showModal();
+  if (operation === "restore") el("copy-name").focus();
+}
+
+el("create-copy").onclick = () => prepareCopy("create");
+el("cancel-copy").onclick = () => copyDialog.close();
+copyDialog.onclose = () => {
+  copyPlan = null;
+  el("copy-form").reset();
+};
+el("copy-form").onsubmit = async event => {
+  event.preventDefault();
+  if (!copyPlan || copyPlan.site !== selected) return;
+  const fields = {confirm:copyPlan.token};
+  if (copyPlan.operation === "restore") fields.name = el("copy-name").value.trim();
+  if ((await sendCopy(copyPlan.site, fields))?.accepted) {
+    copyDialog.close();
+    await request();
+  }
+};
+
 function displaySecurity(d, changed) {
   const panel = el("security");
   panel.hidden = !d.security;
@@ -356,6 +495,8 @@ function render(d) {
   displayIdentity(d);
   displayPlan(d);
   displaySecurity(d, changed);
+  displayCopies(d, changed);
+  setChatMode();
   const blocked = d.status === "Identidad sin verificar";
   if (!d.installed && (changed || el("setup").hidden)) {
     document.querySelector('input[value="observe"]').checked = true;
@@ -401,7 +542,9 @@ function render(d) {
       b.hidden = blocked || !({fault: d.status === "Operativo",
         start: d.status === "Detenido", remove: d.installed, auto: d.attempted})[a];
     }
+    if (copies?.running) b.disabled = true;
   }
+  el("review").disabled = el("deploy").disabled = Boolean(copies?.running);
   el("policy").textContent = blocked ? "Intervención bloqueada."
     : !d.installed ? "Instala el servicio para configurar la recuperación."
     : !d.auto ? "Sin arranque automático."
@@ -480,7 +623,7 @@ buttons.forEach(b => b.onclick = async () => {
 function setChatMode() {
   const model = el("use-model").checked;
   el("privacy").hidden = !model;
-  el("question").placeholder = model ? "Pregunta sobre este servicio" : "Estado, historial o plan";
+  el("question").placeholder = model ? "Pregunta sobre este servicio" : copies ? "Estado, historial o copias" : "Estado, historial o plan";
 }
 
 function clearChat() {
@@ -516,6 +659,7 @@ el("chat").onsubmit = async event => {
   const message = el("question").value.trim();
   if (busy || !message || !selected) return;
   const site = selected;
+  let intent;
   const mode = el("use-model").checked ? "model" : "local";
   busy = true;
   el("send").disabled = el("use-model").disabled = true;
@@ -540,12 +684,24 @@ el("chat").onsubmit = async event => {
     }
     const source = mode === "model" ? "NEXUS · " + data.status + " · " + data.recovery : "";
     appendExchange(message, data.text, source);
+    intent = data.copies;
     el("chat-status").textContent = "";
   } catch {
     el("chat-status").textContent = mode === "model" ? "Consulta fallida. Comprueba el acceso a " + provider + "." : "No se pudo consultar el servicio.";
   } finally {
     el("send").disabled = el("use-model").disabled = false;
     busy = false;
+  }
+  if (copies && ["list","create","restore"].includes(intent)) {
+    if (el("copies").hidden) {
+      el("chat-status").textContent = "Este servicio aún no tiene datos.";
+      return;
+    }
+    el("copies").open = true;
+    el("copies").scrollIntoView({block:"nearest"});
+    if (intent === "create" && !el("create-copy").disabled) await prepareCopy("create");
+    if (intent === "restore" && !copies.busy && copies.items.length)
+      await prepareCopy("restore",copies.items[0]);
   }
 };
 connect();

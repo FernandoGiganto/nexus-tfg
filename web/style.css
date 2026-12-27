@@ -61,7 +61,7 @@ aside .brand {margin:0 10px 32px}
 #sites span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #sites i {flex:none}
 #profile-title {justify-content:space-between}
-#new-profile {display:grid;gap:16px}
+#copy-form,#new-profile {display:grid;gap:16px}
 .profile-limits {display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #profile-error,#discard-profile:hover {color:var(--danger)}
 #sites {display:grid;gap:3px}
@@ -112,10 +112,10 @@ legend,#plan-title {width:fit-content;padding:0;font-size:19px;letter-spacing:-.
 .switch [aria-pressed=true] {color:var(--accent);background:var(--selected);border-color:var(--accent)}
 #reset {margin-top:12px}
 #assistant,#log {margin-top:36px;border-top:1px solid var(--line);padding-top:24px}
-#security,#assistant {max-width:650px;padding-top:0}
-#security summary,#assistant summary {padding:16px 0;color:var(--muted);font-size:14px;cursor:pointer;width:fit-content}
-#security summary:hover,#security[open]>summary,#assistant summary:hover,#assistant[open] summary {color:var(--text)}
-#security summary::marker,#assistant summary::marker {color:var(--accent)}
+#security,#copies,#assistant {max-width:650px;padding-top:0}
+:is(#security,#copies,#assistant) summary {padding:16px 0;color:var(--muted);font-size:14px;cursor:pointer;width:fit-content}
+:is(#security,#copies,#assistant) summary:hover,:is(#security,#copies,#assistant)[open]>summary {color:var(--text)}
+:is(#security,#copies,#assistant) summary::marker {color:var(--accent)}
 #thread {max-height:34vh;overflow:auto;scrollbar-color:var(--line-strong) transparent}
 #thread p {white-space:pre-wrap;color:var(--text);margin:0 0 15px}
 #thread b {font-weight:400;color:var(--muted);display:block;margin-bottom:4px}
@@ -167,8 +167,16 @@ dialog::backdrop {background:#000a}
   #sites button:only-child {grid-column:1/-1}
 }
 
-#security {margin-top:0;border-top:1px solid var(--line)}
-#assistant[open]+#security {margin-top:20px}
+#copies,#security {margin-top:0;border-top:1px solid var(--line)}
+#assistant[open],#copies[open] {margin-bottom:20px}
+#copy-count,#copy-status {color:var(--muted);font-size:12px}
+#copy-status:not(:empty) {margin-top:12px}
+#copy-status.failed,#copy-error,#copy-list .danger:hover {color:var(--danger)}
+#copy-form .danger {background:var(--danger)}
+#copy-list>div {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--raised)}
+#copy-list time {font-size:13px;margin-right:auto}
+#copies button:disabled {opacity:.55}
+@media(max-width:600px) {#copy-list time {width:100%}}
 #risk {color:var(--warn);font-size:12px;overflow-wrap:anywhere}
 #risk:not(:empty)::before {content:" · "}
 #bulletins details {border-top:1px solid var(--raised)}

@@ -6,6 +6,7 @@ import secrets
 import sys
 import time
 from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -14,7 +15,14 @@ SECOND = "services/web-2/"
 CREDENTIALS = Path("vm-test.json")
 
 
-def api(route, token, body=None):
+def registration_link(log: str) -> str:
+    match = re.search(r"8787/#([a-zA-Z0-9_-]+)", Path(log).read_text())
+    if not match:
+        raise RuntimeError("Enlace de alta ausente")
+    return match[1]
+
+
+def api(route: str, token: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
     request = Request(
         ORIGIN + "/api/" + route,
         method="POST",
@@ -26,11 +34,14 @@ def api(route, token, body=None):
         data=json.dumps(body).encode() if body else b"",
     )
     with urlopen(request, timeout=110) as response:
-        return json.load(response)
+        result = json.load(response)
+        if not isinstance(result, dict):
+            raise RuntimeError("Respuesta inesperada")
+        return result
 
 
-def register():
-    link = re.search(r"8787/#([a-zA-Z0-9_-]+)", Path("startup.log").read_text())[1]
+def register() -> None:
+    link = registration_link("startup.log")
     user = {"name": "operador", "password": secrets.token_urlsafe(24)}
     first = api("register", link, user)["token"]
     assert api("state", first)["role"] == "admin"
@@ -61,7 +72,7 @@ def register():
     print("Alta, cierre y nuevo inicio de sesión verificados.")
 
 
-def reconnect():
+def reconnect() -> str:
     saved = json.loads(CREDENTIALS.read_text())
     try:
         api("state", saved["token"])
@@ -79,10 +90,11 @@ def reconnect():
     assert profile["plan"]["memory"] == 96 and profile["plan"]["processes"] == 48
     saved["token"] = token
     CREDENTIALS.write_text(json.dumps(saved))
+    assert isinstance(token, str)
     return token
 
 
-def exercise(stage):
+def exercise(stage: str) -> None:
     token = reconnect()
     if stage == "install":
         before = api(SECOND + "state", token)
@@ -142,7 +154,16 @@ def exercise(stage):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "register":
+    if sys.argv[1] == "enroll":
+        link = registration_link("setup.log")
+        credentials = dict(name="operador", password=secrets.token_urlsafe(24))
+        assert api("register", link, credentials) == {"registered": True}
+        CREDENTIALS.write_text(json.dumps(credentials))
+    elif sys.argv[1] == "enrolled":
+        token = api("login", "", json.loads(CREDENTIALS.read_text()))["token"]
+        assert api("overview", token)["role"] == "admin"
+        CREDENTIALS.unlink()
+    elif sys.argv[1] == "register":
         register()
     else:
         exercise(sys.argv[1])

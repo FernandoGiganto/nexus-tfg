@@ -39,7 +39,7 @@ def notify_ready(address: str) -> None:
         channel.sendall(b"READY=1")
 
 
-def main(*, service: bool = False) -> None:
+def main(*, service: bool = False, registration_only: bool = False) -> None:
     verbose = service or os.getenv("NEXUS_VERBOSE") == "1"
     if not verbose:
         logging.basicConfig(format="  !  %(message)s")
@@ -51,6 +51,8 @@ def main(*, service: bool = False) -> None:
         raise SystemExit("El modo de servicio requiere systemd.")
     with locked_directory(directory, create=not service):
         accounts = Accounts(directory)
+        if registration_only and (service or accounts.users):
+            raise SystemExit("El alta inicial requiere una instalación sin cuentas.")
         if service and not accounts.users:
             raise SystemExit("Falta el administrador. Realiza el alta en la terminal.")
         registry = Registry(directory, create=not service)
@@ -89,9 +91,10 @@ def main(*, service: bool = False) -> None:
         def ready() -> Gateway:
             token = None if accounts.users else secrets.token_urlsafe(32)
             fragment = f"#{token}" if token else ""
-            for site, lab in labs.items():
-                supervise(site, lab)
-            threading.Thread(target=security.watch, args=(inventory, stop), daemon=True).start()
+            if not registration_only:
+                for site, lab in labs.items():
+                    supervise(site, lab)
+                threading.Thread(target=security.watch, args=(inventory, stop), daemon=True).start()
             if service and notify:
                 notify_ready(notify)
             else:
@@ -109,13 +112,23 @@ def main(*, service: bool = False) -> None:
                         "\n  No compartas el enlace ni lo incluyas en capturas."
                     )
                 local = f"http://127.0.0.1:{port}/"
+                hint = (
+                    "Tras el alta, confirma el arranque en esta terminal."
+                    if registration_only
+                    else "Ctrl+C para detener NEXUS."
+                )
                 print(
-                    f"\n  Acceso privado\n  {local}{fragment}\n\n  Ctrl+C para detener NEXUS.\n",
+                    f"\n  Acceso privado\n  {local}{fragment}\n\n  {hint}\n",
                     flush=True,
                 )
 
             return Gateway(
-                labs, Access(accounts, token), os.getenv("NEXUS_MODEL"), security, registry
+                labs,
+                Access(accounts, token),
+                os.getenv("NEXUS_MODEL"),
+                security,
+                registry,
+                registration_only=registration_only,
             )
 
         try:
@@ -124,6 +137,8 @@ def main(*, service: bool = False) -> None:
                     print("  ›  Iniciando el panel…", flush=True)
                 serve_panel(port, ready, verbose=verbose, remote=remote)
         except KeyboardInterrupt:
+            if registration_only:
+                raise SystemExit("Alta interrumpida.") from None
             logging.info("Cerrando el panel")
         finally:
             stop.set()
@@ -134,6 +149,9 @@ def main(*, service: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--service"]):
+    if sys.argv[1:] not in ([], ["--service"], ["--registration-only"]):
         raise SystemExit("Argumentos de inicio desconocidos.")
-    main(service=bool(sys.argv[1:]))
+    main(
+        service=sys.argv[1:] == ["--service"],
+        registration_only=sys.argv[1:] == ["--registration-only"],
+    )

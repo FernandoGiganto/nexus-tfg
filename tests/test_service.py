@@ -1,3 +1,4 @@
+import json
 import os
 import socket
 import subprocess
@@ -8,7 +9,9 @@ from unittest.mock import patch
 
 from nexus import service
 from nexus.__main__ import main, notify_ready
+from nexus.access import Access
 from nexus.accounts import Accounts
+from nexus.gateway import Gateway
 from nexus.storage import JsonStore, locked_directory
 
 ROOT = Path("/home/operador/nexus")
@@ -73,6 +76,36 @@ class ServiceTests(unittest.TestCase):
             self.assertFalse((self.directory / "state.json").exists())
             panel.assert_not_called()
             token.assert_not_called()
+
+    def test_initial_enrollment_is_limited_and_returns_no_session(self):
+        access = Access(Accounts(self.directory), "link")
+        gate = Gateway({}, access, None, registration_only=True)
+
+        def post(path, auth):
+            return gate.dispatch(
+                json.dumps(
+                    ["/api/" + path, auth, dict(name="operador", password="x" * 24)]
+                ).encode()
+            )
+
+        self.assertEqual(post("login", "")[0], 403)
+        self.assertEqual(post("register", "Bearer invalid")[0], 401)
+        self.assertFalse(gate.registered)
+        self.assertEqual(post("register", "Bearer link"), (200, {"registered": True}))
+        self.assertTrue(gate.registered)
+        self.assertEqual(post("register", "Bearer link")[0], 403)
+        self.assertEqual(post("login", "")[0], 403)
+        self.assertTrue(Accounts(self.directory).verify("operador", "x" * 24))
+
+    def test_initial_enrollment_refuses_existing_accounts(self):
+        Accounts(self.directory).add("operador", "x" * 24)
+        with (
+            patch.dict(os.environ, NEXUS_STATE=str(self.directory)),
+            patch("nexus.__main__.serve_panel") as panel,
+        ):
+            with self.assertRaises(SystemExit):
+                main(registration_only=True)
+            panel.assert_not_called()
 
     def test_readiness_notification(self):
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as receiver:

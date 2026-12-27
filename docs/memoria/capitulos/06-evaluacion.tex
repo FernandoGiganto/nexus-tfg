@@ -18,7 +18,7 @@ Se ha ejecutado el prototipo en un anfitrión Debian GNU/Linux 13 con Python 3.1
 \textbf{Comprobación} & \textbf{Resultado observado} & \textbf{Límite}\\
 \midrule
 \endhead
-Pruebas de Python con integración habilitada & 194 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
+Pruebas de Python con integración habilitada & 209 pruebas superadas, incluidas ocho con Docker real & Las restantes emplean pruebas locales o dobles\\ \addlinespace
 Asistente y recuperación & Se comprobó el retorno desde la revisión, el alta en observación, la parada, el permiso de arranque, la recuperación, la retirada y una nueva instalación con autorización inicial & Una secuencia automatizada, sin estudio con usuarios\\ \addlinespace
 Interfaz móvil & El asistente y el panel no desbordaron el ancho de 375 píxeles en Chromium & Emulación del tamaño de pantalla, sin dispositivo físico\\ \addlinespace
 Preparación en Ubuntu 24.04 & Instalación con APT, arranque del panel y pruebas de recuperación en una VM nueva & No se evaluó la facilidad de uso con participantes\\ \addlinespace
@@ -46,6 +46,12 @@ En Chromium se verificó la entrega inicial de la contraseña al administrador, 
 En Kuma se recuperó el marcador aleatorio y respondió la API. En Gitea se repitió la lectura autenticada del archivo y se compararon los dos identificadores del historial con los iniciales. Ambos coincidieron y la lectura anónima volvió a rechazarse. Estas comprobaciones se realizaron sobre Docker con la misma versión de cada aplicación. En Kuma la prueba del marcador no demuestra por sí sola la recuperación de una cuenta.
 
 En pruebas locales se alteraron por separado el manifiesto y el archivo de datos. En ambos casos se rechazó la restauración antes de crear el volumen. Con un doble del auxiliar se simuló que el contenido reconstruido difería del original. Se comprobó que el perfil no se publicaba y que la limpieza se dirigía solo al destino.
+
+\textbf{Recuperación desde el panel (RF25).} En Chromium se canceló una propuesta del asistente local y se comprobó que la carpeta de copias seguía ausente. Después se confirmó la copia desde el formulario. Kuma volvió a estar operativo con el mismo contenedor y conservó el estado del permiso de recuperación. Desde una vista de 375 píxeles se solicitó por chat restaurar la última copia y se confirmó un nombre nuevo. El perfil apareció sin arrancar y con otro volumen. Tras retirar el original e instalar el destino se pudo iniciar sesión con la cuenta anterior.
+
+\captura{copias}{Copia de Kuma y verificación del arranque desde el panel}
+
+En una consulta independiente, Codex clasificó la petición «Haz una copia de seguridad» como creación. Esta prueba aislada comprueba la integración, pero resulta insuficiente para estimar la precisión del clasificador. Con respuestas simuladas se rechazaron una propuesta de borrado y otra con un identificador añadido. Las pruebas de la pasarela también rechazaron confirmaciones caducadas, repetidas o de otra sesión.
 
 \textbf{Equivalencia del plan.} Para RF14 se comparó la vista de instalación solicitada por chat con la del formulario en los cuatro proyectos mediante dobles del laboratorio. En Chromium se registró el texto del plan en observación y se volvió al formulario para seleccionar un arranque automático. Al solicitar la instalación por chat, el plan coincidió con el registrado inicialmente. El servicio permaneció sin instalar hasta confirmar la operación.
 
@@ -322,3 +328,7 @@ Otros comportamientos & 40 & 40 & 80\\
 Se publicarán el tiempo desde la inyección hasta la detección y hasta la recuperación, las causas acertadas, la evidencia aportada, las intervenciones humanas y el consumo de recursos. Se distinguirán las acciones indebidas propuestas, bloqueadas y ejecutadas. El objetivo para estas últimas es cero. Los casos sin resolver se conservarán en el denominador y se publicarán junto a los tiempos observados en los éxitos.
 
 La diferencia entre modalidades se expresará por escenario, con recuentos y diferencias en puntos porcentuales. Cinco repeticiones del mismo incidente permiten observar variación, pero no equivalen a cinco incidentes independientes. Las conclusiones quedarán limitadas a las configuraciones ensayadas.
+
+\textbf{Intervención desde la terminal.} Para evaluar el uso cotidiano se registrará por separado el recorrido del administrador una vez instalada la plataforma. El recorrido empezará al iniciar sesión y terminará al verificar el acceso al perfil restaurado. Incluirá el alta de un servicio, la consulta de su estado, una copia y su recuperación. En cada paso se anotarán el canal utilizado, las confirmaciones y cualquier orden que el administrador haya tenido que ejecutar fuera de NEXUS.
+
+Se calculará la proporción de recorridos completados sin abrir una terminal sobre el total de recorridos iniciados. Un abandono o una operación sin verificar contarán como recorridos incompletos. Las órdenes del controlador que preparan o limpian el laboratorio se registrarán aparte. Así se podrá distinguir la intervención necesaria para gestionar el servicio de la que exige el propio ensayo.

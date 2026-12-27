@@ -55,6 +55,29 @@ const assert = require("node:assert/strict");
       await target.locator(form+' [name="password"]').fill(account.password);
       await target.locator(form+' button').click();
     };
+    // El panel temporal termina tras el alta. La prueba de systemd corre en la VM.
+    const setup = spawn("python3",["-B","-m","nexus","--registration-only"],{
+      env:{...process.env,NEXUS_STATE:dir+"/enroll",NEXUS_PORT:"18789",NEXUS_REMOTE:"local"}
+    });
+    const closed = once(setup,"exit");
+    try {
+      const initial = await new Promise((resolve,reject) => {
+        setup.stdout.on("data", data => {
+          const match = data.toString().match(/http:\/\/127\.0\.0\.1:18789\/#[\w-]+/);
+          if (match) resolve(match[0]);
+        });
+        closed.then(() => reject(new Error("Panel temporal no disponible")));
+      });
+      const enrollment = await browser.newPage();
+      await enrollment.goto(initial);
+      await fillAccount(enrollment,"#credentials",credentials);
+      await enrollment.getByText("Cuenta creada.",{exact:false}).waitFor();
+      assert.equal(await enrollment.evaluate(() => sessionStorage.getItem("token")),null);
+      await enrollment.close();
+      assert.equal((await closed)[0],0);
+    } finally {
+      if (setup.exitCode === null) setup.kill("SIGINT");
+    }
     await page.locator("#access-title").waitFor();
     await page.evaluate(() => document.fonts.ready);
     if (process.env.NEXUS_SHOTS)
@@ -413,8 +436,58 @@ const assert = require("node:assert/strict");
     };
     try {
       await checkKuma(true);
+      await page.locator("#assistant summary").click();
+      const askCopy = async text => {
+        await page.fill("#question",text);
+        await page.press("#question","Enter");
+        await page.locator("#copy-dialog").waitFor();
+        assert(await page.locator("#copy-dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
+      };
+      await askCopy("Haz una copia de seguridad");
+      assert.match(await page.textContent("#copy-note"),/detendrá/);
+      await page.click("#cancel-copy");
+      assert.equal(await page.locator("#copy-list time").count(),0);
+      assert(!fs.existsSync(dir+"/backups"));
+      await page.click("#create-copy");
+      await page.click("#confirm-copy");
+      await status("Copia creada.");
+      await status("Operativo");
+      assert.equal(readKuma().resources.container,first.resources.container);
+      assert.equal(readKuma().attempted,first.attempted);
+      await page.locator("#copy-list time").waitFor();
+      await capture("copias");
+      await page.setViewportSize({width:375,height:812});
+      await fits();
+      await capture("copias-movil");
+      await askCopy("Restaura la última copia");
+      await page.fill("#copy-name","Kuma prueba");
+      await page.click("#confirm-copy");
+      await page.locator("#open-restored").waitFor();
+      const restored = Object.keys(JSON.parse(fs.readFileSync(dir+"/profiles.json")))[0];
+      const readCopy = () => JSON.parse(fs.readFileSync(dir+"/state-"+restored+".json"));
+      assert(!readCopy().installed && readCopy().retained !== first.resources.volume);
+      await page.setViewportSize({width:1280,height:800});
       await click("remove");
       await status("Reinstalación");
+      await page.click("#open-restored");
+      await page.locator("#site-"+restored+'[aria-pressed=true]').waitFor();
+      await page.click("#review");
+      await page.click("#deploy");
+      await status("Operativo");
+      const clone = readCopy();
+      try {
+        assert.notEqual(clone.project,first.project);
+        await checkKuma(false);
+      } finally {
+        await removePersistent(clone,readCopy);
+        await selectSite("kuma");
+      }
+      await page.click("#copies summary");
+      await page.click("#copy-list .danger");
+      await page.click("#confirm-copy");
+      await status("Copia eliminada.");
+      assert.equal(fs.readdirSync(dir+"/backups").length,0);
+      await page.click("#copies summary");
       await page.locator("#review").click();
       await status("Reutilizar volumen conservado");
       await capture("kuma");
@@ -476,7 +549,7 @@ const assert = require("node:assert/strict");
       cleanedVolume = true;
     }
     assert.deepEqual(errors, []);
-    console.log("OK · perfil con límites verificados, plan por chat, dos sitios, lectura restringida, caída, regla, cuenta de Kuma y primer acceso a Gitea");
+    console.log("OK · perfil con límites verificados, plan por chat, dos sitios, lectura restringida, caída, regla, copia por chat, restauración de la cuenta de Kuma y primer acceso a Gitea");
   } finally {
     server.kill("SIGINT");
     await once(server,"exit");

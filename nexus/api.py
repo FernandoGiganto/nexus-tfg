@@ -119,7 +119,16 @@ def panel(
             if len(incoming) != size:
                 return self.reply({}, 400)
             code, body = forward(self.path, self.headers.get("Authorization", ""), incoming)
-            self.reply(body, code)
+            completed = (
+                self.path == "/api/register"
+                and code == 200
+                and json.loads(body).get("registered") is True
+            )
+            try:
+                self.reply(body, code)
+            finally:
+                if completed:
+                    self.server.shutdown()
 
     address = ("127.0.0.1", 443) if remote else ("0.0.0.0", 8787)
     return ThreadingHTTPServer(address, Handler)
